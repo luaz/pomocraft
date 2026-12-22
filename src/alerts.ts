@@ -1,0 +1,58 @@
+import completeUrl from './assets/sounds/complete.mp3';
+import pingUrl from './assets/sounds/ping.mp3';
+import startUrl from './assets/sounds/start.mp3';
+import musicUrl from './assets/pond/music.mp3';
+import ambienceUrl from './assets/pond/water-ambience.mp3';
+import { settings } from './settings';
+
+const chimes = { start: startUrl, ping: pingUrl, complete: completeUrl };
+
+export function playChime(name: keyof typeof chimes) {
+  if (!settings.get().chimes) return;
+  const audio = new Audio(chimes[name]);
+  audio.volume = name === 'ping' ? 0.4 : 0.7;
+  audio.play().catch(() => {});
+}
+
+const loops: Partial<Record<'music' | 'ambience', HTMLAudioElement>> = {};
+
+function setLoop(name: 'music' | 'ambience', url: string, on: boolean, volume: number) {
+  let audio = loops[name];
+  if (!audio) {
+    if (!on) return;
+    audio = loops[name] = new Audio(url);
+    audio.loop = true;
+  }
+  audio.volume = volume / 100;
+  if (!on) audio.pause();
+  // After a reload the browser may refuse until the next click; callers try again then.
+  else if (audio.paused) audio.play().catch(() => {});
+}
+
+/** Plays or stops the background sound to match the settings. */
+export function syncBackgroundSound(live: boolean) {
+  const s = settings.get();
+  setLoop('music', musicUrl, live && s.music, s.musicVolume);
+  setLoop('ambience', ambienceUrl, live && s.ambience, s.ambienceVolume);
+}
+
+/** Must run from a click, or browsers ignore it. */
+export function primeNotifications() {
+  if ('Notification' in window && Notification.permission === 'default') {
+    void Notification.requestPermission();
+  }
+}
+
+export function notifyFinished(title: string, body: string, onClick?: () => void) {
+  if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  try {
+    const n = new Notification(title, { body, icon: '/favicon.ico', tag: 'pomocraft' });
+    n.onclick = () => {
+      window.focus();
+      n.close();
+      onClick?.();
+    };
+  } catch {
+    // Some mobile browsers only allow notifications from a service worker.
+  }
+}

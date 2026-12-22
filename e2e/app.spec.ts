@@ -1,0 +1,253 @@
+import { readFile } from 'node:fs/promises';
+import { expect, test, type Page } from '@playwright/test';
+
+const MIN = 60_000;
+const time = (page: Page) => page.getByRole('timer');
+const status = (page: Page) => page.locator('.clock [role=status]');
+const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+const pick = (page: Page, name: string) =>
+  page.locator('.tasks').getByRole('button', { name: new RegExp(`^${name}`) });
+
+async function add(page: Page, text: string) {
+  await page.getByLabel('New task').fill(text);
+  await page.getByLabel('New task').press('Enter');
+  await expect(page.getByLabel('New task')).toHaveValue('');
+}
+
+async function option(page: Page, task: string, item: string) {
+  await button(page, `Options for ${task}`).click();
+  await page.getByRole('menuitem', { name: item, exact: true }).click();
+}
+
+let errors: string[];
+test.beforeEach(async ({ page }) => {
+  errors = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  page.on('console', (m) => m.type() === 'error' && errors.push(m.text()));
+  await page.clock.install({ time: new Date(2026, 5, 10, 10) });
+  await page.goto('/');
+});
+test.afterEach(() => expect(errors).toEqual([]));
+
+test('a full session: focus, saved, break, next', async ({ page }) => {
+  await add(page, 'Write the intro #Vlog');
+  await expect(status(page)).toHaveText('2 koi in the pond today');
+  await button(page, 'Start focus').click();
+  await expect(status(page)).toHaveText('Focus');
+  await page.clock.fastForward(10 * MIN);
+  await expect(time(page)).toHaveText(/^(15:00|14:5\d)$/);
+  await expect(page).toHaveTitle(/Write the intro$/);
+
+  await page.clock.fastForward(15 * MIN);
+  await expect(status(page)).toHaveText('Done. A new koi has joined the pond.');
+
+  // Leaving without pressing anything still keeps the session.
+  await button(page, 'Back to plan').click();
+  await expect(page.locator('.week strong')).toHaveText('1 today');
+  await expect(pick(page, 'Write the intro')).toContainText('1 session');
+  await expect(status(page)).toHaveText('3 koi in the pond today');
+
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(26 * MIN);
+  await button(page, 'Take a 5 minute break').click();
+  await expect(button(page, 'Feed')).toHaveAttribute('aria-pressed', 'true');
+  await page.clock.fastForward(5 * MIN + 1000);
+  await expect(status(page)).toHaveText('Break over');
+  await button(page, 'Start next focus').click();
+  await expect(status(page)).toHaveText('Focus');
+});
+
+test('pause, reload and stop', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(5 * MIN);
+  await page.keyboard.press('Space');
+  await expect(status(page)).toHaveText('Paused');
+  const left = await time(page).textContent();
+  await page.clock.fastForward(60 * MIN);
+  await expect(status(page)).toHaveText('Paused');
+  await expect(time(page)).toHaveText(left!);
+
+  await page.reload();
+  await expect(time(page)).toHaveText(left!);
+  await button(page, 'Resume').click();
+  await button(page, 'Stop').click();
+  await expect(time(page)).toHaveText('25:00');
+  await expect(page.locator('.week strong')).toHaveText('0 today');
+});
+
+test('a session that ends while the page is closed is still counted', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await expect(status(page)).toHaveText('Focus');
+  await page.goto('about:blank');
+  await page.clock.fastForward(27 * MIN);
+  await page.goto('/');
+  await expect(button(page, 'Take a 5 minute break')).toBeVisible();
+  await button(page, 'Back to plan').click();
+  await expect(page.locator('.week strong')).toHaveText('1 today');
+});
+
+test('two open tabs count a session once', async ({ page, context }) => {
+  await add(page, 'One');
+  const other = await context.newPage();
+  await other.clock.install({ time: new Date(2026, 5, 10, 10) });
+  await other.goto('/');
+  await button(page, 'Start focus').click();
+  await expect(status(other)).toHaveText('Focus');
+  await Promise.all([page.clock.fastForward(26 * MIN), other.clock.fastForward(26 * MIN)]);
+  await expect(status(page)).toContainText('Done');
+  await expect(status(other)).toContainText('Done');
+  await button(page, 'Back to plan').click();
+  await expect(page.locator('.week strong')).toHaveText('1 today');
+});
+
+test('switching task mid-session credits the new one', async ({ page }) => {
+  await add(page, 'One');
+  await add(page, 'Two');
+  await button(page, 'Start focus').click();
+  await button(page, 'One').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Two' }).click();
+  await page.clock.fastForward(26 * MIN);
+  await button(page, 'Back to plan').click();
+  await expect(pick(page, 'Two')).toContainText('1 session');
+  await expect(pick(page, 'One')).not.toContainText('session');
+});
+
+test('organise tasks', async ({ page }) => {
+  for (const name of ['One', 'Two', 'Three #Vlog']) await add(page, name);
+  const list = page.locator('.tasks li .name');
+  await option(page, 'Three', 'Move up');
+  await expect(list).toHaveText([/^One/, /^Three/, /^Two/]);
+  await page.locator('.tasks li').nth(2).dragTo(page.locator('.tasks li').nth(0));
+  await expect(list).toHaveText([/^Two/, /^One/, /^Three/]);
+
+  await option(page, 'Two', 'Rename');
+  await page.getByLabel('Task name').fill('Second');
+  await page.getByLabel('Task name').press('Enter');
+  await option(page, 'Second', 'Move to Vlog');
+  await expect(list.first()).toHaveText('SecondVlog');
+
+  await page.locator('.chips').getByRole('button', { name: 'Vlog' }).click();
+  await expect(list).toHaveText([/^Second/, /^Three/]);
+  await button(page, 'All projects').click();
+
+  await option(page, 'One', 'Mark completed');
+  await expect(status(page)).toBeVisible();
+  await expect(page.locator('.task-name')).toHaveText('Pick a task');
+  await option(page, 'Second', 'Delete');
+  await button(page, 'Deleted 1').click();
+  await option(page, 'Second', 'Restore');
+  await button(page, 'Active 2').click();
+  await expect(list).toHaveText([/^Three/, /^Second/]);
+});
+
+test('manage projects', async ({ page }) => {
+  await button(page, 'Edit projects').click();
+  await page.getByLabel('New project').fill('Vlog');
+  await page.getByLabel('New project').press('Enter');
+  await page.getByLabel('Project name').fill('Travel');
+  await page.getByLabel('Project name').press('Enter');
+  await button(page, 'Colour of Travel').click();
+  await button(page, 'red').click();
+  await expect(button(page, 'Colour of Travel').locator('i')).toHaveCSS(
+    'background-color',
+    'rgb(239, 68, 68)',
+  );
+  await button(page, 'Delete').click();
+  await button(page, 'Restore').click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.chips')).toContainText('Travel');
+});
+
+test('settings, backup and restore', async ({ page }) => {
+  await add(page, 'Keep me');
+  await button(page, 'Settings').click();
+  await page.getByLabel('Focus minutes').fill('40');
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    button(page, 'Download backup').click(),
+  ]);
+  const saved = await readFile(await file.path());
+  await page.keyboard.press('Escape');
+  await expect(time(page)).toHaveText('40:00');
+
+  await add(page, 'Added later');
+  await button(page, 'Settings').click();
+  const backup = { name: 'backup.json', mimeType: 'application/json', buffer: saved };
+  await page.getByLabel('Restore backup').setInputFiles({ ...backup, buffer: Buffer.from('{}') });
+  await expect(page.getByText('That file is not a PomoCraft backup.')).toBeVisible();
+  await page.getByLabel('Restore backup').setInputFiles(backup);
+  await button(page, 'Replace everything').click();
+  await expect(page.getByText('Backup restored.')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.tasks li')).toHaveCount(1);
+});
+
+test('the picture scene replaces the pond during a session', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Scene: Koi pond').click();
+  await button(page, 'Start focus').click();
+  await expect(page.locator('.miner')).toBeVisible();
+  await expect(page.locator('.pond')).toBeHidden();
+  await page.clock.fastForward(26 * MIN);
+  await expect(status(page)).toHaveText('Done. Good job!');
+});
+
+test('opens data saved by version 1, the Nuxt app', async ({ page }) => {
+  await page.goto('/favicon.ico');
+  await page.evaluate(async () => {
+    await new Promise(
+      (resolve) => (indexedDB.deleteDatabase('pomocraft-main').onsuccess = resolve),
+    );
+    await new Promise<void>((resolve, reject) => {
+      // Dexie stores version 2 as 20.
+      const open = indexedDB.open('pomocraft-main', 20);
+      open.onerror = () => reject(open.error);
+      open.onupgradeneeded = () => {
+        const make = (name: string, indexes: string[]) => {
+          const store = open.result.createObjectStore(name, { keyPath: 'id', autoIncrement: true });
+          indexes.forEach((i) => store.createIndex(i, i));
+          return store;
+        };
+        const now = new Date().toISOString();
+        const total = { pomoCount: 1, secondCount: 1500 };
+        make('pomo', ['timestamp', 'taskId', 'projectId']).add({
+          timestamp: now,
+          taskId: 1,
+          projectId: 1,
+          ...total,
+        });
+        const task = make('task', ['projectId', 'active', 'sortOrder']);
+        task.add({ name: 'Old task', projectId: 1, active: 1, tags: [], sortOrder: 1, ...total });
+        task.add({ name: 'Old habit', projectId: 0, active: 1, tags: ['keep'], sortOrder: 1 });
+        task.add({ name: 'Oldest done', projectId: 0, active: 1, completed: 1 });
+        make('project', ['active']).add({
+          name: 'Old project',
+          active: 1,
+          colorId: 'red-500',
+          ...total,
+        });
+      };
+      open.onsuccess = () => {
+        open.result.close();
+        resolve();
+      };
+    });
+  });
+  await page.goto('/');
+  await expect(page.locator('.tabs')).toHaveText('Active 1Keep 1Completed 1Deleted 0');
+  await expect(pick(page, 'Old task')).toHaveText('Old taskOld project1 session');
+  await expect(page.locator('.week strong')).toHaveText('1 today');
+});
+
+test('fits a phone', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await add(page, 'One');
+  await expect(button(page, 'Start focus')).toBeInViewport({ ratio: 1 });
+  await expect(pick(page, 'One')).toBeInViewport({ ratio: 1 });
+  await button(page, 'Start focus').click();
+  await expect(button(page, 'Stop')).toBeInViewport({ ratio: 1 });
+  const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
+  expect(overflow).toBeLessThanOrEqual(0);
+});

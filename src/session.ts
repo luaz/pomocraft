@@ -1,0 +1,82 @@
+import { notifyFinished, playChime, primeNotifications } from './alerts';
+import { recordSession } from './record';
+import { currentTask, settings } from './settings';
+import { stored } from './stored';
+import * as timer from './timer';
+import type { TimerState } from './timer';
+
+// Runs the timer: turns button presses and ticks into state changes, and saves finished sessions.
+
+type Session = TimerState & {
+  /** The tab that plays sound and shows notifications, so two open tabs don't double them. */
+  tab?: string;
+};
+
+const PHASES = ['idle', 'focus', 'break', 'done', 'ready'];
+
+export const session = stored<Session>('pomocraft.timer', (saved) => {
+  const s = saved as Session | null;
+  return s && PHASES.includes(s.phase) ? s : { phase: 'idle' };
+});
+
+const TAB = (() => {
+  const id = sessionStorage.getItem('pomocraft.tab') ?? Math.random().toString(36).slice(2);
+  sessionStorage.setItem('pomocraft.tab', id);
+  return id;
+})();
+
+export const isMine = (s: Session) => s.tab === TAB;
+const update = (state: TimerState) => session.set({ ...state, tab: TAB });
+
+export function startFocus() {
+  primeNotifications();
+  playChime('start');
+  lastPing = 0;
+  update(timer.begin('focus', settings.get().focusMinutes, Date.now()));
+}
+
+export const startBreak = () =>
+  update(timer.begin('break', settings.get().breakMinutes, Date.now()));
+
+export function togglePause() {
+  const s = session.get();
+  update(timer.isPaused(s) ? timer.resume(s, Date.now()) : timer.pause(s, Date.now()));
+}
+
+export const backToPlan = () => update({ phase: 'idle' });
+
+let finishing = false;
+let lastPing = -1;
+
+/** Called several times a second while a session runs, and once on load. */
+export async function tick() {
+  const s = session.get();
+  const now = Date.now();
+  if (s.phase === 'focus' && !timer.isPaused(s)) {
+    // A quiet ping at every fifth of the session, but not for the part that passed before a reload.
+    const fifth = Math.floor(timer.progress(s, now) * 5);
+    if (lastPing >= 0 && fifth > lastPing && fifth < 5 && isMine(s)) playChime('ping');
+    lastPing = fifth;
+  }
+  if (finishing || !timer.isOver(s, now)) return;
+  finishing = true;
+  try {
+    // Save first: if the page closes here, the next load finds the session still over and saves it.
+    if (s.phase === 'focus') {
+      await recordSession(s.endsAt, s.durationMs / 1000, currentTask.get() ?? 0);
+    }
+    const latest = session.get();
+    if (!timer.isRunning(latest) || latest.endsAt !== s.endsAt) return;
+    const next = timer.finish(s, now);
+    session.set({ ...next, tab: s.tab });
+    if (!isMine(s) || next.phase === 'idle') return;
+    playChime(next.phase === 'done' ? 'complete' : 'start');
+    if (next.phase === 'done') {
+      notifyFinished('Focus session finished', 'Click to start your break.', () => {
+        if (session.get().phase === 'done') startBreak();
+      });
+    } else notifyFinished('Break over', 'Ready for the next one?');
+  } finally {
+    finishing = false;
+  }
+}

@@ -1,0 +1,49 @@
+import { stored, useStored } from './stored';
+
+export interface Settings {
+  focusMinutes: number;
+  breakMinutes: number;
+  scene: 'pond' | 'pictures';
+  music: boolean;
+  ambience: boolean;
+  /** Start, finish and progress sounds. */
+  chimes: boolean;
+  musicVolume: number;
+  ambienceVolume: number;
+  /** Up to 60 fps with soft shadows, in place of the low-power 16 fps. */
+  smoothPond: boolean;
+}
+
+export const DEFAULTS: Settings = {
+  focusMinutes: 25,
+  breakMinutes: 5,
+  scene: 'pond',
+  music: true,
+  ambience: true,
+  chimes: true,
+  musicVolume: 40,
+  ambienceVolume: 30,
+  smoothPond: false,
+};
+
+export const PRESETS = [
+  [25, 5],
+  [50, 10],
+  [15, 3],
+] as const;
+
+export const clampMinutes = (n: number) => Math.min(180, Math.max(1, Math.round(n) || 1));
+
+export const settings = stored<Settings>('pomocraft.settings', (saved) => ({
+  ...DEFAULTS,
+  ...(saved && typeof saved === 'object' ? saved : {}),
+}));
+
+export const updateSettings = (change: Partial<Settings>) =>
+  settings.set({ ...settings.get(), ...change });
+
+/** The chosen task's id. */
+export const currentTask = stored<number | null>('pomocraft.task', (saved) =>
+  typeof saved === 'number' ? saved : null,
+);
+export const useCurrentTaskId = () => useStored(currentTask);

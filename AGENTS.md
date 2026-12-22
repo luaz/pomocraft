@@ -1,0 +1,29 @@
+# PomoCraft
+
+A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dexie, plain CSS. No server, no accounts.
+
+## Commands
+
+- `npm run dev` starts the app with hot reload.
+- `npm run check` runs everything: types, unit tests, build and browser tests. Run it before committing.
+- Browser tests need Chromium: `npx playwright install chromium`, or set `CHROMIUM_PATH` to an installed one.
+
+## Where things are
+
+- `src/db.ts`: the stored data. **Read its warning before changing it.**
+- `src/timer.ts`: the timer as pure functions. `src/session.ts` runs it; `src/record.ts` saves finished sessions.
+- `src/tasks.ts`, `src/stats.ts`, `src/backup.ts`: logic without UI, covered by `test/`.
+- `src/settings.ts`: preferences in localStorage. `src/alerts.ts`: sounds and notifications.
+- `src/App.tsx` puts the screen together from `src/components/`. All styles are in `src/styles.css`.
+- `src/pond/engine.js`: the koi pond, from `luaz/ambientxp-stillwaterkoi`. Its header lists what was changed.
+- `e2e/app.spec.ts`: what a person can do, tested in a real browser with a fake clock.
+
+## Rules
+
+- People's history exists only in their browser, in the IndexedDB database `pomocraft-main` at the site's address.
+  Never rename it, reuse a field for something else, or edit an existing `db.version()`. The test "opens data saved by
+  version 1" must keep passing.
+- The timer stores when a session ends. Never count seconds down.
+- A session is identified by its end time, so saving it twice has no effect. Keep it that way: two tabs may both try.
+- Pictures in `public/img/motiv` and `public/img/done` are numbered from 1. After adding one, raise the count in
+  `src/components/PictureScene.tsx`.

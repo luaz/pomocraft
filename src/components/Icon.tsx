@@ -1,0 +1,24 @@
+const PATHS = {
+  pause: 'M8 5v14M16 5v14',
+  play: 'm8 5 11 7-11 7Z',
+  stop: 'M6 6h12v12H6Z',
+  plan: 'M4 6h16M4 12h16M4 18h10',
+  music: 'M9 18V5l12-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0ZM21 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0Z',
+  water: 'M2 8c3-4 5 4 8 0s5 4 8 0 4 0 4 0M2 15c3-4 5 4 8 0s5 4 8 0 4 0 4 0',
+  fish: 'M3 12c4-6 11-6 15 0-4 6-11 6-15 0ZM18 12l4-4v8ZM7.5 11h.01',
+  fullscreen: 'M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5',
+  more: 'M12 5h.01M12 12h.01M12 19h.01',
+  plus: 'M12 5v14M5 12h14',
+  close: 'M6 6l12 12M18 6 6 18',
+  settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
+};
+
+export type IconName = keyof typeof PATHS;
+
+export function Icon({ name }: { name: IconName }) {
+  return (
+    <svg className="icon" viewBox="0 0 24 24" aria-hidden="true">
+      <path d={PATHS[name]} />
+    </svg>
+  );
+}
