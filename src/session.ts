@@ -20,9 +20,14 @@ export const session = stored<Session>('pomocraft.timer', (saved) => {
 });
 
 const TAB = (() => {
-  const id = sessionStorage.getItem('pomocraft.tab') ?? Math.random().toString(36).slice(2);
-  sessionStorage.setItem('pomocraft.tab', id);
-  return id;
+  const fresh = Math.random().toString(36).slice(2);
+  try {
+    const id = sessionStorage.getItem('pomocraft.tab') ?? fresh;
+    sessionStorage.setItem('pomocraft.tab', id);
+    return id;
+  } catch {
+    return fresh;
+  }
 })();
 
 export const isMine = (s: Session) => s.tab === TAB;

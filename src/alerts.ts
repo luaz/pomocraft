@@ -46,7 +46,11 @@ export function primeNotifications() {
 export function notifyFinished(title: string, body: string, onClick?: () => void) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   try {
-    const n = new Notification(title, { body, icon: '/favicon.ico', tag: 'pomocraft' });
+    const n = new Notification(title, {
+      body,
+      icon: `${import.meta.env.BASE_URL}favicon.ico`,
+      tag: 'pomocraft',
+    });
     n.onclick = () => {
       window.focus();
       n.close();
