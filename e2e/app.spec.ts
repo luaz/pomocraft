@@ -276,7 +276,14 @@ test('reminds with five sounds, ever further apart and louder, and one notificat
     );
   await add(page, 'One');
   await button(page, 'Start focus').click();
-  await page.clock.fastForward(25 * MIN);
+  expect(await heard()).toEqual(['start']);
+  // Nothing rings during the focus.
+  for (let i = 0; i < 4; i++) {
+    await page.clock.fastForward(6 * MIN);
+    await page.waitForTimeout(600);
+  }
+  expect(await heard()).toEqual([]);
+  await page.clock.fastForward(MIN);
   await expect(status(page)).toContainText('Focus done');
   await heard();
 

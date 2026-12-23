@@ -74,7 +74,7 @@ export function remindersDue(waited: number, firstGap: number): number {
   return due;
 }
 
-/** Starts as quiet as the pings during a session, and is at full volume for the last reminder. */
+/** Starts quiet, and is at full volume for the last reminder. */
 export const reminderVolume = (reminder: number) => 0.4 + (0.6 * (reminder - 1)) / (REMINDERS - 1);
 
 export function formatClock(ms: number): string {

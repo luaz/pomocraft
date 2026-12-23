@@ -5,9 +5,9 @@ import musicUrl from './assets/pond/music.mp3';
 import ambienceUrl from './assets/pond/water-ambience.mp3';
 import { settings } from './settings';
 
-const chimes = { start: startUrl, ping: pingUrl, complete: completeUrl };
+const chimes = { start: startUrl, complete: completeUrl, remind: pingUrl };
 
-export function playChime(name: keyof typeof chimes, volume = name === 'ping' ? 0.4 : 0.7) {
+export function playChime(name: keyof typeof chimes, volume = 0.7) {
   if (!settings.get().chimes) return;
   const audio = new Audio(chimes[name]);
   audio.volume = volume;
