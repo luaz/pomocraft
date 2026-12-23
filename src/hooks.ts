@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db, type Task } from './db';
-import { AVERAGE_DAYS, startOfDay } from './stats';
+import { db, type Project, type Task } from './db';
+import { AVERAGE_DAYS, projectTotals, startOfDay } from './stats';
 import { sectionOf, sortProjects, sortTasks } from './tasks';
 
 export const useTasks = () => useLiveQuery(async () => sortTasks(await db.task.toArray()));
@@ -43,6 +43,16 @@ export function useRecentPomos(today: Date) {
     ]);
     return { pomos, firstUse: first && new Date(first.timestamp) };
   }, [today]);
+}
+
+/** Sessions and time for each project since a day, or ever. */
+export function useProjectTotals(projects: Project[], from?: Date) {
+  const since = from?.toISOString() ?? '';
+  return useLiveQuery(
+    async () =>
+      projectTotals(await db.pomo.where('timestamp').aboveOrEqual(since).toArray(), projects),
+    [since, projects],
+  );
 }
 
 /**

@@ -460,6 +460,12 @@ h3 {
   font-weight: 600;
   color: var(--ink);
 }
+.week .today {
+  display: flex;
+  align-items: baseline;
+  gap: 10px;
+  white-space: nowrap;
+}
 .week strong {
   font-size: 16px;
 }
@@ -528,6 +534,115 @@ h3 {
 }
 .rings :is(b, small) {
   display: block;
+}
+.views {
+  display: flex;
+  justify-content: space-between;
+  margin-bottom: 9px;
+}
+.views > div {
+  display: flex;
+  align-items: center;
+}
+.views button {
+  position: relative;
+  white-space: nowrap;
+}
+.views button:hover {
+  background: none;
+  color: var(--ink);
+}
+.views [aria-pressed='true'] {
+  color: var(--ink);
+}
+.tabs {
+  gap: 20px;
+}
+.tabs button {
+  min-height: 34px;
+  padding: 0;
+  font-size: 15px;
+  font-weight: 600;
+}
+.tabs button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(50% - 15px);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--pink);
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+.tabs [aria-pressed='true']::after {
+  transform: none;
+}
+.periods {
+  margin-right: -9px;
+}
+.periods button {
+  min-height: 26px;
+  padding: 0 9px;
+  border-radius: 13px;
+  font-size: 13px;
+}
+/* Easier to tap than they look. */
+.periods button::after {
+  content: '';
+  position: absolute;
+  inset: -6px 0;
+}
+.periods [aria-pressed='true'],
+.periods [aria-pressed='true']:hover {
+  background: var(--selected);
+}
+/* As high as the charts by day, so that the buttons above stay in place. */
+.by-project {
+  --size: 232px;
+  height: var(--size);
+  margin: 0;
+  display: flex;
+  align-items: center;
+  gap: 26px;
+}
+.by-project svg {
+  flex: none;
+  width: 136px;
+}
+.by-project circle {
+  fill: none;
+  stroke-width: 11;
+}
+.by-project text {
+  fill: var(--ink);
+  font-size: 17px;
+  font-weight: 600;
+  text-anchor: middle;
+}
+.by-project ul {
+  flex: 1;
+  max-height: 100%;
+  overflow-y: auto;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+.by-project li {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 26px;
+}
+.by-project li span {
+  flex: 1;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  color: var(--ink);
+}
+.by-project li b {
+  font-weight: 500;
+  color: inherit;
 }
 .bars {
   --height: 80px;
@@ -1033,6 +1148,25 @@ dialog::backdrop {
   .bars {
     --height: 48px;
   }
+  .tabs {
+    gap: 16px;
+  }
+  .periods {
+    margin-right: -7px;
+  }
+  .periods button {
+    padding: 0 7px;
+  }
+  .by-project {
+    --size: 200px;
+    gap: 16px;
+  }
+  .by-project li {
+    min-height: 25px;
+  }
+  .by-project svg {
+    width: 112px;
+  }
   .rings {
     gap: 24px;
   }
@@ -1050,17 +1184,29 @@ dialog::backdrop {
     min-height: 44px;
   }
 }
-@media (max-width: 760px) and (max-height: 700px) {
+@media (max-width: 760px) and (max-height: 790px) {
   .bars {
     --height: 30px;
+  }
+  .week[open] summary {
+    min-height: 42px;
+  }
+  .views {
+    margin-bottom: 0;
+  }
+  .tabs button {
+    min-height: 28px;
+  }
+  .by-project {
+    --size: 142px;
   }
   .rings {
     margin: 6px 0 8px;
     padding-top: 8px;
   }
   .rings .ring {
-    width: 54px;
-    height: 54px;
+    width: 46px;
+    height: 46px;
   }
   .clock p {
     display: none;

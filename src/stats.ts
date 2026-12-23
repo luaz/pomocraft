@@ -1,8 +1,9 @@
-import type { Pomo } from './db';
+import type { Pomo, Project } from './db';
 
 export interface Day {
   date: Date;
   count: number;
+  seconds: number;
 }
 
 export function startOfDay(time: number | Date, offsetDays = 0): Date {
@@ -17,11 +18,14 @@ export function dailyTotals(pomos: Pomo[], now: number | Date, length: number): 
   const days: Day[] = Array.from({ length }, (_, i) => ({
     date: startOfDay(now, i - length + 1),
     count: 0,
+    seconds: 0,
   }));
   const byDate = new Map(days.map((d) => [d.date.getTime(), d]));
   for (const pomo of pomos) {
     const day = byDate.get(startOfDay(new Date(pomo.timestamp)).getTime());
-    if (day) day.count += pomo.pomoCount;
+    if (!day) continue;
+    day.count += pomo.pomoCount;
+    day.seconds += pomo.secondCount;
   }
   return days;
 }
@@ -44,6 +48,32 @@ export function averageDay(days: Day[], firstUse?: Date): Average {
 
 export function sessions(days: Day[]): number {
   return days.reduce((sum, d) => sum + d.count, 0);
+}
+
+export interface ProjectTotal {
+  /** 0 for sessions without a project. */
+  projectId: number;
+  count: number;
+  seconds: number;
+}
+
+/** Each session counts for the project its task had when it was saved. Most time first. */
+export function projectTotals(pomos: Pomo[], projects: Project[]): ProjectTotal[] {
+  const known = new Set(projects.map((p) => p.id));
+  const totals = new Map<number, ProjectTotal>();
+  for (const pomo of pomos) {
+    const projectId = known.has(pomo.projectId) ? pomo.projectId : 0;
+    const total = totals.get(projectId) ?? { projectId, count: 0, seconds: 0 };
+    total.count += pomo.pomoCount;
+    total.seconds += pomo.secondCount;
+    totals.set(projectId, total);
+  }
+  return [...totals.values()].sort((a, b) => b.seconds - a.seconds);
+}
+
+/** Whole hours, for a quick look. Less than an hour stays in minutes, or it would read as none. */
+export function formatHours(seconds: number): string {
+  return seconds < 3600 ? formatDuration(seconds) : `${Math.round(seconds / 3600)}h`;
 }
 
 export function formatDuration(seconds: number): string {
