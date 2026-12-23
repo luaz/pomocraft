@@ -44,7 +44,7 @@ export function SessionControls(props: {
   );
 }
 
-/** The buttons for the pond or picture and its sound. They sit in the corner of the window. */
+/** The buttons for the pond or picture and its sound. They sit at the bottom of the window. */
 export function SceneControls(props: {
   settings: Settings;
   feeding: boolean;
