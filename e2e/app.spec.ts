@@ -44,6 +44,8 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await expect(page.locator('.lengths button')).toHaveText(['25 / 5', '50 / 10', '15 / 3']);
   await button(page, 'Start focus').click();
   await expect(status(page)).toHaveText('Focus');
+  const color = () => time(page).evaluate((clock) => getComputedStyle(clock).color);
+  const focusColor = await color();
   await page.clock.fastForward(10 * MIN);
   await expect(time(page)).toHaveText(/^(15:00|14:5\d)$/);
   await expect(page).toHaveTitle(/Write the intro$/);
@@ -64,6 +66,7 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await button(page, 'Take a 5 minute break').click();
   // The plan stays, until the pond is asked for.
   await expect(status(page)).toContainText('Click the water to feed the koi');
+  expect(await color()).not.toBe(focusColor);
   await expect(page.getByLabel('New task')).toBeVisible();
   await button(page, 'Go to the pond').click();
   await expect(page.getByLabel('New task')).toBeHidden();
@@ -72,6 +75,7 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await expect(status(page)).toContainText('Break over');
   await button(page, 'Start next focus').click();
   await expect(status(page)).toHaveText('Focus');
+  expect(await color()).toBe(focusColor);
 });
 
 test('pause, reload and stop', async ({ page }) => {
