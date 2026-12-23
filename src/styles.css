@@ -4,6 +4,8 @@
   --sheet: #113a3e;
   --raise: #1a4a4e;
   --selected: #28595d;
+  /* Where something is written, on any of the above. */
+  --well: #08262a80;
   --line: #ffffff1f;
   --ink: #f3f4e6;
   --soft: #b9cfc6;
@@ -277,7 +279,8 @@ h3 {
   padding: 20px 10px;
   color: var(--soft);
 }
-.tasks > li {
+.tasks > li,
+.tasks .row {
   border-radius: 12px;
 }
 .tasks .row {
@@ -292,18 +295,20 @@ h3 {
 .tasks.roomy .row {
   min-height: 58px;
 }
-.tasks .footer:hover {
-  background: none;
-}
 .show-all {
   padding: 0 10px;
   color: var(--soft);
 }
-.tasks > li:hover {
+/* Only the row answers to the mouse. What is open below it stays calm, whichever task it is. */
+.tasks .row:hover {
   background: #ffffff0d;
 }
-.tasks .current,
-.tasks .current:hover {
+.tasks .open {
+  margin: 2px 0 6px;
+  background: var(--raise);
+}
+.tasks .current .row,
+.tasks .current .row:hover {
   background: var(--selected);
 }
 .tasks .over {
@@ -418,17 +423,7 @@ h3 {
 }
 /* In line with the name of the task. Its place in the list says what it is. */
 .tasks .notes {
-  padding: 0 12px 12px 33px;
-}
-.tasks .notes h3 {
-  display: none;
-}
-.tasks .notes .add input {
-  height: 44px;
-}
-.tasks .notes .note {
-  min-height: 72px;
-  margin: 4px 0 8px;
+  padding: 6px 12px 8px 33px;
 }
 .tasks .project:hover {
   text-decoration: underline;
@@ -1066,9 +1061,23 @@ dialog::backdrop {
 dialog h2 {
   overflow-wrap: anywhere;
 }
+dialog .notes {
+  margin-top: 12px;
+}
+.notes .add,
+.notes .note {
+  background: var(--well);
+}
 .notes .add {
   flex: 1;
-  margin: 4px 10px;
+  margin: 2px 10px 4px;
+}
+.notes .add input {
+  height: 44px;
+}
+.notes :is(.add:focus-within, textarea:focus) {
+  outline: 1.5px solid var(--pink);
+  outline-offset: -1.5px;
 }
 .notes textarea {
   display: block;
@@ -1079,10 +1088,22 @@ dialog h2 {
   field-sizing: content;
 }
 .notes .note {
-  min-height: 116px;
-  margin-top: 8px;
-  padding: 12px 14px;
-  background: var(--deep);
+  min-height: 72px;
+  margin: 2px 0 8px;
+  padding: 11px 14px;
+}
+/* Its plus is in line with the boxes to tick. */
+.add-part {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: var(--soft);
+}
+.notes > .add-part {
+  margin-left: -10px;
+}
+.add-part:hover {
+  color: var(--ink);
 }
 .todos {
   list-style: none;
@@ -1110,6 +1131,9 @@ dialog h2 {
   border-radius: 6px;
   cursor: pointer;
 }
+.todos label:hover [type='checkbox'] {
+  border-color: var(--pink);
+}
 .todos [type='checkbox']:checked {
   border-color: var(--pink);
   background: var(--pink);
@@ -1131,8 +1155,11 @@ dialog h2 {
   border-radius: 8px;
   background: none;
 }
-.todos textarea:is(:hover, :focus) {
-  background: var(--deep);
+.todos textarea:hover {
+  background: #ffffff0d;
+}
+.todos textarea:focus {
+  background: var(--well);
 }
 .todos .done textarea {
   color: var(--soft);
@@ -1140,6 +1167,10 @@ dialog h2 {
 }
 .todos li > .icon-button {
   color: var(--soft);
+}
+.todos li > .icon-button:hover {
+  background: none;
+  color: var(--ink);
 }
 @media (hover: hover) {
   .todos li:not(:hover, :focus-within) > .icon-button {

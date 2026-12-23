@@ -18,6 +18,12 @@ const EMPTY: Record<Section, string> = {
   deleted: 'Deleted tasks appear here and can be restored.',
 };
 
+interface Opened {
+  id: number;
+  adding?: 'note' | 'todo';
+  at: number;
+}
+
 export function TaskList(props: {
   section: Section;
   /** The whole section, in order. */
@@ -40,7 +46,7 @@ export function TaskList(props: {
   const [menu, setMenu] = useState<{ task: Task; anchor: HTMLElement }>();
   const [editingId, setEditingId] = useState<number>();
   /** One at a time, so that the list stays short. */
-  const [openId, setOpenId] = useState<number>();
+  const [opened, setOpened] = useState<Opened>();
   const [filingId, setFilingId] = useState<number>();
   const [dragId, setDragId] = useState<number>();
   const [overId, setOverId] = useState<number>();
@@ -52,7 +58,13 @@ export function TaskList(props: {
   const itemsFor = (task: Task): MenuItem[] => {
     if (section === 'deleted') return [{ label: 'Restore', run: () => void restoreTask(task) }];
     const at = visible.findIndex((t) => t.id === task.id);
-    const items: MenuItem[] = [{ label: 'Notes and todos', run: () => setOpenId(task.id) }];
+    const add = (adding: Opened['adding']) => () =>
+      setOpened({ id: task.id, adding, at: Date.now() });
+    const items: MenuItem[] = [
+      { label: task.note ? 'Edit note' : 'Add note', run: add('note') },
+      { label: 'Add todo', run: add('todo') },
+      'divider',
+    ];
     items.push({ label: 'Rename', run: () => setEditingId(task.id) });
     items.push({ label: 'Set project', run: () => setFilingId(task.id) });
     const move = (label: string, target?: Task) =>
@@ -86,10 +98,11 @@ export function TaskList(props: {
         {visible.map((task) => {
           const project = projects.find((p) => p.id === task.projectId);
           const current = task.id === props.currentId;
-          const open = task.id === openId && section !== 'deleted';
+          const open = task.id === opened?.id && section !== 'deleted';
           const hasNotes = !!task.note || !!task.todos?.length;
           const className = [
             current && 'current',
+            open && 'open',
             menu?.task.id === task.id && 'menu-open',
             overId === task.id && dragId !== task.id && 'over',
           ]
@@ -165,7 +178,9 @@ export function TaskList(props: {
                           aria-label={`Notes and todos of ${task.name}`}
                           aria-expanded={open}
                           title="Notes and todos"
-                          onClick={() => setOpenId(open ? undefined : task.id)}
+                          onClick={() =>
+                            setOpened(open ? undefined : { id: task.id, at: Date.now() })
+                          }
                         >
                           <NotesMark task={task} />
                           <Icon name="down" />
@@ -194,7 +209,15 @@ export function TaskList(props: {
                   <Icon name="more" />
                 </button>
               </div>
-              {open && <OpenNotes task={task} onClose={() => setOpenId(undefined)} />}
+              {open && (
+                <OpenNotes
+                  // Asking to add something starts over, with the focus there.
+                  key={opened.at}
+                  task={task}
+                  adding={opened.adding}
+                  onClose={() => setOpened(undefined)}
+                />
+              )}
             </li>
           );
         })}
@@ -209,7 +232,7 @@ export function TaskList(props: {
 }
 
 /** The todos and the note under their task. */
-function OpenNotes({ task, onClose }: { task: Task; onClose: () => void }) {
+function OpenNotes(props: Pick<Opened, 'adding'> & { task: Task; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     void ref.current!.scrollIntoView({ block: 'nearest' });
@@ -219,10 +242,10 @@ function OpenNotes({ task, onClose }: { task: Task; onClose: () => void }) {
       ref={ref}
       onKeyDown={(e) => {
         // While composing, Escape only cancels what is being composed.
-        if (e.key === 'Escape' && !e.nativeEvent.isComposing) onClose();
+        if (e.key === 'Escape' && !e.nativeEvent.isComposing) props.onClose();
       }}
     >
-      <Notes task={task} />
+      <Notes task={props.task} adding={props.adding} />
     </div>
   );
 }

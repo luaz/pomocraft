@@ -470,7 +470,9 @@ test('notes and todos open under their task, and over the clock during a focus',
   await add(page, 'Two');
   const mark = button(page, 'Notes and todos of Two');
   await expect(mark).toBeHidden();
-  await option(page, 'Two', 'Notes and todos');
+  await option(page, 'Two', 'Add todo');
+  // Only what was asked for.
+  await expect(note).toBeHidden();
   await expect(page.getByLabel('New todo')).toBeFocused();
   for (const text of ['Outline', 'Draft', 'Wrong']) {
     await page.keyboard.type(text);
@@ -489,6 +491,8 @@ test('notes and todos open under their task, and over the clock during a focus',
   await expect.poll(names).toEqual(['Draft', 'Wrong', 'Outline']);
   await list.getByLabel('Todo', { exact: true }).nth(0).fill('First draft');
   await button(page, 'Remove Wrong').click();
+  await button(page, 'Add note').click();
+  await expect(note).toBeFocused();
   await note.fill('Stopped at');
   // Neither key reaches the timer from here.
   await note.press('End');
@@ -502,18 +506,27 @@ test('notes and todos open under their task, and over the clock during a focus',
   // The mark opens and closes them, without picking the task. Only one task is open.
   await mark.click();
   await expect(note).toHaveValue('Stopped at chapter 2');
-  await option(page, 'One', 'Notes and todos');
+  await option(page, 'One', 'Add note');
   await expect(note).toHaveValue('');
+  await expect(note).toBeFocused();
+  await expect(page.getByLabel('New todo')).toBeHidden();
   await button(page, 'Notes and todos of One').click();
   await expect(note).toBeHidden();
   await expect(page.locator('.task-name')).toHaveText('One');
+  // Writing goes on after what is there.
+  await option(page, 'Two', 'Edit note');
+  await page.keyboard.type('!');
+  // Closed and opened at once, it still ends up showing what was stored.
+  await page.keyboard.press('Escape');
+  await button(page, 'Notes and todos of Two').click();
+  await expect(note).toHaveValue('Stopped at chapter 2!');
 
   await page.reload();
   await pick(page, 'Two').click();
   await button(page, 'Start focus').click();
   await button(page, 'Notes and todos').click();
   const dialog = page.getByRole('dialog');
-  await expect(dialog.getByLabel('Note', { exact: true })).toHaveValue('Stopped at chapter 2');
+  await expect(dialog.getByLabel('Note', { exact: true })).toHaveValue('Stopped at chapter 2!');
   await dialog.getByRole('checkbox', { name: 'First draft' }).click();
   await page.keyboard.press('Escape');
   await expect(button(page, 'Notes and todos')).toHaveText('2/2');
