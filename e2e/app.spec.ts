@@ -548,6 +548,49 @@ test('notes and todos open under their task, and over the clock during a focus',
   await expect(status(page)).toHaveText('Focus');
 });
 
+test('copy chosen todos from another task, and untick them all', async ({ page }) => {
+  const dialog = page.getByRole('dialog');
+  const todos = page.locator('.tasks').getByRole('checkbox');
+  await add(page, 'Old');
+  await add(page, 'New');
+  await button(page, 'Options for New').click();
+  // There is nothing to copy yet.
+  await expect(page.getByRole('menuitem', { name: 'Add todo' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Copy todos from…' })).toBeHidden();
+  await page.keyboard.press('Escape');
+
+  await option(page, 'Old', 'Add todo');
+  for (const text of ['Cut', 'One-off', 'Upload']) {
+    await page.keyboard.type(text);
+    await page.keyboard.press('Enter');
+  }
+  await expect(todos).toHaveCount(3);
+  await todos.first().click();
+  await expect(button(page, 'Notes and todos of Old')).toHaveText('1/3');
+  await option(page, 'Old', 'Mark completed');
+
+  await option(page, 'New', 'Copy todos from…');
+  await dialog.getByRole('button', { name: 'Old' }).click();
+  await dialog.getByRole('checkbox', { name: 'One-off' }).uncheck();
+  await dialog.getByRole('button', { name: 'Add 2 todos' }).click();
+  await expect(dialog).toBeHidden();
+  // It opens to show them, all still to do.
+  await expect(button(page, 'Notes and todos of New')).toHaveText('0/2');
+  await expect(todos).toHaveCount(2);
+
+  // What is already there is not offered again.
+  await option(page, 'New', 'Copy todos from…');
+  await dialog.getByRole('button', { name: 'Old' }).click();
+  await expect(dialog.getByRole('checkbox')).toHaveCount(1);
+  await expect(dialog).toContainText('2 todos left out, already on this task.');
+  await page.keyboard.press('Escape');
+
+  await todos.first().click();
+  await expect(button(page, 'Notes and todos of New')).toHaveText('1/2');
+  await option(page, 'New', 'Untick all todos');
+  await expect(button(page, 'Notes and todos of New')).toHaveText('0/2');
+});
+
 test('set a project on a task, creating the first one on the spot', async ({ page }) => {
   await add(page, 'One');
   await add(page, 'Two');

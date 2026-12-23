@@ -3,7 +3,15 @@ import { colorOf } from '../colors';
 import { db, type Project, type Task } from '../db';
 import { currentTask } from '../settings';
 import { formatDuration } from '../stats';
-import { moveTask, moveToSection, restoreTask, type Section } from '../tasks';
+import {
+  copySources,
+  moveTask,
+  moveToSection,
+  restoreTask,
+  untickTodos,
+  type Section,
+} from '../tasks';
+import { CopyTodosDialog } from './CopyTodosDialog';
 import { Icon } from './Icon';
 import { Menu, type MenuItem } from './Menu';
 import { Notes } from './Notes';
@@ -29,7 +37,9 @@ export function TaskList(props: {
   section: Section;
   /** The whole section, in order. */
   tasks: Task[];
-  /** The part of it to show. */
+  /** Those of every section, to copy todos from. */
+  allTasks: Task[];
+  /** The part of the section to show. */
   visible: Task[];
   /** Whether they are in the person's own order, so that moving them makes sense. */
   sortable: boolean;
@@ -48,10 +58,12 @@ export function TaskList(props: {
   const [editingId, setEditingId] = useState<number>();
   /** One at a time, so that the list stays short. */
   const [opened, setOpened] = useState<Opened>();
+  const [copyingId, setCopyingId] = useState<number>();
   const [filingId, setFilingId] = useState<number>();
   const [dragId, setDragId] = useState<number>();
   const [overId, setOverId] = useState<number>();
   const closeMenu = useCallback(() => setMenu(undefined), []);
+  const copying = tasks.find((t) => t.id === copyingId);
   const filing = tasks.find((t) => t.id === filingId);
   const canPick = section === 'active' || section === 'keep';
   const canDrag = props.sortable && section !== 'deleted';
@@ -64,8 +76,12 @@ export function TaskList(props: {
     const items: MenuItem[] = [
       { label: task.note ? 'Edit note' : 'Add note', run: open('note') },
       { label: 'Add todo', run: open('todo') },
-      'divider',
     ];
+    if (copySources(props.allTasks, task, new Map()).length)
+      items.push({ label: 'Copy todos from…', run: () => setCopyingId(task.id) });
+    if (task.todos?.some((t) => t.done))
+      items.push({ label: 'Untick all todos', run: () => void untickTodos(task.id) });
+    items.push('divider');
     items.push({ label: 'Rename', run: () => setEditingId(task.id) });
     items.push({ label: 'Set project', run: () => setFilingId(task.id) });
     const move = (label: string, target?: Task) =>
@@ -225,6 +241,18 @@ export function TaskList(props: {
         {props.footer && <li className="footer">{props.footer}</li>}
         {menu && <Menu anchor={menu.anchor} items={itemsFor(menu.task)} onClose={closeMenu} />}
       </ul>
+      {copying && (
+        <CopyTodosDialog
+          task={copying}
+          tasks={props.allTasks}
+          projects={projects}
+          onCopied={() => {
+            setCopyingId(undefined);
+            setOpened({ id: copying.id, at: Date.now() });
+          }}
+          onClose={() => setCopyingId(undefined)}
+        />
+      )}
       {filing && (
         <ProjectPicker task={filing} projects={projects} onClose={() => setFilingId(undefined)} />
       )}

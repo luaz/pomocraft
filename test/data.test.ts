@@ -94,6 +94,38 @@ test('todos are added, ticked, renamed and removed', async () => {
   expect(await todos()).toEqual([{ id: 2, text: 'b c', done: true }]);
 });
 
+test('todos are copied from other tasks, those of the same project first', async () => {
+  for (const n of ['A #X', 'B', 'C #X', 'Gone', 'Empty', 'Mine #X']) await tasks.addTask(n);
+  for (const n of ['A', 'B', 'C', 'Gone']) {
+    const { id } = await find(n);
+    await tasks.addTodo(id, 'Cut');
+    await tasks.addTodo(id, `Only ${n}`);
+  }
+  await tasks.moveToSection(await find('Gone'), 'deleted');
+  await tasks.moveToSection(await find('A'), 'completed');
+  const mine = await find('Mine');
+  const last = new Map([
+    [(await find('A')).id, '2999-01-02'],
+    [(await find('B')).id, '2999-01-03'],
+    [(await find('C')).id, '2999-01-01'],
+  ]);
+  const sources = tasks.copySources(await db.task.toArray(), mine, last);
+  expect(sources.map((t) => t.name)).toEqual(['A', 'C', 'B']);
+
+  await tasks.addTodo(mine.id, 'cut');
+  await tasks.updateTodo(mine.id, 1, { done: true });
+  const copied = tasks.newTodos((await find('Mine')).todos, sources[0].todos);
+  expect(copied.map((t) => t.text)).toEqual(['Only A']);
+  await tasks.addTodos(mine.id, ['Only A', 'More']);
+  expect((await find('Mine')).todos).toEqual([
+    { id: 1, text: 'cut', done: true },
+    { id: 2, text: 'Only A', done: false },
+    { id: 3, text: 'More', done: false },
+  ]);
+  await tasks.untickTodos(mine.id);
+  expect((await find('Mine')).todos!.some((t) => t.done)).toBe(false);
+});
+
 test('a backup holds notes and todos, and older ones without them still open', async () => {
   const id = (await tasks.addTask('One'))!;
   const old = JSON.stringify(await createBackup());

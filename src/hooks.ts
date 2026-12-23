@@ -2,14 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Project, type Task } from './db';
 import { AVERAGE_DAYS, projectTotals, startOfDay } from './stats';
-import { sectionOf, sortProjects, sortTasks } from './tasks';
+import { sortProjects, sortTasks } from './tasks';
 
 export const useTasks = () => useLiveQuery(async () => sortTasks(await db.task.toArray()));
 export const useProjects = () => useLiveQuery(async () => sortProjects(await db.project.toArray()));
 
-/** When each active task was last worked on. */
+/** When each of these tasks was last worked on. */
 export function useLastSessions(tasks: Task[]): Map<number, string> | undefined {
-  const ids = tasks.filter((t) => sectionOf(t) === 'active').map((t) => t.id);
+  const ids = tasks.map((t) => t.id);
   return useLiveQuery(async () => {
     const last = await Promise.all(ids.map((id) => db.pomo.where('taskId').equals(id).last()));
     return new Map(last.filter((p) => !!p).map((p) => [p.taskId, p.timestamp]));
