@@ -43,7 +43,7 @@ const TESTING = import.meta.env.DEV || import.meta.env.MODE === 'preview';
 if (TESTING) PRESETS.push([FIVE_SECONDS, FIVE_SECONDS]);
 
 /** While a finished session or break waits for the person: a sound each time this passes... */
-export const REMIND_EVERY_MS = TESTING ? 3_000 : 60_000;
+export const REMIND_EVERY_MS = TESTING ? 5_000 : 60_000;
 /** ...and one notification after this. */
 export const NOTIFY_AFTER_MS = TESTING ? 10_000 : 5 * 60_000;
 
