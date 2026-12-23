@@ -1,7 +1,7 @@
 import { colorOf } from '../colors';
 import type { Project } from '../db';
 import { useProjectTotals } from '../hooks';
-import { formatDuration, type ProjectTotal } from '../stats';
+import { formatDuration, formatHours, type ProjectTotal } from '../stats';
 
 /** More than this do not fit beside the ring, so the smallest are taken together. */
 const ROWS = 8;
@@ -61,15 +61,18 @@ export function ProjectRing({ projects, from }: { projects: Project[]; from?: Da
           })}
         </g>
         <text x="46" y="46" dy=".35em">
-          {formatDuration(seconds)}
+          {formatHours(seconds)}
         </text>
       </svg>
       <ul aria-label={`${formatDuration(seconds)} in ${count} sessions`}>
         {parts.map((p) => (
-          <li key={p.projectId} title={`${p.count} ${p.count === 1 ? 'session' : 'sessions'}`}>
+          <li
+            key={p.projectId}
+            title={`${formatDuration(p.seconds)} in ${p.count} ${p.count === 1 ? 'session' : 'sessions'}`}
+          >
             <i className="dot" style={{ background: p.color }} />
             <span>{p.name}</span>
-            <b>{formatDuration(p.seconds)}</b>
+            <b>{formatHours(p.seconds)}</b>
           </li>
         ))}
       </ul>

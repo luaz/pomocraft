@@ -1,7 +1,7 @@
 import { useState, type FormEvent } from 'react';
 import { colorOf, PROJECT_COLORS } from '../colors';
 import { db, type Project } from '../db';
-import { formatDuration } from '../stats';
+import { formatDuration, formatHours } from '../stats';
 import { addProject } from '../tasks';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
@@ -70,8 +70,10 @@ function ProjectRow({ project }: { project: Project }) {
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
       {!!project.pomoCount && (
-        <span title={`${project.pomoCount} sessions`}>
-          {formatDuration(project.secondCount ?? 0)}
+        <span
+          title={`${formatDuration(project.secondCount ?? 0)} in ${project.pomoCount} sessions`}
+        >
+          {formatHours(project.secondCount ?? 0)}
         </span>
       )}
       <button onClick={() => void db.project.update(project.id, { active: deleted ? 1 : 0 })}>

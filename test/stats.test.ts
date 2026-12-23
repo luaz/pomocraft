@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { averageDay, dailyTotals, formatDuration, projectTotals } from '../src/stats';
+import { averageDay, dailyTotals, formatDuration, formatHours, projectTotals } from '../src/stats';
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h);
 const pomo = (date: Date) => ({
@@ -30,6 +30,7 @@ test('the average starts at the first day of use', () => {
 
 test('formats durations', () => {
   expect([0, 1500, 3600, 6000].map(formatDuration)).toEqual(['0m', '25m', '1h', '1h 40m']);
+  expect([0, 1500, 3600, 6000].map(formatHours)).toEqual(['0m', '25m', '1h', '2h']);
 });
 
 test('adds up the time for each project, most first', () => {

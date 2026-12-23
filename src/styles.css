@@ -567,7 +567,7 @@ h3 {
 }
 .by-project text {
   fill: var(--ink);
-  font-size: 13.5px;
+  font-size: 17px;
   font-weight: 600;
   text-anchor: middle;
 }

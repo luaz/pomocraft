@@ -67,6 +67,11 @@ export function projectTotals(pomos: Pomo[], projects: Project[]): ProjectTotal[
   return [...totals.values()].sort((a, b) => b.seconds - a.seconds);
 }
 
+/** Whole hours, for a quick look. Less than an hour stays in minutes, or it would read as none. */
+export function formatHours(seconds: number): string {
+  return seconds < 3600 ? formatDuration(seconds) : `${Math.round(seconds / 3600)}h`;
+}
+
 export function formatDuration(seconds: number): string {
   const minutes = Math.round(seconds / 60);
   const h = Math.floor(minutes / 60);
