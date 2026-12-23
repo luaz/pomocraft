@@ -26,6 +26,8 @@ export interface Task {
   sortOrder?: number;
   pomoCount?: number;
   secondCount?: number;
+  /** ISO string. Missing on tasks from before version 2.1. */
+  createdAt?: string;
 }
 
 export interface Project {

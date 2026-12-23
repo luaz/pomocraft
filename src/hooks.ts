@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from './db';
+import { db, type Task } from './db';
 import { startOfDay } from './stats';
-import { sortProjects, sortTasks } from './tasks';
+import { sectionOf, sortProjects, sortTasks } from './tasks';
 
 export const useTasks = () => useLiveQuery(async () => sortTasks(await db.task.toArray()));
 export const useProjects = () => useLiveQuery(async () => sortProjects(await db.project.toArray()));
+
+/** When each active task was last worked on. */
+export function useLastSessions(tasks: Task[]): Map<number, string> | undefined {
+  const ids = tasks.filter((t) => sectionOf(t) === 'active').map((t) => t.id);
+  return useLiveQuery(async () => {
+    const last = await Promise.all(ids.map((id) => db.pomo.where('taskId').equals(id).last()));
+    return new Map(last.filter((p) => !!p).map((p) => [p.taskId, p.timestamp]));
+  }, [ids.join()]);
+}
 
 /** The start of today, moving on at midnight even if the page stays open. */
 export function useToday(): Date {

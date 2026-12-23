@@ -17,6 +17,11 @@ async function add(page: Page, text: string) {
   await expect(page.getByLabel('New task')).toHaveValue('');
 }
 
+async function show(page: Page, section: string) {
+  await page.locator('.section').click();
+  await page.getByRole('menuitem', { name: section, exact: true }).click();
+}
+
 async function option(page: Page, task: string, item: string) {
   await button(page, `Options for ${task}`).click();
   await page.getByRole('menuitem', { name: item, exact: true }).click();
@@ -138,7 +143,7 @@ test('the plan can be opened while the timer keeps running', async ({ page }) =>
   await expect(page.locator('.week strong')).toHaveText('1 today');
   await button(page, 'Not now').click();
   await expect(button(page, 'Start focus')).toBeVisible();
-  await button(page, 'Completed 1').click();
+  await show(page, 'Completed 1');
   await expect(page.locator('.tasks li')).toContainText('1 session');
 });
 
@@ -253,6 +258,30 @@ test('reminds with a sound every minute and one notification after five', async 
   expect(await heard()).toEqual([]);
 });
 
+test('a long list shows recent tasks first, and typing finds the others', async ({ page }) => {
+  const names = page.locator('.tasks .pick');
+  for (let i = 1; i <= 7; i++) {
+    await add(page, i === 1 ? 'Task 1 #Vlog' : `Task ${i}`);
+    await page.clock.runFor(1000);
+  }
+  // The newest five, and the chosen one.
+  await expect(names).toHaveText(['Task 7', 'Task 6', 'Task 5', 'Task 4', 'Task 3', 'Task 1']);
+
+  await page.getByLabel('New task').fill('task 2');
+  await expect(names).toHaveText(['Task 2']);
+  await page.getByLabel('New task').press('Enter');
+  await expect(page.locator('.task-name')).toHaveText('Task 2');
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(26 * MIN);
+  await button(page, 'Back to plan').click();
+  await expect(names).toHaveText(['Task 2', 'Task 7', 'Task 6', 'Task 5', 'Task 4']);
+
+  await button(page, 'Show all 7 tasks').click();
+  await expect(names).toHaveText([1, 2, 3, 4, 5, 6, 7].map((i) => `Task ${i}`));
+  await page.getByLabel('New task').fill('nothing like it');
+  await expect(page.locator('.tasks')).toHaveText('No task matches. Press Enter to add it.');
+});
+
 test('organise tasks', async ({ page }) => {
   for (const name of ['One', 'Two', 'Three #Vlog']) await add(page, name);
   const list = page.locator('.tasks li .name');
@@ -268,17 +297,17 @@ test('organise tasks', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Vlog' }).click();
   await expect(list.first()).toHaveText('SecondVlog');
 
-  await page.locator('.chips').getByRole('button', { name: 'Vlog' }).click();
+  await page.getByLabel('New task').fill('#vl');
   await expect(list).toHaveText([/^Second/, /^Three/]);
-  await button(page, 'All projects').click();
+  await page.getByLabel('New task').press('Escape');
 
   await option(page, 'One', 'Mark completed');
   await expect(status(page)).toBeVisible();
   await expect(page.locator('.task-name')).toHaveText('Pick a task');
   await option(page, 'Second', 'Delete');
-  await button(page, 'Deleted 1').click();
+  await show(page, 'Deleted 1');
   await option(page, 'Second', 'Restore');
-  await button(page, 'Active 2').click();
+  await show(page, 'Active 2');
   await expect(list).toHaveText([/^Three/, /^Second/]);
 });
 
@@ -290,7 +319,6 @@ test('set a project on a task, creating the first one on the spot', async ({ pag
   await page.getByLabel('New project').press('Enter');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(row(page, 'Two')).toContainText('Vlog');
-  await expect(page.locator('.chips')).toContainText('Vlog');
   // Opening the picker does not pick the task.
   await expect(page.locator('.task-name')).toHaveText('One');
 
@@ -303,7 +331,7 @@ test('set a project on a task, creating the first one on the spot', async ({ pag
 });
 
 test('manage projects', async ({ page }) => {
-  await button(page, 'Edit projects').click();
+  await show(page, 'Edit projects');
   await page.getByLabel('New project').fill('Vlog');
   await page.getByLabel('New project').press('Enter');
   await page.getByLabel('Project name').fill('Travel');
@@ -317,7 +345,8 @@ test('manage projects', async ({ page }) => {
   await button(page, 'Delete').click();
   await button(page, 'Restore').click();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.chips')).toContainText('Travel');
+  await add(page, 'One #travel');
+  await expect(row(page, 'One')).toContainText('Travel');
 });
 
 test('settings, backup and restore', async ({ page }) => {
@@ -396,7 +425,15 @@ test('opens data saved by version 1, the Nuxt app', async ({ page }) => {
     });
   });
   await page.goto('/');
-  await expect(page.locator('.tabs')).toHaveText('Active 1Keep 1Completed 1Deleted 0');
+  await page.locator('.section').click();
+  await expect(page.getByRole('menuitem')).toHaveText([
+    'Active 1',
+    'Keep 1',
+    'Completed 1',
+    'Deleted 0',
+    'Edit projects',
+  ]);
+  await page.keyboard.press('Escape');
   await expect(row(page, 'Old task')).toHaveText('Old taskOld project1 session');
   await expect(page.locator('.week strong')).toHaveText('1 today');
 });

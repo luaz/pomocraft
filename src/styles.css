@@ -231,54 +231,38 @@ h3 {
   border: 0;
   outline: 0;
 }
-.tabs,
-.chips {
+.showing {
   display: flex;
   flex: none;
-  gap: 4px;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-.tabs button,
-.chips button {
-  flex: none;
-  padding: 0 11px;
-  font-size: 15px;
-  white-space: nowrap;
+  align-items: center;
+  justify-content: space-between;
+  margin-left: -12px;
+  font-size: 14px;
   color: var(--soft);
 }
-.tabs button:focus-visible,
-.chips button:focus-visible {
-  outline-offset: -3px;
-}
-.tabs [aria-pressed='true'],
-.chips [aria-pressed='true'] {
-  color: var(--ink);
+.showing .section {
+  font-size: 16px;
   font-weight: 600;
+  color: var(--ink);
 }
-.tabs [aria-pressed='true'] {
-  border-radius: 0;
-  box-shadow: inset 0 -2px var(--pink);
-}
-.chips {
-  flex-wrap: wrap;
-  max-height: 140px;
-  overflow-y: auto;
-}
-.chips button {
-  display: flex;
-  align-items: center;
-  gap: 7px;
-}
-.chips [aria-pressed='true'] {
-  background: var(--raise);
+.showing .section::after {
+  content: '';
+  display: inline-block;
+  width: 7px;
+  height: 7px;
+  margin: 0 2px 3px 9px;
+  border: solid;
+  border-width: 0 1.6px 1.6px 0;
+  transform: rotate(45deg);
 }
 .tasks {
   flex: 1;
   overflow-y: auto;
   list-style: none;
-  margin: 8px -10px 0;
+  margin: 2px -10px 0;
   padding: 0 0 12px;
+  scrollbar-width: thin;
+  scrollbar-color: #ffffff38 transparent;
 }
 .tasks.empty {
   padding: 20px 10px;
@@ -289,9 +273,21 @@ h3 {
   display: flex;
   align-items: center;
   gap: 12px;
-  min-height: 60px;
+  min-height: 44px;
   border-radius: 12px;
   padding-left: 10px;
+}
+.tasks.roomy li {
+  min-height: 58px;
+}
+.tasks .footer,
+.tasks .footer:hover {
+  padding: 0;
+  background: none;
+}
+.show-all {
+  padding: 0 10px;
+  color: var(--soft);
 }
 .tasks li:hover {
   background: #ffffff0d;
@@ -306,11 +302,12 @@ h3 {
 }
 .tasks .name {
   flex: 1;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  column-gap: 8px;
   overflow-wrap: anywhere;
   line-height: 1.25;
-}
-.tasks .name > * {
-  display: block;
 }
 .tasks .pick {
   min-height: 0;
@@ -343,10 +340,19 @@ h3 {
   position: relative;
   z-index: 1;
   min-height: 26px;
-  margin-left: -6px;
   padding: 0 6px;
   border-radius: 6px;
   text-align: left;
+}
+.tasks .project:empty {
+  display: none;
+}
+/* Quiet until the task is pointed at. Touch screens have no pointing, so they always show these. */
+@media (hover: hover) {
+  .tasks li:not(:hover, :focus-within) > .icon-button,
+  .tasks li:not(:hover, :focus-within) .none {
+    opacity: 0;
+  }
 }
 .tasks .project:hover {
   text-decoration: underline;
@@ -356,6 +362,9 @@ h3 {
   z-index: 1;
 }
 .tasks .count {
+  display: flex;
+  align-items: center;
+  gap: 5px;
   font-size: 14px;
   color: var(--soft);
   font-variant-numeric: tabular-nums;
@@ -374,27 +383,60 @@ h3 {
   background: var(--deep);
   color: var(--ink);
 }
+.tomato {
+  width: 18px;
+  height: 18px;
+  flex: none;
+}
 .week {
   flex: none;
+  border-top: 1px solid var(--line);
+  font-size: 14px;
+  color: var(--soft);
+}
+.week summary {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 56px;
+  cursor: pointer;
+  list-style: none;
+}
+.week summary::-webkit-details-marker {
+  display: none;
+}
+.week summary::after {
+  content: '';
+  width: 7px;
+  height: 7px;
+  margin: 4px 4px 0 auto;
+  border: solid;
+  border-width: 1.6px 0 0 1.6px;
+  transform: rotate(45deg);
+}
+.week[open] summary::after {
+  margin-top: -4px;
+  transform: rotate(225deg);
+}
+.week .tomato {
+  width: 24px;
+  height: 24px;
+}
+.week strong {
+  font-size: 20px;
+  font-weight: 500;
+  color: var(--ink);
+}
+.week > div {
   display: grid;
   grid-template-columns: auto 1fr;
   gap: 22px;
   align-items: end;
-  border-top: 1px solid var(--line);
-  padding: 14px 0 16px;
+  padding-bottom: 16px;
 }
 .week p {
   margin: 0;
-  font-size: 14px;
   line-height: 1.5;
-  color: var(--soft);
-}
-.week strong {
-  display: block;
-  font-size: 30px;
-  font-weight: 500;
-  line-height: 1.2;
-  color: var(--ink);
 }
 .bars {
   display: grid;
@@ -806,9 +848,6 @@ dialog::backdrop {
   .add {
     margin-top: 4px;
   }
-  .chips {
-    flex-wrap: nowrap;
-  }
   .clock {
     inset: 0 0 58%;
     padding: 0 16px;
@@ -848,12 +887,8 @@ dialog::backdrop {
   .lengths {
     margin-top: 4px;
   }
-  .week {
-    gap: 14px;
-    padding: 8px 0 10px;
-  }
-  .week strong {
-    font-size: 24px;
+  .week summary {
+    min-height: 48px;
   }
   .bars {
     height: 72px;
@@ -869,15 +904,6 @@ dialog::backdrop {
   .focus .clock p,
   .waiting .clock p {
     display: block;
-  }
-  .week {
-    grid-template-columns: 1fr 1fr;
-    height: 60px;
-    overflow: hidden;
-    align-items: start;
-  }
-  .bars {
-    height: 44px;
   }
 }
 

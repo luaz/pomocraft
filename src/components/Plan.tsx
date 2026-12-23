@@ -1,12 +1,22 @@
-import { useState, type FormEvent } from 'react';
+import { useCallback, useState, type FormEvent } from 'react';
 import type { DialogName } from '../App';
-import { colorOf } from '../colors';
 import type { Project, Task } from '../db';
+import { useLastSessions } from '../hooks';
 import { currentTask, type Settings } from '../settings';
 import { formatDuration, type Day } from '../stats';
-import { addTask, SECTIONS, sectionOf, type Section } from '../tasks';
+import {
+  addTask,
+  findTasks,
+  recentTasks,
+  RECENT_COUNT,
+  SECTIONS,
+  sectionOf,
+  type Section,
+} from '../tasks';
 import { Icon } from './Icon';
+import { Menu, type MenuItem } from './Menu';
 import { TaskList } from './TaskList';
+import { Tomato } from './Tomato';
 
 export function Plan(props: {
   hidden: boolean;
@@ -21,16 +31,44 @@ export function Plan(props: {
 }) {
   const { tasks = [], projects } = props;
   const [section, setSection] = useState<Section>('active');
-  const [filter, setFilter] = useState<number | null>(null);
+  const [showAll, setShowAll] = useState(false);
   const [draft, setDraft] = useState('');
+  const [menuAnchor, setMenuAnchor] = useState<HTMLElement>();
+  const closeMenu = useCallback(() => setMenuAnchor(undefined), []);
 
-  const activeProjects = projects.filter((p) => p.active !== 0);
-  const projectId = activeProjects.some((p) => p.id === filter) ? filter : null;
   const inSection = tasks.filter((t) => sectionOf(t) === section);
+  const lastSessions = useLastSessions(tasks);
+  const finding = draft.trim() !== '';
+  const long = section === 'active' && inSection.length > RECENT_COUNT;
+  const short = long && !showAll && !finding;
+  const visible = finding
+    ? findTasks(inSection, projects, draft)
+    : short
+      ? recentTasks(inSection, lastSessions ?? new Map(), props.currentId)
+      : inSection;
+
+  const labelOf = (key: Section) =>
+    `${SECTIONS.find((s) => s.key === key)!.label} ${tasks.filter((t) => sectionOf(t) === key).length}`;
+  const menu: MenuItem[] = [
+    ...SECTIONS.map(({ key }) => ({ label: labelOf(key), run: () => setSection(key) })),
+    'divider',
+    { label: 'Edit projects', run: () => props.onDialog('projects') },
+  ];
 
   const submit = async (e: FormEvent) => {
     e.preventDefault();
-    const id = await addTask(draft, projectId ?? 0);
+    // Typing the full name of a task picks it. A second one with that name is never what was meant.
+    const typed = draft.trim().toLowerCase();
+    const same = tasks.find(
+      (t) => ['active', 'keep'].includes(sectionOf(t)) && t.name.trim().toLowerCase() === typed,
+    );
+    if (same) {
+      currentTask.set(same.id);
+      setSection(sectionOf(same));
+      setDraft('');
+      return;
+    }
+    const id = await addTask(draft);
     if (id === undefined) return;
     setDraft('');
     setSection('active');
@@ -59,52 +97,54 @@ export function Plan(props: {
         <input
           id="new-task"
           aria-label="New task"
-          placeholder="Add a task, #project to file it"
+          placeholder="Add or find a task, #project to file it"
           autoComplete="off"
           value={draft}
           onChange={(e) => setDraft(e.target.value)}
+          onKeyDown={(e) => e.key === 'Escape' && setDraft('')}
         />
         <button className="icon-button" aria-label="Add task">
           <Icon name="plus" />
         </button>
       </form>
 
-      <div className="tabs" role="group" aria-label="Task status">
-        {SECTIONS.map(({ key, label }) => (
-          <button key={key} aria-pressed={key === section} onClick={() => setSection(key)}>
-            {label} {tasks.filter((t) => sectionOf(t) === key).length}
-          </button>
-        ))}
-      </div>
-
-      <div className="chips" role="group" aria-label="Projects">
-        <button aria-pressed={projectId === null} onClick={() => setFilter(null)}>
-          All projects
+      <div className="showing">
+        <button
+          className="section"
+          aria-haspopup="menu"
+          aria-label={`Showing ${labelOf(section)}`}
+          onClick={(e) => setMenuAnchor(menuAnchor ? undefined : e.currentTarget)}
+        >
+          {labelOf(section)}
         </button>
-        {activeProjects.map((p) => (
-          <button key={p.id} aria-pressed={projectId === p.id} onClick={() => setFilter(p.id)}>
-            <i className="dot" style={{ background: colorOf(p) }} />
-            {p.name}
-          </button>
-        ))}
-        <button onClick={() => props.onDialog('projects')}>Edit projects</button>
+        {short && <span>Recent first</span>}
+        {menuAnchor && <Menu anchor={menuAnchor} items={menu} onClose={closeMenu} />}
       </div>
 
       <TaskList
         section={section}
         tasks={inSection}
-        visible={
-          projectId === null ? inSection : inSection.filter((t) => t.projectId === projectId)
-        }
+        visible={visible}
+        sortable={!finding && !short}
+        roomy={short}
+        empty={finding ? 'No task matches. Press Enter to add it.' : undefined}
         projects={projects}
         currentId={props.currentId}
-        loading={!props.tasks}
+        loading={!props.tasks || (short && !lastSessions)}
+        footer={
+          long && !finding ? (
+            <button className="show-all" onClick={() => setShowAll(!showAll)}>
+              {showAll ? 'Show recent only' : `Show all ${inSection.length} tasks`}
+            </button>
+          ) : undefined
+        }
       />
       <Week days={props.days} average={props.average} />
     </section>
   );
 }
 
+/** One line about today, which opens to the last days. */
 function Week({ days, average }: { days: Day[]; average: number }) {
   const week = days.slice(-7);
   const [yesterday, today] = week.slice(-2);
@@ -112,31 +152,38 @@ function Week({ days, average }: { days: Day[]; average: number }) {
   const seconds = week.reduce((sum, d) => sum + d.seconds, 0);
   const max = Math.max(1, ...week.map((d) => d.count));
   return (
-    <div className="week">
-      <p>
+    <details className="week">
+      <summary>
+        <Tomato />
         <strong>{today.count} today</strong>
-        {today.count > 0 && <>{formatDuration(today.seconds)} focused, </>}
-        {yesterday.count} yesterday
-        <br />
-        {total} in 7 days ({formatDuration(seconds)})
-        <br />
-        {average.toFixed(1)} a day over 30 days
-      </p>
-      <ol className="bars" aria-label="Sessions in the last 7 days">
-        {week.map((d) => {
-          const name = d.date.toLocaleDateString(undefined, { weekday: 'long' });
-          const label = `${name}: ${d.count} sessions, ${formatDuration(d.seconds)}`;
-          return (
-            <li key={d.date.getTime()} title={label}>
-              <span className="sr">{label}</span>
-              <i style={{ height: `${(d.count / max) * 100}%` }} />
-              <span aria-hidden="true">
-                {d.date.toLocaleDateString(undefined, { weekday: 'narrow' })}
-              </span>
-            </li>
-          );
-        })}
-      </ol>
-    </div>
+        <span>{total} in 7 days</span>
+      </summary>
+      <div>
+        <p>
+          {formatDuration(today.seconds)} focused today
+          <br />
+          {yesterday.count} yesterday
+          <br />
+          {formatDuration(seconds)} in 7 days
+          <br />
+          {average.toFixed(1)} a day over 30 days
+        </p>
+        <ol className="bars" aria-label="Sessions in the last 7 days">
+          {week.map((d) => {
+            const name = d.date.toLocaleDateString(undefined, { weekday: 'long' });
+            const label = `${name}: ${d.count} sessions, ${formatDuration(d.seconds)}`;
+            return (
+              <li key={d.date.getTime()} title={label}>
+                <span className="sr">{label}</span>
+                <i style={{ height: `${(d.count / max) * 100}%` }} />
+                <span aria-hidden="true">
+                  {d.date.toLocaleDateString(undefined, { weekday: 'narrow' })}
+                </span>
+              </li>
+            );
+          })}
+        </ol>
+      </div>
+    </details>
   );
 }
