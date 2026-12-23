@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
 import { createBackup, parseBackup, restoreBackup } from '../src/backup';
-import { db, type Task } from '../src/db';
+import { nextColorId, PICK_ORDER, PROJECT_COLORS } from '../src/colors';
+import { db, type Project, type Task } from '../src/db';
 import { recordSession } from '../src/record';
 import * as tasks from '../src/tasks';
 
@@ -34,6 +35,15 @@ test('adding a task reuses, creates and restores projects', async () => {
   expect((await db.project.get(vlog.id))!.active).toBe(1);
   expect((await db.task.toArray()).map((t) => t.projectId)).toEqual([vlog.id, vlog.id, vlog.id]);
   expect(await tasks.addTask('   ')).toBeUndefined();
+});
+
+test('new projects take every colour once before any comes back', () => {
+  const projects: Project[] = [];
+  for (const id of PICK_ORDER)
+    projects.push({ id: projects.length, name: id, active: 1, colorId: nextColorId(projects) });
+  expect(projects.map((p) => p.colorId)).toEqual(PICK_ORDER);
+  expect([...PICK_ORDER].sort()).toEqual(Object.keys(PROJECT_COLORS).sort());
+  expect(Object.keys(PROJECT_COLORS)).toContain(nextColorId(projects));
 });
 
 test('tasks move between sections, and restoring returns them to where they were', async () => {
