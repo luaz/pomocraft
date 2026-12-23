@@ -10,6 +10,8 @@
   --ink: #f3f4e6;
   --soft: #b9cfc6;
   --pink: #f3b3c8;
+  /* The clock and its button during a break. */
+  --gold: #ffd27a;
   --on-ink: #12363a;
   --plan-width: min(520px, 50vw);
   --slide: 0.9s cubic-bezier(0.6, 0, 0.2, 1);
@@ -167,6 +169,11 @@ h3 {
   from {
     opacity: 0.25;
   }
+}
+/* The pond is lit like a late afternoon in a break, so it is told from a focus at a glance. */
+.on-break:not(.pictures) .shade {
+  opacity: 1;
+  background: radial-gradient(120% 90% at 100% 0, #ffb85459, #ffb85400 70%), #3a240c4d;
 }
 .picture {
   background: #000 center / cover;
@@ -870,6 +877,16 @@ h3 {
     inset: calc(-1 * var(--spread));
     opacity: 0;
   }
+}
+.on-break .time {
+  color: var(--gold);
+}
+.on-break .primary {
+  background: var(--gold);
+  color: #3a2405;
+}
+.on-break .primary:hover {
+  background: #ffdf9f;
 }
 .lengths {
   display: flex;

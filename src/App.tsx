@@ -154,6 +154,7 @@ export function App() {
     'app',
     focusView && 'focus',
     over && 'waiting',
+    state.phase === 'break' && 'on-break',
     idle && 'idle',
     pictures && 'pictures',
   ]
