@@ -1,6 +1,13 @@
 import { useState, type CSSProperties } from 'react';
 import type { Project } from '../db';
-import { sessions, type Average, type Day } from '../stats';
+import {
+  formatDuration,
+  formatHours,
+  sessions,
+  startOfDay,
+  type Average,
+  type Day,
+} from '../stats';
 import { ProjectRing } from './ProjectRing';
 import { Ring } from './Ring';
 import { Tomato } from './Tomato';
@@ -8,7 +15,12 @@ import { Tomato } from './Tomato';
 /** Above this many, one tomato stands for all of them. */
 const TOMATO_LIMIT = 6;
 
-const PERIODS: [name: string, days?: number][] = [['7 days', 7], ['30 days', 30], ['All']];
+const PERIODS: [name: string, days?: number][] = [
+  ['7 days', 7],
+  ['30 days', 30],
+  ['1 year', 365],
+  ['All'],
+];
 
 /** Today and the last 7 days against the average, which opens to charts by day or by project. */
 export function Week(props: { days: Day[]; average: Average; projects: Project[] }) {
@@ -37,14 +49,18 @@ export function Week(props: { days: Day[]; average: Average; projects: Project[]
             <Tomato key={i} faded={i >= today.count} />
           ))}
         </span>
-        <strong>
-          {/* Closed, the tomatoes say it, unless one stands for all. */}
-          <span className={usual > TOMATO_LIMIT ? undefined : 'counted'}>{today.count} </span>
-          today
-        </strong>
-        {average.days > 1 && average.count > 0 && (
-          <small className="when-open">average {average.count.toFixed(1)}</small>
-        )}
+        <span className="today">
+          <strong>
+            {/* Closed, the tomatoes say it, unless one stands for all. */}
+            <span className={usual > TOMATO_LIMIT ? undefined : 'counted'}>{today.count} </span>
+            today
+          </strong>
+          {today.seconds > 0 && (
+            <small className="when-open" title={formatDuration(today.seconds)}>
+              {formatHours(today.seconds)}
+            </small>
+          )}
+        </span>
         {sevenDays && (
           <span
             className="when-closed"
@@ -57,16 +73,16 @@ export function Week(props: { days: Day[]; average: Average; projects: Project[]
         )}
       </summary>
       <div className="views">
-        <div role="group" aria-label="Show by">
+        <div className="tabs" role="group" aria-label="Show">
           <button aria-pressed={!byProject} onClick={() => setByProject(false)}>
-            Days
+            Trend
           </button>
           <button aria-pressed={byProject} onClick={() => setByProject(true)}>
             Projects
           </button>
         </div>
         {byProject && (
-          <div role="group" aria-label="Period">
+          <div className="periods" role="group" aria-label="Period">
             {PERIODS.map(([name, days]) => (
               <button key={name} aria-pressed={length === days} onClick={() => setLength(days)}>
                 {name}
@@ -76,7 +92,10 @@ export function Week(props: { days: Day[]; average: Average; projects: Project[]
         )}
       </div>
       {byProject ? (
-        <ProjectRing projects={props.projects} from={length ? days.at(-length)?.date : undefined} />
+        <ProjectRing
+          projects={props.projects}
+          from={length ? startOfDay(today.date, 1 - length) : undefined}
+        />
       ) : (
         <>
           <ol className="bars" aria-label="Sessions in the last 7 days">

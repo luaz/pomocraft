@@ -16,6 +16,7 @@ test('groups sessions by local day', () => {
   );
   const days = dailyTotals(pomos, at(2026, 3, 2), 7);
   expect(days.map((d) => d.count)).toEqual([0, 0, 0, 0, 0, 1, 2]);
+  expect(days.map((d) => d.seconds)).toEqual([0, 0, 0, 0, 0, 1500, 3000]);
 });
 
 test('the average starts at the first day of use', () => {

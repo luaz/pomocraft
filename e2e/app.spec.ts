@@ -388,6 +388,8 @@ test('7 days and 30 days are compared with the average', async ({ page }) => {
   await restore([3, 0], [2, 3], [5, 9]);
   await expect(week.locator('.rings li')).toHaveText([/5 in 7 days.*Average 7$/]);
 
+  await expect(week.locator('summary')).toContainText('3 today1h');
+
   // 80 sessions in 40 days: 2 a day.
   await restore([3, 0], [13, 5], [16, 20], [48, 39]);
   await expect(week.locator('.rings li')).toHaveText([
@@ -418,9 +420,15 @@ test('the time spent on each project', async ({ page }) => {
   // Ten days later they are no longer in the last 7 days.
   await page.clock.fastForward(10 * 24 * 60 * MIN);
   await expect(page.getByText('No sessions in this time.')).toBeVisible();
+  await button(page, '1 year').click();
+  await expect(projects).toHaveText(['Video50m', 'No project25m']);
+
+  // More than a year later only All has them.
+  for (let i = 0; i < 18; i++) await page.clock.fastForward(20 * 24 * 60 * MIN);
+  await expect(page.getByText('No sessions in this time.')).toBeVisible();
   await button(page, 'All').click();
   await expect(projects).toHaveText(['Video50m', 'No project25m']);
-  await button(page, 'Days').click();
+  await button(page, 'Trend').click();
   await expect(page.locator('.bars')).toBeVisible();
 });
 

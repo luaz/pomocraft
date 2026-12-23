@@ -3,6 +3,7 @@ import type { Pomo, Project } from './db';
 export interface Day {
   date: Date;
   count: number;
+  seconds: number;
 }
 
 export function startOfDay(time: number | Date, offsetDays = 0): Date {
@@ -17,11 +18,14 @@ export function dailyTotals(pomos: Pomo[], now: number | Date, length: number): 
   const days: Day[] = Array.from({ length }, (_, i) => ({
     date: startOfDay(now, i - length + 1),
     count: 0,
+    seconds: 0,
   }));
   const byDate = new Map(days.map((d) => [d.date.getTime(), d]));
   for (const pomo of pomos) {
     const day = byDate.get(startOfDay(new Date(pomo.timestamp)).getTime());
-    if (day) day.count += pomo.pomoCount;
+    if (!day) continue;
+    day.count += pomo.pomoCount;
+    day.seconds += pomo.secondCount;
   }
   return days;
 }
