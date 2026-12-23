@@ -92,6 +92,7 @@ export function TaskList(props: {
     }
     const put = (label: string, to: Section) =>
       to !== section && items.push({ label, run: () => void moveToSection(task, to) });
+    items.push('divider');
     put('Mark active', 'active');
     put('Keep', 'keep');
     put('Mark completed', 'completed');

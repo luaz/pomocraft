@@ -440,6 +440,14 @@ test('organise tasks', async ({ page }) => {
   await page.locator('.tasks li').nth(2).dragTo(page.locator('.tasks li').nth(0));
   await expect(list).toHaveText([/^Two/, /^One/, /^Three/]);
 
+  // Where a task can go is a group of its own.
+  await button(page, 'Options for Two').click();
+  await expect(page.locator('[role=menu] hr:last-of-type ~ button')).toHaveText([
+    'Keep',
+    'Mark completed',
+    'Delete',
+  ]);
+  await page.keyboard.press('Escape');
   await option(page, 'Two', 'Rename');
   await page.getByLabel('Task name').fill('Second');
   await page.getByLabel('Task name').press('Enter');
