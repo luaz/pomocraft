@@ -29,7 +29,7 @@ export const DEFAULTS: Settings = {
   syncPond: true,
 };
 
-const THREE_SECONDS = 3 / 60;
+const FIVE_SECONDS = 5 / 60;
 
 /** Focus and break minutes to choose from. */
 export const PRESETS: (readonly [number, number])[] = [
@@ -39,7 +39,7 @@ export const PRESETS: (readonly [number, number])[] = [
 ];
 // For trying out what happens when a session ends. The live site never has it.
 if (import.meta.env.DEV || import.meta.env.MODE === 'preview') {
-  PRESETS.push([THREE_SECONDS, THREE_SECONDS]);
+  PRESETS.push([FIVE_SECONDS, FIVE_SECONDS]);
 }
 
 export const clampMinutes = (n: number) => Math.min(180, Math.max(1, Math.round(n) || 1));
