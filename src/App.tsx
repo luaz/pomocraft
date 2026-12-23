@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { syncBackgroundSound } from './alerts';
 import { Clock } from './components/Clock';
 import { PlanControl, SceneControls } from './components/Controls';
+import { NotesDialog } from './components/NotesDialog';
 import { PictureScene } from './components/PictureScene';
 import { Plan } from './components/Plan';
 import { PondScene } from './components/PondScene';
@@ -33,6 +34,8 @@ export function App() {
   const recent = useRecentPomos(today);
   const [now, setNow] = useState(Date.now);
   const [dialog, setDialog] = useState<DialogName>();
+  /** The task whose notes and todos are open. */
+  const [notesId, setNotesId] = useState<number>();
   const [feeding, setFeeding] = useState(false);
   /** Looking at the plan while a session goes on. */
   const [planOpen, setPlanOpen] = useState(false);
@@ -44,12 +47,13 @@ export function App() {
   const done = state.phase === 'done';
   const focusView = active && !planOpen && !done;
   const task = tasks?.find((t) => t.id === taskId);
+  const notesTask = tasks?.find((t) => t.id === notesId);
   const days = useMemo(
     () => dailyTotals(recent?.pomos ?? [], today, AVERAGE_DAYS),
     [recent, today],
   );
   const todayCount = days[days.length - 1].count;
-  const idle = useIdle(focusView && moving && state.phase === 'focus' && !dialog);
+  const idle = useIdle(focusView && moving && state.phase === 'focus' && !dialog && !notesTask);
 
   useEffect(() => {
     const step = () => {
@@ -181,17 +185,19 @@ export function App() {
         scene={prefs.scene}
         onScene={() => updateSettings({ scene: pictures ? 'pond' : 'pictures' })}
         onDialog={setDialog}
+        onNotes={setNotesId}
       />
       {focusView && <PlanControl onPlan={showPlan} />}
       <Clock
         state={state}
         clock={clock}
         koi={pictures ? undefined : Math.min(MAX_KOI, FIRST_KOI + todayCount)}
-        taskName={task?.name}
+        task={task}
         settings={prefs}
         onPrimary={primary}
         planOpen={active && !focusView}
         onSwitch={() => setDialog('switch')}
+        onNotes={setNotesId}
       />
       {focusView && (
         <SceneControls
@@ -202,6 +208,7 @@ export function App() {
         />
       )}
 
+      {notesTask && <NotesDialog task={notesTask} onClose={() => setNotesId(undefined)} />}
       {dialog === 'settings' && <SettingsDialog onClose={() => setDialog(undefined)} />}
       {dialog === 'scene' && <SceneSettingsDialog onClose={() => setDialog(undefined)} />}
       {dialog === 'projects' && (

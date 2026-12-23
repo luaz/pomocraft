@@ -1,4 +1,4 @@
-import { db, type Project, type Task } from './db';
+import { db, type Project, type Task, type Todo } from './db';
 import { nextColorId } from './colors';
 
 export type Section = 'active' | 'keep' | 'completed' | 'deleted';
@@ -134,6 +134,45 @@ export async function moveToSection(task: Task, section: Section): Promise<void>
 
 export async function restoreTask(task: Task): Promise<void> {
   await moveToSection(task, sectionOf({ ...task, active: 1 }));
+}
+
+export async function saveNote(taskId: number, note: string): Promise<void> {
+  await db.task.update(taskId, { note: note.trim() ? note : '' });
+}
+
+/** Works on the stored todos, not those on screen: another tab may have changed them. */
+async function changeTodos(taskId: number, change: (todos: Todo[]) => Todo[]): Promise<void> {
+  await db.transaction('rw', db.task, async () => {
+    const task = await db.task.get(taskId);
+    if (task) await db.task.update(taskId, { todos: change(task.todos ?? []) });
+  });
+}
+
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+export async function addTodo(taskId: number, text: string): Promise<void> {
+  const line = oneLine(text);
+  if (!line) return;
+  await changeTodos(taskId, (todos) => [
+    ...todos,
+    { id: Math.max(0, ...todos.map((t) => t.id)) + 1, text: line, done: false },
+  ]);
+}
+
+/** A text of nothing is ignored, so that the old one is there until the todo is removed. */
+export async function updateTodo(
+  taskId: number,
+  todoId: number,
+  changes: Partial<Omit<Todo, 'id'>>,
+): Promise<void> {
+  const next = { ...changes };
+  if (next.text !== undefined) next.text = oneLine(next.text);
+  if (next.text === '') return;
+  await changeTodos(taskId, (todos) => todos.map((t) => (t.id === todoId ? { ...t, ...next } : t)));
+}
+
+export async function removeTodo(taskId: number, todoId: number): Promise<void> {
+  await changeTodos(taskId, (todos) => todos.filter((t) => t.id !== todoId));
 }
 
 /** Puts one item of a list where another one is. */

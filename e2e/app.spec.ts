@@ -461,6 +461,44 @@ test('organise tasks', async ({ page }) => {
   await expect(list).toHaveText([/^Three/, /^Second/]);
 });
 
+test('notes and todos of a task, on the plan and during a focus', async ({ page }) => {
+  const dialog = page.getByRole('dialog');
+  await add(page, 'One');
+  await add(page, 'Two');
+  const mark = button(page, 'Notes and todos of Two');
+  await expect(mark).toBeHidden();
+  await option(page, 'Two', 'Notes and todos');
+  await expect(page.getByLabel('New todo')).toBeFocused();
+  for (const text of ['Outline', 'Draft', 'Wrong']) {
+    await page.keyboard.type(text);
+    await page.keyboard.press('Enter');
+    await expect(dialog.getByRole('checkbox', { name: text })).toBeVisible();
+  }
+  await dialog.getByRole('checkbox', { name: 'Outline' }).click();
+  await expect(dialog.getByRole('checkbox', { name: 'Outline' })).toBeChecked();
+  await dialog.getByLabel('Todo', { exact: true }).nth(1).fill('First draft');
+  await button(page, 'Remove Wrong').click();
+  await page.getByLabel('Note', { exact: true }).fill('Stopped at\nchapter 2');
+  await page.keyboard.press('Escape');
+  await expect(dialog).toBeHidden();
+  await expect(mark).toHaveText('1/2');
+  // Opening them does not pick the task.
+  await mark.click();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.task-name')).toHaveText('One');
+
+  await page.reload();
+  await pick(page, 'Two').click();
+  await button(page, 'Start focus').click();
+  await button(page, 'Notes and todos').click();
+  await expect(page.getByLabel('Note', { exact: true })).toHaveValue('Stopped at\nchapter 2');
+  await dialog.getByRole('checkbox', { name: 'First draft' }).click();
+  await page.keyboard.press('Escape');
+  await expect(button(page, 'Notes and todos')).toHaveText('2/2');
+  // Typing and closing left the timer alone.
+  await expect(status(page)).toHaveText('Focus');
+});
+
 test('set a project on a task, creating the first one on the spot', async ({ page }) => {
   await add(page, 'One');
   await add(page, 'Two');

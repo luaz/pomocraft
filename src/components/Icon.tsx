@@ -10,6 +10,8 @@ const PATHS = {
   more: 'M12 5h.01M12 12h.01M12 19h.01',
   plus: 'M12 5v14M5 12h14',
   close: 'M6 6l12 12M18 6 6 18',
+  todo: 'm4 12 5 5L20 6',
+  note: 'M6 3h8l5 5v13H6ZM14 3v5h5M9.5 13h6M9.5 17h4',
   settings: 'M4 7h9M17 7h3M4 17h3M11 17h9M15 5v4M9 15v4',
 };
 

@@ -6,6 +6,7 @@ import { formatDuration } from '../stats';
 import { moveTask, moveToSection, restoreTask, type Section } from '../tasks';
 import { Icon } from './Icon';
 import { Menu, type MenuItem } from './Menu';
+import { NotesMark } from './NotesMark';
 import { ProjectPicker } from './ProjectPicker';
 import { Tomato } from './Tomato';
 
@@ -33,6 +34,7 @@ export function TaskList(props: {
   projects: Project[];
   currentId: number | null;
   loading: boolean;
+  onNotes: (taskId: number) => void;
 }) {
   const { section, tasks, visible, projects } = props;
   const [menu, setMenu] = useState<{ task: Task; anchor: HTMLElement }>();
@@ -48,7 +50,8 @@ export function TaskList(props: {
   const itemsFor = (task: Task): MenuItem[] => {
     if (section === 'deleted') return [{ label: 'Restore', run: () => void restoreTask(task) }];
     const at = visible.findIndex((t) => t.id === task.id);
-    const items: MenuItem[] = [{ label: 'Rename', run: () => setEditingId(task.id) }];
+    const items: MenuItem[] = [{ label: 'Notes and todos', run: () => props.onNotes(task.id) }];
+    items.push({ label: 'Rename', run: () => setEditingId(task.id) });
     items.push({ label: 'Set project', run: () => setFilingId(task.id) });
     const move = (label: string, target?: Task) =>
       target && items.push({ label, run: () => void moveTask(tasks, task.id, target.id) });
@@ -148,6 +151,16 @@ export function TaskList(props: {
                       >
                         {/* A project with the task's own name would only repeat it. */}
                         {project?.name === task.name ? '' : (project?.name ?? 'Set project')}
+                      </button>
+                    )}
+                    {section !== 'deleted' && (!!task.note || !!task.todos?.length) && (
+                      <button
+                        className="mark"
+                        aria-label={`Notes and todos of ${task.name}`}
+                        title="Notes and todos"
+                        onClick={() => props.onNotes(task.id)}
+                      >
+                        <NotesMark task={task} />
                       </button>
                     )}
                   </div>

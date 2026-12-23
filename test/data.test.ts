@@ -79,6 +79,37 @@ test('a backup restores everything and replaces what was there', async () => {
   expect({ ...(await createBackup()), exportedAt: '' }).toEqual({ ...saved, exportedAt: '' });
 });
 
+test('todos are added, ticked, renamed and removed', async () => {
+  const id = (await tasks.addTask('One'))!;
+  const todos = async () => (await db.task.get(id))!.todos;
+  // At once, as from two tabs: none is lost.
+  await Promise.all(['a', ' b\nc ', '  '].map((text) => tasks.addTodo(id, text)));
+  expect(await todos()).toEqual([
+    { id: 1, text: 'a', done: false },
+    { id: 2, text: 'b c', done: false },
+  ]);
+  await tasks.updateTodo(id, 2, { done: true });
+  await tasks.updateTodo(id, 2, { text: ' ' });
+  await tasks.removeTodo(id, 1);
+  expect(await todos()).toEqual([{ id: 2, text: 'b c', done: true }]);
+});
+
+test('a backup holds notes and todos, and older ones without them still open', async () => {
+  const id = (await tasks.addTask('One'))!;
+  const old = JSON.stringify(await createBackup());
+  await tasks.addTodo(id, 'a');
+  await tasks.saveNote(id, 'line 1\nline 2');
+  const saved = JSON.stringify(await createBackup());
+  await restoreBackup(parseBackup(old));
+  expect((await db.task.get(id))!.todos).toBeUndefined();
+  await restoreBackup(parseBackup(saved));
+  expect(await db.task.get(id)).toMatchObject({
+    note: 'line 1\nline 2',
+    todos: [{ id: 1, text: 'a', done: false }],
+  });
+  expect(() => parseBackup(saved.replace('"text":"a"', '"text":1'))).toThrow();
+});
+
 test('refuses files that are not backups', () => {
   const good = { app: 'pomocraft', version: 1, exportedAt: '', pomo: [], task: [], project: [] };
   expect(() => parseBackup('nope')).toThrow('not a PomoCraft backup');
