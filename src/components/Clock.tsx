@@ -19,7 +19,6 @@ export function Clock(props: {
   /** The plan is showing beside a session that goes on. */
   planOpen: boolean;
   onPrimary: () => void;
-  onPlan: () => void;
   onSwitch: () => void;
 }) {
   const { state, koi, settings } = props;
@@ -66,9 +65,7 @@ export function Clock(props: {
           {primary}
         </button>
       )}
-      {!props.planOpen && state.phase !== 'idle' && (
-        <SessionControls state={state} onPlan={props.onPlan} />
-      )}
+      {!props.planOpen && isRunning(state) && <SessionControls state={state} />}
       {props.planOpen && state.phase !== 'idle' && (
         <div className="lengths">
           {isRunning(state) && (

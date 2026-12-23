@@ -147,20 +147,22 @@ test('the plan can be opened while the timer keeps running', async ({ page }) =>
   await expect(page.locator('.tasks li')).toContainText('1 session');
 });
 
-test('timer and scene controls are apart, and hide together', async ({ page }) => {
+test('timer, plan and scene controls are apart, and hide together', async ({ page }) => {
   await add(page, 'One');
   await button(page, 'Start focus').click();
   const timer = page.getByRole('navigation', { name: 'Timer controls' });
   const scene = page.getByRole('navigation', { name: 'Scene controls' });
-  await expect(timer.getByRole('button')).toHaveText(['Pause', 'Stop', 'Back to plan']);
+  const plan = page.getByRole('navigation', { name: 'Plan' });
+  await expect(timer.getByRole('button')).toHaveText(['Pause', 'Stop']);
+  await expect(plan.getByRole('button', { name: 'Back to plan' })).toHaveText('Plan');
   await expect(scene.getByRole('button')).toHaveText(['Feed', 'Music', 'Ambience', '', '']);
   for (const name of ['Settings', 'Fullscreen'])
     await expect(scene.getByRole('button', { name })).toBeVisible();
 
   await page.clock.fastForward(5000);
-  for (const bar of [timer, scene]) await expect(bar).toHaveCSS('opacity', '0');
+  for (const bar of [timer, plan, scene]) await expect(bar).toHaveCSS('opacity', '0');
   await page.mouse.move(300, 300);
-  for (const bar of [timer, scene]) await expect(bar).toHaveCSS('opacity', '1');
+  for (const bar of [timer, plan, scene]) await expect(bar).toHaveCSS('opacity', '1');
 });
 
 test('the pond has its own settings', async ({ page }) => {

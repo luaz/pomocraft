@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { syncBackgroundSound } from './alerts';
 import { Clock } from './components/Clock';
-import { SceneControls } from './components/Controls';
+import { PlanControl, SceneControls } from './components/Controls';
 import { PictureScene } from './components/PictureScene';
 import { Plan } from './components/Plan';
 import { PondScene } from './components/PondScene';
@@ -178,6 +178,7 @@ export function App() {
         onScene={() => updateSettings({ scene: pictures ? 'pond' : 'pictures' })}
         onDialog={setDialog}
       />
+      {focusView && <PlanControl onPlan={showPlan} />}
       <Clock
         state={state}
         clock={clock}
@@ -186,7 +187,6 @@ export function App() {
         settings={prefs}
         onPrimary={primary}
         planOpen={planOpen}
-        onPlan={showPlan}
         onSwitch={() => setDialog('switch')}
       />
       {focusView && (

@@ -715,13 +715,23 @@ h3 {
   filter: drop-shadow(0 0 3px #08282dd0);
 }
 .scene-bar {
-  position: fixed;
   left: 50%;
   bottom: 24px;
-  z-index: 3;
   transform: translateX(-50%);
-  margin: 0;
   padding: 6px;
+}
+.plan-bar {
+  left: 24px;
+  top: 24px;
+}
+.plan-bar button {
+  padding: 0 18px 0 10px;
+}
+.scene-bar,
+.plan-bar {
+  position: fixed;
+  z-index: 3;
+  margin: 0;
   border-radius: 28px;
   background: #0f34388c;
   box-shadow:
@@ -997,6 +1007,10 @@ dialog::backdrop {
   }
   .scene-bar span {
     display: none;
+  }
+  .plan-bar {
+    left: 14px;
+    top: 14px;
   }
 }
 @media (max-width: 760px) and (max-height: 700px) {
