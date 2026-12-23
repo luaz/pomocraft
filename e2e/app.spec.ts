@@ -44,7 +44,7 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await expect(page).toHaveTitle(/Write the intro$/);
 
   await page.clock.fastForward(15 * MIN);
-  await expect(status(page)).toHaveText('Done. A new koi has joined the pond.');
+  await expect(status(page)).toHaveText('Focus done A new koi has joined the pond.');
 
   // Leaving without pressing anything still keeps the session.
   await button(page, 'Back to plan').click();
@@ -57,7 +57,7 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await button(page, 'Take a 5 minute break').click();
   await expect(button(page, 'Feed')).toHaveAttribute('aria-pressed', 'true');
   await page.clock.fastForward(5 * MIN + 1000);
-  await expect(status(page)).toHaveText('Break over');
+  await expect(status(page)).toContainText('Break over');
   await button(page, 'Start next focus').click();
   await expect(status(page)).toHaveText('Focus');
 });
@@ -101,8 +101,8 @@ test('two open tabs count a session once', async ({ page, context }) => {
   await button(page, 'Start focus').click();
   await expect(status(other)).toHaveText('Focus');
   await Promise.all([page.clock.fastForward(26 * MIN), other.clock.fastForward(26 * MIN)]);
-  await expect(status(page)).toContainText('Done');
-  await expect(status(other)).toContainText('Done');
+  await expect(status(page)).toContainText('Focus done');
+  await expect(status(other)).toContainText('Focus done');
   await button(page, 'Back to plan').click();
   await expect(page.locator('.week strong')).toHaveText('1 today');
 });
@@ -307,7 +307,7 @@ test('the picture scene replaces the pond during a session', async ({ page }) =>
   await expect(page.locator('.miner')).toBeVisible();
   await expect(page.locator('.pond')).toBeHidden();
   await page.clock.fastForward(26 * MIN);
-  await expect(status(page)).toHaveText('Done. Good job!');
+  await expect(status(page)).toHaveText('Focus done Good job!');
 });
 
 test('opens data saved by version 1, the Nuxt app', async ({ page }) => {

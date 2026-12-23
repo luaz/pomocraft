@@ -28,14 +28,16 @@ export function Clock(props: {
   const status = {
     idle: pond ? `${koi} koi in the pond today` : 'Ready when you are',
     focus: isPaused(state) ? 'Paused' : 'Focus',
-    done: pond ? 'Done. A new koi has joined the pond.' : 'Done. Good job!',
+    done: pond ? 'A new koi has joined the pond.' : 'Good job!',
     break: isPaused(state)
       ? 'Break paused'
       : pond
         ? 'Break. Click the water to feed the koi.'
         : 'Break',
-    ready: 'Break over',
+    ready: 'Ready for the next one?',
   }[state.phase];
+  /** Takes the place of the time when the timer waits for the person. */
+  const headline = { done: 'Focus done', ready: 'Break over' }[state.phase as 'done' | 'ready'];
   const primary = {
     idle: 'Start focus',
     done: `Take a ${inWords(breakMinutes)} break`,
@@ -48,10 +50,14 @@ export function Clock(props: {
 
   return (
     <main className="clock">
-      <p role="status">{status}</p>
-      <div className="time" role="timer" aria-label="Time left">
-        {props.clock}
-      </div>
+      <p role="status">
+        {headline && <strong>{headline}</strong>} {status}
+      </p>
+      {!headline && (
+        <div className="time" role="timer" aria-label="Time left">
+          {props.clock}
+        </div>
+      )}
       <button className="task-name" onClick={props.onSwitch} title="Switch task">
         {props.taskName ?? 'Pick a task'}
       </button>

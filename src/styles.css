@@ -142,6 +142,25 @@ h3 {
 .focus .shade {
   opacity: 0.12;
 }
+/* A session or break has ended and the timer waits: the scene steps back and its edge glows. */
+.waiting .shade {
+  opacity: 1;
+  background: #0b2a2ea6;
+}
+.waiting .shade::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  box-shadow:
+    inset 0 0 0 3px var(--pink),
+    inset 0 0 110px #f3b3c8a6;
+  animation: breathe 2.4s ease-in-out infinite alternate;
+}
+@keyframes breathe {
+  from {
+    opacity: 0.25;
+  }
+}
 .picture {
   background: #000 center / cover;
 }
@@ -436,6 +455,14 @@ h3 {
   margin: 0;
   font-size: 17px;
 }
+.clock strong {
+  display: block;
+  margin-bottom: 8px;
+  font-size: clamp(56px, 8vw, 112px);
+  font-weight: 400;
+  line-height: 1.05;
+  letter-spacing: -0.035em;
+}
 .time {
   margin: 4px 0;
   font-size: clamp(84px, 13vw, 176px);
@@ -466,6 +493,28 @@ h3 {
 }
 .primary:hover {
   background: #ffc6d7;
+}
+.waiting .primary {
+  position: relative;
+  min-height: 76px;
+  padding: 0 52px;
+  border-radius: 38px;
+  font-size: 23px;
+}
+.waiting .primary::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  box-shadow: 0 0 0 3px var(--pink);
+  animation: ripple 1.8s ease-out infinite;
+  pointer-events: none;
+}
+@keyframes ripple {
+  to {
+    transform: scale(1.14, 1.4);
+    opacity: 0;
+  }
 }
 .lengths {
   display: flex;
@@ -771,6 +820,18 @@ dialog::backdrop {
   .focus .primary {
     margin-top: 16px;
   }
+  .clock strong {
+    margin-bottom: 2px;
+    font-size: 46px;
+  }
+  .focus .clock strong {
+    font-size: 60px;
+  }
+  .waiting:not(.focus) .primary {
+    min-height: 56px;
+    padding: 0 32px;
+    font-size: 19px;
+  }
   .lengths {
     margin-top: 4px;
   }
@@ -792,7 +853,8 @@ dialog::backdrop {
   .clock p {
     display: none;
   }
-  .focus .clock p {
+  .focus .clock p,
+  .waiting .clock p {
     display: block;
   }
   .week {
@@ -809,5 +871,6 @@ dialog::backdrop {
 @media (prefers-reduced-motion: reduce) {
   * {
     transition: none !important;
+    animation: none !important;
   }
 }

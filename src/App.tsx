@@ -139,7 +139,13 @@ export function App() {
   }, [title]);
 
   const pictures = prefs.scene === 'pictures';
-  const className = ['app', focusView && 'focus', idle && 'idle', pictures && 'pictures']
+  const className = [
+    'app',
+    focusView && 'focus',
+    over && 'waiting',
+    idle && 'idle',
+    pictures && 'pictures',
+  ]
     .filter(Boolean)
     .join(' ');
 
