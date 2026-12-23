@@ -538,8 +538,7 @@ h3 {
 .views {
   display: flex;
   justify-content: space-between;
-  margin-bottom: 8px;
-  border-bottom: 1px solid var(--line);
+  margin-bottom: 9px;
 }
 .views > div {
   display: flex;
@@ -563,21 +562,11 @@ h3 {
   min-height: 34px;
   padding: 0;
   font-size: 15px;
-  font-weight: 500;
+  font-weight: 600;
 }
-/* The underline of the tab that is shown lies on the line below them. */
-.tabs button::after {
-  content: '';
-  position: absolute;
-  inset: auto 0 -1px;
-  height: 2px;
-  border-radius: 1px;
-  background: var(--pink);
-  transform: scaleX(0);
-  transition: transform 0.2s;
-}
-.tabs [aria-pressed='true']::after {
-  transform: none;
+/* Only brightness tells which one is shown, in bold for both so that they stay in place. */
+.tabs button:not([aria-pressed='true'], :hover) {
+  color: #b9cfc6a6;
 }
 .periods {
   margin-right: -9px;
