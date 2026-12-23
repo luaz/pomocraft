@@ -15,6 +15,7 @@ import {
 } from '../tasks';
 import { Icon } from './Icon';
 import { Menu, type MenuItem } from './Menu';
+import { Ring } from './Ring';
 import { TaskList } from './TaskList';
 import { Tomato } from './Tomato';
 
@@ -154,25 +155,15 @@ function Week({ days, average }: { days: Day[]; average: Average }) {
   const max = Math.max(1, average.count, ...week.map((d) => d.count));
   const usual = Math.max(1, today.count, Math.ceil(average.count));
   const tomatoes = usual > TOMATO_LIMIT ? 1 : usual;
-  const periods = [
-    { name: 'Today', length: 1 },
-    { name: '7 days', length: 7 },
-    { name: '30 days', length: 30 },
-  ]
+  const periods = [7, 30]
     // An average of fewer days than the period itself says nothing about it.
-    .filter(({ length }) => average.count > 0 && average.days > length)
-    .map(({ name, length }) => {
+    .filter((length) => average.count > 0 && average.days > length)
+    .map((length) => {
+      const count = sessions(days.slice(-length));
       const usual = average.count * length;
-      return {
-        name,
-        count: sessions(days.slice(-length)),
-        usual: length === 1 ? usual.toFixed(1) : `${Math.round(usual)}`,
-        ratio: sessions(days.slice(-length)) / usual,
-      };
+      return { name: `${length} days`, count, usual: Math.round(usual), ratio: count / usual };
     });
-  const [day, sevenDays] = periods;
-  // One scale for all, so that the average is the same line through every bar.
-  const scale = Math.min(3, Math.max(1.4, ...periods.map((p) => p.ratio)));
+  const [sevenDays] = periods;
   return (
     <details className="week">
       <summary>
@@ -181,14 +172,24 @@ function Week({ days, average }: { days: Day[]; average: Average }) {
             <Tomato key={i} faded={i >= today.count} />
           ))}
         </span>
-        <span>
-          <strong>{today.count} today</strong>
-          {day && <small>average {day.usual}</small>}
-        </span>
-        <span className="when-closed">
-          <b>{sessions(week)} in 7 days</b>
-          {sevenDays && <small>average {sevenDays.usual}</small>}
-        </span>
+        <strong>
+          {/* Closed, the tomatoes say it, unless one stands for all. */}
+          <span className={usual > TOMATO_LIMIT ? undefined : 'counted'}>{today.count} </span>
+          today
+        </strong>
+        {average.days > 1 && average.count > 0 && (
+          <small className="when-open">average {average.count.toFixed(1)}</small>
+        )}
+        {sevenDays && (
+          <span
+            className="when-closed"
+            title={`${sevenDays.count} in 7 days, average ${sevenDays.usual}`}
+          >
+            <Ring ratio={sevenDays.ratio} />
+            <span className="sr">{sevenDays.count} in </span>7 days
+            <span className="sr">, average {sevenDays.usual}</span>
+          </span>
+        )}
       </summary>
       <ol className="bars" aria-label="Sessions in the last 7 days">
         {week.map((d) => {
@@ -215,24 +216,20 @@ function Week({ days, average }: { days: Day[]; average: Average }) {
         )}
       </ol>
       {periods.length > 0 && (
-        <table
-          className="versus"
-          aria-label={`Sessions against the average of the last ${average.days} days`}
-          style={{ '--average': 1 / scale } as CSSProperties}
-        >
-          <tbody>
-            {periods.map((p) => (
-              <tr key={p.name}>
-                <th scope="row">{p.name}</th>
-                <td>{p.count}</td>
-                <td aria-hidden="true">
-                  <i style={{ width: `${Math.min(1, p.ratio / scale) * 100}%` }} />
-                </td>
-                <td>average {p.usual}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+        <ul className="rings" aria-label={`Against the average of the last ${average.days} days`}>
+          {periods.map((p) => (
+            <li key={p.name}>
+              <Ring ratio={p.ratio} label={`${p.count}`} />
+              <span>
+                <b>
+                  <span className="sr">{p.count} in </span>
+                  {p.name}
+                </b>
+                <small>Average {p.usual}</small>
+              </span>
+            </li>
+          ))}
+        </ul>
       )}
     </details>
   );

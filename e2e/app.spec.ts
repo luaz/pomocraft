@@ -305,7 +305,7 @@ test('the options of a task take the place of its count', async ({ page }) => {
   await expect(options).toHaveCSS('opacity', '1');
 });
 
-test('today, 7 days and 30 days are compared with the average', async ({ page }) => {
+test('7 days and 30 days are compared with the average', async ({ page }) => {
   const week = page.locator('.week');
   /** Starts over with these sessions: how many, and how many days ago. */
   const restore = async (...history: [count: number, daysAgo: number][]) => {
@@ -331,22 +331,23 @@ test('today, 7 days and 30 days are compared with the average', async ({ page })
 
   // An average needs more days than what is compared with it.
   await restore([1, 0]);
-  await expect(week.locator('summary')).toHaveText('1 today1 in 7 days');
+  await expect(week.locator('.ring')).toHaveCount(0);
   await week.locator('summary').click();
   await expect(week.getByTitle('Today: 1 session')).toBeVisible();
-  await expect(week.locator('.versus')).toHaveCount(0);
   await restore([3, 0], [2, 3], [5, 9]);
-  await expect(week.locator('.versus tr')).toHaveText(['Today3average 1.0', '7 days5average 7']);
+  await expect(week.locator('.rings li')).toHaveText([/5 in 7 days.*Average 7$/]);
 
   // 80 sessions in 40 days: 2 a day.
-  await restore([3, 0], [9, 5], [20, 20], [48, 39]);
-  await expect(week.locator('.versus tr')).toHaveText([
-    'Today3average 2.0',
-    '7 days12average 14',
-    '30 days32average 60',
+  await restore([3, 0], [13, 5], [16, 20], [48, 39]);
+  await expect(week.locator('.rings li')).toHaveText([
+    /16 in 7 days.*Average 14$/,
+    /32 in 30 days.*Average 60$/,
   ]);
+  // Only what is above the average goes round a second time.
+  await expect(week.locator('.rings .beyond')).toHaveCount(1);
   await week.locator('summary').click();
-  await expect(week.locator('summary')).toHaveText('3 todayaverage 2.012 in 7 daysaverage 14');
+  await expect(week.getByTitle('16 in 7 days, average 14')).toBeVisible();
+  await expect(week.locator('.tomato:not(.faded)')).toHaveCount(3);
 });
 
 test('organise tasks', async ({ page }) => {

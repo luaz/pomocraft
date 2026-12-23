@@ -82,7 +82,8 @@ h3 {
   color: var(--soft);
   opacity: 1;
 }
-.sr {
+.sr,
+.week:not([open]) .counted {
   position: absolute;
   width: 1px;
   height: 1px;
@@ -449,66 +450,78 @@ h3 {
   opacity: 0.3;
   filter: grayscale(1);
 }
-.week summary > span:not(.tomatoes) {
-  font-size: 16px;
-  line-height: 1.2;
-}
-.week summary > .when-closed {
-  margin-left: 12px;
-}
-.week small {
-  display: block;
-  font-size: 13px;
-}
 .week :is(strong, b) {
   font-weight: 600;
   color: var(--ink);
 }
-.week[open] .when-closed {
-  display: none;
+.week strong {
+  font-size: 16px;
 }
-.versus {
-  width: 100%;
-  margin: 12px 0 14px;
-  border-collapse: collapse;
-  font-variant-numeric: tabular-nums;
+.week small {
+  font-size: 14px;
 }
-.versus :is(th, td) {
-  height: 26px;
-  padding: 0;
-  font-weight: 400;
-  text-align: left;
+.week .when-closed {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-left: 4px;
+  padding-left: 14px;
+  border-left: 1px solid var(--line);
   white-space: nowrap;
 }
-.versus td:nth-child(2) {
-  padding: 0 10px;
-  text-align: right;
+.week:not([open]) strong {
+  font-size: inherit;
+  font-weight: inherit;
+  color: inherit;
+}
+.week[open] .when-closed,
+.week:not([open]) .when-open {
+  display: none;
+}
+.ring {
+  flex: none;
+  width: 68px;
+  height: 68px;
+}
+.when-closed .ring {
+  width: 30px;
+  height: 30px;
+}
+.ring circle {
+  fill: none;
+  stroke: #ffffff1c;
+  stroke-width: 8;
+}
+.when-closed .ring circle {
+  stroke-width: 11;
+}
+.ring .done {
+  stroke: #5f938c;
+}
+.ring .beyond {
+  stroke: var(--pink);
+}
+.ring text {
+  fill: var(--ink);
+  font-size: 17px;
   font-weight: 600;
-  color: var(--ink);
+  text-anchor: middle;
 }
-.versus td:nth-child(3) {
-  position: relative;
-  width: 100%;
+.rings {
+  display: flex;
+  gap: 40px;
+  list-style: none;
+  margin: 12px 0 16px;
+  padding: 12px 0 0;
+  border-top: 1px solid var(--line);
 }
-.versus td:last-child {
-  padding-left: 12px;
+.rings li {
+  display: flex;
+  align-items: center;
+  gap: 12px;
 }
-.versus i {
+.rings :is(b, small) {
   display: block;
-  height: 12px;
-  min-width: 2px;
-  background: #5f938c;
-  border-radius: 0 4px 4px 0;
-}
-.versus tr:first-child i {
-  background: var(--pink);
-}
-/* The average: one line through every row. */
-.versus td:nth-child(3)::after {
-  content: '';
-  position: absolute;
-  inset: 0 auto 0 calc(var(--average) * 100%);
-  border-left: 1.5px dotted var(--ink);
 }
 .bars {
   --height: 80px;
@@ -979,6 +992,9 @@ dialog::backdrop {
   .bars {
     --height: 48px;
   }
+  .rings {
+    gap: 24px;
+  }
   .scene-bar span {
     display: none;
   }
@@ -987,11 +1003,13 @@ dialog::backdrop {
   .bars {
     --height: 30px;
   }
-  .versus {
+  .rings {
     margin: 6px 0 8px;
+    padding-top: 8px;
   }
-  .versus :is(th, td) {
-    height: 21px;
+  .rings .ring {
+    width: 54px;
+    height: 54px;
   }
   .clock p {
     display: none;
