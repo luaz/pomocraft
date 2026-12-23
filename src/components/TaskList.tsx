@@ -6,6 +6,7 @@ import { formatDuration } from '../stats';
 import { moveTask, moveToSection, restoreTask, type Section } from '../tasks';
 import { Icon } from './Icon';
 import { Menu, type MenuItem } from './Menu';
+import { ProjectPicker } from './ProjectPicker';
 
 const EMPTY: Record<Section, string> = {
   active: 'No tasks here. Add one above to get started.',
@@ -27,9 +28,11 @@ export function TaskList(props: {
   const { section, tasks, visible, projects } = props;
   const [menu, setMenu] = useState<{ task: Task; anchor: HTMLElement }>();
   const [editingId, setEditingId] = useState<number>();
+  const [filingId, setFilingId] = useState<number>();
   const [dragId, setDragId] = useState<number>();
   const [overId, setOverId] = useState<number>();
   const closeMenu = useCallback(() => setMenu(undefined), []);
+  const filing = tasks.find((t) => t.id === filingId);
   const canPick = section === 'active' || section === 'keep';
   const canDrag = section !== 'deleted';
 
@@ -37,6 +40,7 @@ export function TaskList(props: {
     if (section === 'deleted') return [{ label: 'Restore', run: () => void restoreTask(task) }];
     const at = visible.findIndex((t) => t.id === task.id);
     const items: MenuItem[] = [{ label: 'Rename', run: () => setEditingId(task.id) }];
+    items.push({ label: 'Set project', run: () => setFilingId(task.id) });
     const move = (label: string, target?: Task) =>
       target && items.push({ label, run: () => void moveTask(tasks, task.id, target.id) });
     move('Move up', visible[at - 1]);
@@ -47,12 +51,6 @@ export function TaskList(props: {
     put('Keep', 'keep');
     put('Mark completed', 'completed');
     put('Delete', 'deleted');
-    const others = projects.filter((p) => p.active !== 0 && p.id !== task.projectId);
-    const file = (label: string, projectId: number) =>
-      items.push({ label, run: () => void db.task.update(task.id, { projectId }) });
-    if (others.length || task.projectId) items.push('divider');
-    others.forEach((p) => file(`Move to ${p.name}`, p.id));
-    if (task.projectId) file('No project', 0);
     return items;
   };
 
@@ -67,87 +65,104 @@ export function TaskList(props: {
   }
 
   return (
-    <ul className="tasks">
-      {visible.map((task) => {
-        const project = projects.find((p) => p.id === task.projectId);
-        const current = task.id === props.currentId;
-        const className = [current && 'current', overId === task.id && dragId !== task.id && 'over']
-          .filter(Boolean)
-          .join(' ');
-        const text = (
-          <>
-            <i className="dot" style={{ background: colorOf(project) }} />
-            <span className="name">
-              {task.name}
-              <small>{project?.name ?? 'No project'}</small>
-            </span>
-            {!!task.pomoCount && (
-              <span className="count" title={formatDuration(task.secondCount ?? 0)}>
-                {task.pomoCount} {task.pomoCount === 1 ? 'session' : 'sessions'}
-              </span>
-            )}
-          </>
-        );
-        return (
-          <li
-            key={task.id}
-            className={className}
-            draggable={canDrag && editingId !== task.id}
-            onDragStart={(e) => {
-              setDragId(task.id);
-              e.dataTransfer.effectAllowed = 'move';
-              e.dataTransfer.setData('text/plain', task.name);
-            }}
-            onDragOver={(e) => {
-              if (dragId === undefined) return;
-              e.preventDefault();
-              setOverId(task.id);
-            }}
-            onDrop={(e) => {
-              e.preventDefault();
-              if (dragId !== undefined) void moveTask(tasks, dragId, task.id);
-            }}
-            onDragEnd={() => {
-              setDragId(undefined);
-              setOverId(undefined);
-            }}
-          >
-            {editingId === task.id ? (
-              <input
-                aria-label="Task name"
-                defaultValue={task.name}
-                autoFocus
-                onBlur={(e) => rename(task, e.target.value)}
-                onKeyDown={(e) => {
-                  if (e.key === 'Enter') e.currentTarget.blur();
-                  if (e.key === 'Escape') setEditingId(undefined);
-                }}
-              />
-            ) : canPick ? (
-              <button
-                className="pick"
-                aria-current={current || undefined}
-                onClick={() => currentTask.set(task.id)}
-              >
-                {text}
-              </button>
-            ) : (
-              <div className="pick">{text}</div>
-            )}
-            <button
-              className="icon-button"
-              aria-label={`Options for ${task.name}`}
-              aria-haspopup="menu"
-              onClick={(e) =>
-                setMenu(menu?.task.id === task.id ? undefined : { task, anchor: e.currentTarget })
-              }
+    <>
+      <ul className="tasks">
+        {visible.map((task) => {
+          const project = projects.find((p) => p.id === task.projectId);
+          const current = task.id === props.currentId;
+          const className = [
+            current && 'current',
+            overId === task.id && dragId !== task.id && 'over',
+          ]
+            .filter(Boolean)
+            .join(' ');
+          return (
+            <li
+              key={task.id}
+              className={className}
+              draggable={canDrag && editingId !== task.id}
+              onDragStart={(e) => {
+                setDragId(task.id);
+                e.dataTransfer.effectAllowed = 'move';
+                e.dataTransfer.setData('text/plain', task.name);
+              }}
+              onDragOver={(e) => {
+                if (dragId === undefined) return;
+                e.preventDefault();
+                setOverId(task.id);
+              }}
+              onDrop={(e) => {
+                e.preventDefault();
+                if (dragId !== undefined) void moveTask(tasks, dragId, task.id);
+              }}
+              onDragEnd={() => {
+                setDragId(undefined);
+                setOverId(undefined);
+              }}
             >
-              <Icon name="more" />
-            </button>
-          </li>
-        );
-      })}
-      {menu && <Menu anchor={menu.anchor} items={itemsFor(menu.task)} onClose={closeMenu} />}
-    </ul>
+              {editingId === task.id ? (
+                <input
+                  aria-label="Task name"
+                  defaultValue={task.name}
+                  autoFocus
+                  onBlur={(e) => rename(task, e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') e.currentTarget.blur();
+                    if (e.key === 'Escape') setEditingId(undefined);
+                  }}
+                />
+              ) : (
+                <>
+                  <i className="dot" style={{ background: colorOf(project) }} />
+                  <div className="name">
+                    {canPick ? (
+                      <button
+                        className="pick"
+                        aria-current={current || undefined}
+                        onClick={() => currentTask.set(task.id)}
+                      >
+                        {task.name}
+                      </button>
+                    ) : (
+                      <span>{task.name}</span>
+                    )}
+                    {section === 'deleted' ? (
+                      <small>{project?.name ?? 'No project'}</small>
+                    ) : (
+                      <button
+                        className="project"
+                        aria-label={`Project of ${task.name}: ${project?.name ?? 'none'}`}
+                        onClick={() => setFilingId(task.id)}
+                      >
+                        {project?.name ?? 'Set project'}
+                      </button>
+                    )}
+                  </div>
+                  {!!task.pomoCount && (
+                    <span className="count" title={formatDuration(task.secondCount ?? 0)}>
+                      {task.pomoCount} {task.pomoCount === 1 ? 'session' : 'sessions'}
+                    </span>
+                  )}
+                </>
+              )}
+              <button
+                className="icon-button"
+                aria-label={`Options for ${task.name}`}
+                aria-haspopup="menu"
+                onClick={(e) =>
+                  setMenu(menu?.task.id === task.id ? undefined : { task, anchor: e.currentTarget })
+                }
+              >
+                <Icon name="more" />
+              </button>
+            </li>
+          );
+        })}
+        {menu && <Menu anchor={menu.anchor} items={itemsFor(menu.task)} onClose={closeMenu} />}
+      </ul>
+      {filing && (
+        <ProjectPicker task={filing} projects={projects} onClose={() => setFilingId(undefined)} />
+      )}
+    </>
   );
 }

@@ -8,6 +8,9 @@ const button = (page: Page, name: string) => page.getByRole('button', { name, ex
 const pick = (page: Page, name: string) =>
   page.locator('.tasks').getByRole('button', { name: new RegExp(`^${name}`) });
 
+const row = (page: Page, name: string) =>
+  page.locator('.tasks li').filter({ has: page.getByRole('button', { name, exact: true }) });
+
 async function add(page: Page, text: string) {
   await page.getByLabel('New task').fill(text);
   await page.getByLabel('New task').press('Enter');
@@ -44,7 +47,7 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   // Leaving without pressing anything still keeps the session.
   await button(page, 'Back to plan').click();
   await expect(page.locator('.week strong')).toHaveText('1 today');
-  await expect(pick(page, 'Write the intro')).toContainText('1 session');
+  await expect(row(page, 'Write the intro')).toContainText('1 session');
   await expect(status(page)).toHaveText('3 koi in the pond today');
 
   await button(page, 'Start focus').click();
@@ -106,12 +109,12 @@ test('switching task mid-session credits the new one', async ({ page }) => {
   await add(page, 'One');
   await add(page, 'Two');
   await button(page, 'Start focus').click();
-  await button(page, 'One').click();
+  await page.locator('.task-name').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Two' }).click();
   await page.clock.fastForward(26 * MIN);
   await button(page, 'Back to plan').click();
-  await expect(pick(page, 'Two')).toContainText('1 session');
-  await expect(pick(page, 'One')).not.toContainText('session');
+  await expect(row(page, 'Two')).toContainText('1 session');
+  await expect(row(page, 'One')).not.toContainText('session');
 });
 
 test('organise tasks', async ({ page }) => {
@@ -125,7 +128,8 @@ test('organise tasks', async ({ page }) => {
   await option(page, 'Two', 'Rename');
   await page.getByLabel('Task name').fill('Second');
   await page.getByLabel('Task name').press('Enter');
-  await option(page, 'Second', 'Move to Vlog');
+  await option(page, 'Second', 'Set project');
+  await page.getByRole('dialog').getByRole('button', { name: 'Vlog' }).click();
   await expect(list.first()).toHaveText('SecondVlog');
 
   await page.locator('.chips').getByRole('button', { name: 'Vlog' }).click();
@@ -140,6 +144,26 @@ test('organise tasks', async ({ page }) => {
   await option(page, 'Second', 'Restore');
   await button(page, 'Active 2').click();
   await expect(list).toHaveText([/^Three/, /^Second/]);
+});
+
+test('set a project on a task, creating the first one on the spot', async ({ page }) => {
+  await add(page, 'One');
+  await add(page, 'Two');
+  await button(page, 'Project of Two: none').click();
+  await page.getByLabel('New project').fill('Vlog');
+  await page.getByLabel('New project').press('Enter');
+  await expect(page.getByRole('dialog')).toBeHidden();
+  await expect(row(page, 'Two')).toContainText('Vlog');
+  await expect(page.locator('.chips')).toContainText('Vlog');
+  // Opening the picker does not pick the task.
+  await expect(page.locator('.task-name')).toHaveText('One');
+
+  await button(page, 'Project of One: none').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'Vlog' }).click();
+  await expect(row(page, 'One')).toContainText('Vlog');
+  await button(page, 'Project of One: Vlog').click();
+  await page.getByRole('dialog').getByRole('button', { name: 'No project' }).click();
+  await expect(row(page, 'One')).toContainText('Set project');
 });
 
 test('manage projects', async ({ page }) => {
@@ -237,7 +261,7 @@ test('opens data saved by version 1, the Nuxt app', async ({ page }) => {
   });
   await page.goto('/');
   await expect(page.locator('.tabs')).toHaveText('Active 1Keep 1Completed 1Deleted 0');
-  await expect(pick(page, 'Old task')).toHaveText('Old taskOld project1 session');
+  await expect(row(page, 'Old task')).toHaveText('Old taskOld project1 session');
   await expect(page.locator('.week strong')).toHaveText('1 today');
 });
 

@@ -266,8 +266,11 @@ h3 {
   color: var(--soft);
 }
 .tasks li {
+  position: relative;
   display: flex;
   align-items: center;
+  gap: 12px;
+  min-height: 60px;
   border-radius: 12px;
   padding-left: 10px;
 }
@@ -282,27 +285,56 @@ h3 {
 .tasks .over {
   box-shadow: inset 0 0 0 2px var(--pink);
 }
-.tasks .pick {
-  flex: 1;
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  min-height: 56px;
-  padding: 6px 0;
-  text-align: left;
-}
-.tasks .pick:hover {
-  background: none;
-}
 .tasks .name {
   flex: 1;
   overflow-wrap: anywhere;
   line-height: 1.25;
 }
-.tasks small {
+.tasks .name > * {
   display: block;
+}
+.tasks .pick {
+  min-height: 0;
+  padding: 0;
+  text-align: left;
+}
+/* The whole row picks the task, except where another button sits on top. */
+.tasks .pick::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  border-radius: 12px;
+}
+.tasks .pick:focus-visible {
+  outline: 0;
+}
+.tasks .pick:focus-visible::after {
+  outline: 2px solid var(--pink);
+  outline-offset: -2px;
+}
+.tasks .pick:hover {
+  background: none;
+}
+.tasks .project,
+.tasks small {
   font-size: 13.5px;
   color: var(--soft);
+}
+.tasks .project {
+  position: relative;
+  z-index: 1;
+  min-height: 26px;
+  margin-left: -6px;
+  padding: 0 6px;
+  border-radius: 6px;
+  text-align: left;
+}
+.tasks .project:hover {
+  text-decoration: underline;
+}
+.tasks li > .icon-button {
+  position: relative;
+  z-index: 1;
 }
 .tasks .count {
   font-size: 14px;
@@ -310,7 +342,7 @@ h3 {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.tasks .current :is(small, .count) {
+.tasks .current :is(.project, .count) {
   color: #3c5f5c;
 }
 .tasks input {
