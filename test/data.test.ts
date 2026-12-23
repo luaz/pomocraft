@@ -1,0 +1,105 @@
+import 'fake-indexeddb/auto';
+import { beforeEach, expect, test } from 'vitest';
+import { createBackup, parseBackup, restoreBackup } from '../src/backup';
+import { db, type Task } from '../src/db';
+import { recordSession } from '../src/record';
+import * as tasks from '../src/tasks';
+
+beforeEach(() => Promise.all([db.pomo.clear(), db.task.clear(), db.project.clear()]));
+
+const names = async (section: tasks.Section) =>
+  tasks
+    .sortTasks(await db.task.toArray())
+    .filter((t) => tasks.sectionOf(t) === section)
+    .map((t) => t.name);
+const find = async (name: string) => (await db.task.filter((t) => t.name === name).first())!;
+
+test('reads a project from the end of a new task', () => {
+  expect(tasks.parseNewTask(' Cut intro #Travel vlog ')).toEqual({
+    name: 'Cut intro',
+    project: 'Travel vlog',
+  });
+  expect(tasks.parseNewTask('Fix issue #12')).toEqual({ name: 'Fix issue #12' });
+  expect(tasks.parseNewTask('Learn C# basics')).toEqual({ name: 'Learn C# basics' });
+  expect(tasks.parseNewTask('#Admin')).toEqual({ name: '#Admin' });
+});
+
+test('adding a task reuses, creates and restores projects', async () => {
+  await tasks.addTask('One #Vlog');
+  const [vlog] = await db.project.toArray();
+  await db.project.update(vlog.id, { active: 0 });
+  await tasks.addTask('Two #vlog');
+  await tasks.addTask('Three', vlog.id);
+  expect(await db.project.count()).toBe(1);
+  expect((await db.project.get(vlog.id))!.active).toBe(1);
+  expect((await db.task.toArray()).map((t) => t.projectId)).toEqual([vlog.id, vlog.id, vlog.id]);
+  expect(await tasks.addTask('   ')).toBeUndefined();
+});
+
+test('tasks move between sections, and restoring returns them to where they were', async () => {
+  for (const n of ['A', 'B', 'C']) await tasks.addTask(n);
+  await tasks.moveToSection(await find('A'), 'keep');
+  await tasks.moveToSection(await find('A'), 'deleted');
+  expect(await names('deleted')).toEqual(['A']);
+  await tasks.restoreTask(await find('A'));
+  expect(await names('keep')).toEqual(['A']);
+  await tasks.moveToSection(await find('A'), 'active');
+  expect(await names('active')).toEqual(['B', 'C', 'A']);
+});
+
+test('reordering keeps the new order', async () => {
+  for (const n of ['A', 'B', 'C']) await tasks.addTask(n);
+  const list = tasks.sortTasks(await db.task.toArray());
+  await tasks.moveTask(list, list[0].id, list[2].id);
+  expect(await names('active')).toEqual(['B', 'C', 'A']);
+});
+
+test('reads the oldest rows, which have no tags or order', () => {
+  const old = { id: 1, name: 'x', active: 1 } as Task;
+  expect(tasks.sectionOf(old)).toBe('active');
+  expect(tasks.sectionOf({ ...old, completed: 1 })).toBe('completed');
+});
+
+test('a finished session counts once, on the task and its project', async () => {
+  const id = (await tasks.addTask('One #Vlog'))!;
+  const end = Date.UTC(2026, 0, 1, 10);
+  await Promise.all([recordSession(end, 1500, id), recordSession(end, 1500, id)]);
+  await recordSession(end + 1, 1500, id);
+  expect(await db.pomo.count()).toBe(2);
+  expect(await db.task.get(id)).toMatchObject({ pomoCount: 2, secondCount: 3000 });
+  expect((await db.project.toArray())[0]).toMatchObject({ pomoCount: 2, secondCount: 3000 });
+});
+
+test('a backup restores everything and replaces what was there', async () => {
+  const id = (await tasks.addTask('One #Vlog'))!;
+  await recordSession(Date.now(), 1500, id);
+  const saved = await createBackup();
+  await tasks.addTask('Later');
+  await restoreBackup(parseBackup(JSON.stringify(saved)));
+  expect({ ...(await createBackup()), exportedAt: '' }).toEqual({ ...saved, exportedAt: '' });
+});
+
+test('refuses files that are not backups', () => {
+  const good = { app: 'pomocraft', version: 1, exportedAt: '', pomo: [], task: [], project: [] };
+  expect(() => parseBackup('nope')).toThrow('not a PomoCraft backup');
+  expect(() => parseBackup('null')).toThrow('not a PomoCraft backup');
+  expect(() => parseBackup(JSON.stringify({ ...good, task: [{ id: 1 }] }))).toThrow();
+  expect(() =>
+    parseBackup(JSON.stringify({ ...good, pomo: [{ id: 1, timestamp: 'x' }] })),
+  ).toThrow();
+});
+
+test('a restore that fails changes nothing', async () => {
+  await tasks.addTask('Mine');
+  const row = { id: 1, name: 'dup', active: 1 };
+  const bad = {
+    app: 'pomocraft',
+    version: 1,
+    exportedAt: '',
+    pomo: [],
+    task: [row, row],
+    project: [],
+  };
+  await expect(restoreBackup(parseBackup(JSON.stringify(bad)))).rejects.toThrow();
+  expect(await names('active')).toEqual(['Mine']);
+});

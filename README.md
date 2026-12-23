@@ -1,44 +1,47 @@
 # PomoCraft
 
-A simple pomodoro task client-side web application
+A pomodoro timer beside a quiet koi pond: https://pomocraft.luasoftware.com/
 
-DEMO: https://pomocraft.luasoftware.com/
+Pick a task and press start. The plan slides away, the pond wakes up, and lotus flowers open as the session goes on.
+Every finished session adds a koi, and the ninth is the king. Breaks are for feeding them.
 
-## DEV
+- Tasks in four lists (Active, Keep, Completed, Deleted), with projects, colours and drag to reorder
+- Sessions are saved the moment they finish, even if the tab was closed or in the background
+- Pause, switch to another task halfway, or go back to the plan while the timer runs
+- Today, yesterday, the last 7 days and a 30-day average
+- A sound every minute, and a notification after five, while a finished session or break waits for you
+- Music, water sounds and chimes, each with its own switch
+- A pond that saves power (chill) or moves more smoothly (performance), and can pause with the timer or keep going
+- A second scene with motivational pictures and a miner
+- Backup to a file and restore
 
+Everything is stored in your browser. There is no account and nothing is sent anywhere.
+
+Shortcuts: Space starts, pauses and resumes. Escape goes back to the plan while the timer keeps running.
+
+## Development
+
+Needs Node.js 22.12 or newer.
+
+```bash
+npm install
+npm run dev      # http://localhost:5173
+npm run check    # types, unit tests, build and browser tests
 ```
-nvm use 20
-npm run dev
-```
 
-## DEPLOYMENT
+See [AGENTS.md](AGENTS.md) for how the code is organised.
 
-Automatic Deployment via Github to Cloudflare Page (Nuxr v4)
+## Deployment
 
-- Don't edit nitro.preset: https://nuxt.com/deploy/cloudflare#git-integration
-- Build configuration: (In a standard Nuxt build, the output is .output/public. However, the Nitro preset for Cloudflare Pages specifically bundles the worker (server logic) and the static files into a single dist directory. This is the "industry standard" for how Cloudflare's own integration expects a full-stack Nuxt app to look.)
-  - Build command: npm run build
-  - Build output: dist
-- Create .npmrc with `legacy-peer-deps=true` to solve `Invalid: lock file's commander@11.1.0 does not satisfy commander@13.1.0`
+Cloudflare Pages builds and deploys `main` when a push changes [DEPLOY.md](DEPLOY.md): update the time in it to
+release. Its settings:
 
-## TODO
+- Build command: `npm run build`
+- Build output: `dist`
+- Node version: read from `.node-version`
 
-- Export IndexedDB: https://dexie.org/docs/ExportImport/dexie-export-import
-- Task add description/note
-- Highlght active task
-- Swap task half way
-- Show average pomodoro per day for the last 30 days
-- Change to game style UI (maybe implement Themes)
+Keep the site at the same address. Browsers tie stored data to it, so moving would leave everyone's history behind.
 
-## UPDATES
+## Credits
 
-2026-02-16:
-
-- Fix task change project bug
-
-2026-02-12:
-
-- Delete/Undelete Project
-- Upgrade to Nuxy v4
-- Task Active/Keep/Completed/Deleted status
-- Reorg task position
+The pond is Stillwater by AmbientXP.
