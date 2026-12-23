@@ -401,6 +401,29 @@ test('7 days and 30 days are compared with the average', async ({ page }) => {
   await expect(week.locator('.tomato:not(.faded)')).toHaveCount(3);
 });
 
+test('the time spent on each project', async ({ page }) => {
+  await add(page, 'Edit #Video');
+  await add(page, 'Read');
+  for (const name of ['Edit', 'Edit', 'Read']) {
+    await pick(page, name).click();
+    await button(page, 'Start focus').click();
+    await page.clock.fastForward(26 * MIN);
+    await button(page, 'Not now').click();
+  }
+  await page.locator('.week summary').click();
+  await button(page, 'Projects').click();
+  const projects = page.locator('.by-project li');
+  await expect(projects).toHaveText(['Video50m', 'No project25m']);
+
+  // Ten days later they are no longer in the last 7 days.
+  await page.clock.fastForward(10 * 24 * 60 * MIN);
+  await expect(page.getByText('No sessions in this time.')).toBeVisible();
+  await button(page, 'All').click();
+  await expect(projects).toHaveText(['Video50m', 'No project25m']);
+  await button(page, 'Days').click();
+  await expect(page.locator('.bars')).toBeVisible();
+});
+
 test('organise tasks', async ({ page }) => {
   for (const name of ['One', 'Two', 'Three #Vlog']) await add(page, name);
   const list = page.locator('.tasks li .name');

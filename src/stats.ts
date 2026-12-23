@@ -1,4 +1,4 @@
-import type { Pomo } from './db';
+import type { Pomo, Project } from './db';
 
 export interface Day {
   date: Date;
@@ -44,6 +44,27 @@ export function averageDay(days: Day[], firstUse?: Date): Average {
 
 export function sessions(days: Day[]): number {
   return days.reduce((sum, d) => sum + d.count, 0);
+}
+
+export interface ProjectTotal {
+  /** 0 for sessions without a project. */
+  projectId: number;
+  count: number;
+  seconds: number;
+}
+
+/** Each session counts for the project its task had when it was saved. Most time first. */
+export function projectTotals(pomos: Pomo[], projects: Project[]): ProjectTotal[] {
+  const known = new Set(projects.map((p) => p.id));
+  const totals = new Map<number, ProjectTotal>();
+  for (const pomo of pomos) {
+    const projectId = known.has(pomo.projectId) ? pomo.projectId : 0;
+    const total = totals.get(projectId) ?? { projectId, count: 0, seconds: 0 };
+    total.count += pomo.pomoCount;
+    total.seconds += pomo.secondCount;
+    totals.set(projectId, total);
+  }
+  return [...totals.values()].sort((a, b) => b.seconds - a.seconds);
 }
 
 export function formatDuration(seconds: number): string {
