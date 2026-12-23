@@ -34,7 +34,7 @@ export function App() {
   const recent = useRecentPomos(today);
   const [now, setNow] = useState(Date.now);
   const [dialog, setDialog] = useState<DialogName>();
-  /** The task whose notes and todos are open. */
+  /** The task whose notes and todos are open over the clock. */
   const [notesId, setNotesId] = useState<number>();
   const [feeding, setFeeding] = useState(false);
   /** Looking at the plan while a session goes on. */
@@ -120,7 +120,7 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.repeat || document.querySelector('dialog[open]')) return;
-      if ((e.target as Element).closest('input, [role=menu]')) return;
+      if ((e.target as Element).closest('input, textarea, [role=menu]')) return;
       if (e.key === 'Escape') keys.current.escape();
       if (e.key !== ' ' || (e.target as Element).closest('button')) return;
       e.preventDefault();
@@ -185,7 +185,6 @@ export function App() {
         scene={prefs.scene}
         onScene={() => updateSettings({ scene: pictures ? 'pond' : 'pictures' })}
         onDialog={setDialog}
-        onNotes={setNotesId}
       />
       {focusView && <PlanControl onPlan={showPlan} />}
       <Clock

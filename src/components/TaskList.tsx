@@ -1,4 +1,4 @@
-import { useCallback, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import { colorOf } from '../colors';
 import { db, type Project, type Task } from '../db';
 import { currentTask } from '../settings';
@@ -6,6 +6,7 @@ import { formatDuration } from '../stats';
 import { moveTask, moveToSection, restoreTask, type Section } from '../tasks';
 import { Icon } from './Icon';
 import { Menu, type MenuItem } from './Menu';
+import { Notes } from './Notes';
 import { NotesMark } from './NotesMark';
 import { ProjectPicker } from './ProjectPicker';
 import { Tomato } from './Tomato';
@@ -34,11 +35,12 @@ export function TaskList(props: {
   projects: Project[];
   currentId: number | null;
   loading: boolean;
-  onNotes: (taskId: number) => void;
 }) {
   const { section, tasks, visible, projects } = props;
   const [menu, setMenu] = useState<{ task: Task; anchor: HTMLElement }>();
   const [editingId, setEditingId] = useState<number>();
+  /** One at a time, so that the list stays short. */
+  const [openId, setOpenId] = useState<number>();
   const [filingId, setFilingId] = useState<number>();
   const [dragId, setDragId] = useState<number>();
   const [overId, setOverId] = useState<number>();
@@ -50,7 +52,7 @@ export function TaskList(props: {
   const itemsFor = (task: Task): MenuItem[] => {
     if (section === 'deleted') return [{ label: 'Restore', run: () => void restoreTask(task) }];
     const at = visible.findIndex((t) => t.id === task.id);
-    const items: MenuItem[] = [{ label: 'Notes and todos', run: () => props.onNotes(task.id) }];
+    const items: MenuItem[] = [{ label: 'Notes and todos', run: () => setOpenId(task.id) }];
     items.push({ label: 'Rename', run: () => setEditingId(task.id) });
     items.push({ label: 'Set project', run: () => setFilingId(task.id) });
     const move = (label: string, target?: Task) =>
@@ -84,6 +86,8 @@ export function TaskList(props: {
         {visible.map((task) => {
           const project = projects.find((p) => p.id === task.projectId);
           const current = task.id === props.currentId;
+          const open = task.id === openId && section !== 'deleted';
+          const hasNotes = !!task.note || !!task.todos?.length;
           const className = [
             current && 'current',
             menu?.task.id === task.id && 'menu-open',
@@ -95,7 +99,8 @@ export function TaskList(props: {
             <li
               key={task.id}
               className={className}
-              draggable={canDrag && editingId !== task.id}
+              // Dragging would get in the way of selecting text in the note.
+              draggable={canDrag && !open && editingId !== task.id}
               onDragStart={(e) => {
                 setDragId(task.id);
                 e.dataTransfer.effectAllowed = 'move';
@@ -115,74 +120,81 @@ export function TaskList(props: {
                 setOverId(undefined);
               }}
             >
-              {editingId === task.id ? (
-                <input
-                  aria-label="Task name"
-                  defaultValue={task.name}
-                  autoFocus
-                  onBlur={(e) => rename(task, e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter') e.currentTarget.blur();
-                    if (e.key === 'Escape') setEditingId(undefined);
-                  }}
-                />
-              ) : (
-                <>
-                  <i className="dot" style={{ background: colorOf(project) }} />
-                  <div className="name">
-                    {canPick ? (
-                      <button
-                        className="pick"
-                        aria-current={current || undefined}
-                        onClick={() => currentTask.set(task.id)}
-                      >
-                        {task.name}
-                      </button>
-                    ) : (
-                      <span>{task.name}</span>
+              <div className="row">
+                {editingId === task.id ? (
+                  <input
+                    aria-label="Task name"
+                    defaultValue={task.name}
+                    autoFocus
+                    onBlur={(e) => rename(task, e.target.value)}
+                    onKeyDown={(e) => {
+                      if (e.key === 'Enter') e.currentTarget.blur();
+                      if (e.key === 'Escape') setEditingId(undefined);
+                    }}
+                  />
+                ) : (
+                  <>
+                    <i className="dot" style={{ background: colorOf(project) }} />
+                    <div className="name">
+                      {canPick ? (
+                        <button
+                          className="pick"
+                          aria-current={current || undefined}
+                          onClick={() => currentTask.set(task.id)}
+                        >
+                          {task.name}
+                        </button>
+                      ) : (
+                        <span>{task.name}</span>
+                      )}
+                      {section === 'deleted' ? (
+                        <small>{project?.name ?? 'No project'}</small>
+                      ) : (
+                        <button
+                          className={project ? 'project' : 'project none'}
+                          aria-label={`Project of ${task.name}: ${project?.name ?? 'none'}`}
+                          onClick={() => setFilingId(task.id)}
+                        >
+                          {/* A project with the task's own name would only repeat it. */}
+                          {project?.name === task.name ? '' : (project?.name ?? 'Set project')}
+                        </button>
+                      )}
+                      {section !== 'deleted' && (hasNotes || open) && (
+                        <button
+                          className="mark"
+                          aria-label={`Notes and todos of ${task.name}`}
+                          aria-expanded={open}
+                          title="Notes and todos"
+                          onClick={() => setOpenId(open ? undefined : task.id)}
+                        >
+                          <NotesMark task={task} />
+                          <Icon name="down" />
+                        </button>
+                      )}
+                    </div>
+                    {!!task.pomoCount && (
+                      <span className="count" title={formatDuration(task.secondCount ?? 0)}>
+                        {task.pomoCount}
+                        <span className="sr"> {task.pomoCount === 1 ? 'session' : 'sessions'}</span>
+                        <Tomato />
+                      </span>
                     )}
-                    {section === 'deleted' ? (
-                      <small>{project?.name ?? 'No project'}</small>
-                    ) : (
-                      <button
-                        className={project ? 'project' : 'project none'}
-                        aria-label={`Project of ${task.name}: ${project?.name ?? 'none'}`}
-                        onClick={() => setFilingId(task.id)}
-                      >
-                        {/* A project with the task's own name would only repeat it. */}
-                        {project?.name === task.name ? '' : (project?.name ?? 'Set project')}
-                      </button>
-                    )}
-                    {section !== 'deleted' && (!!task.note || !!task.todos?.length) && (
-                      <button
-                        className="mark"
-                        aria-label={`Notes and todos of ${task.name}`}
-                        title="Notes and todos"
-                        onClick={() => props.onNotes(task.id)}
-                      >
-                        <NotesMark task={task} />
-                      </button>
-                    )}
-                  </div>
-                  {!!task.pomoCount && (
-                    <span className="count" title={formatDuration(task.secondCount ?? 0)}>
-                      {task.pomoCount}
-                      <span className="sr"> {task.pomoCount === 1 ? 'session' : 'sessions'}</span>
-                      <Tomato />
-                    </span>
-                  )}
-                </>
-              )}
-              <button
-                className="icon-button options"
-                aria-label={`Options for ${task.name}`}
-                aria-haspopup="menu"
-                onClick={(e) =>
-                  setMenu(menu?.task.id === task.id ? undefined : { task, anchor: e.currentTarget })
-                }
-              >
-                <Icon name="more" />
-              </button>
+                  </>
+                )}
+                <button
+                  className="icon-button options"
+                  aria-label={`Options for ${task.name}`}
+                  aria-haspopup="menu"
+                  onClick={(e) =>
+                    setMenu(
+                      menu?.task.id === task.id ? undefined : { task, anchor: e.currentTarget },
+                    )
+                  }
+                >
+                  <Icon name="more" />
+                </button>
+              </div>
+              {open && <OpenNotes task={task} onClose={() => setOpenId(undefined)} />}
             </li>
           );
         })}
@@ -193,5 +205,24 @@ export function TaskList(props: {
         <ProjectPicker task={filing} projects={projects} onClose={() => setFilingId(undefined)} />
       )}
     </>
+  );
+}
+
+/** The todos and the note under their task. */
+function OpenNotes({ task, onClose }: { task: Task; onClose: () => void }) {
+  const ref = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    void ref.current!.scrollIntoView({ block: 'nearest' });
+  }, []);
+  return (
+    <div
+      ref={ref}
+      onKeyDown={(e) => {
+        // While composing, Escape only cancels what is being composed.
+        if (e.key === 'Escape' && !e.nativeEvent.isComposing) onClose();
+      }}
+    >
+      <Notes task={task} />
+    </div>
   );
 }

@@ -461,8 +461,11 @@ test('organise tasks', async ({ page }) => {
   await expect(list).toHaveText([/^Three/, /^Second/]);
 });
 
-test('notes and todos of a task, on the plan and during a focus', async ({ page }) => {
-  const dialog = page.getByRole('dialog');
+test('notes and todos open under their task, and over the clock during a focus', async ({
+  page,
+}) => {
+  const list = page.locator('.tasks');
+  const note = page.getByLabel('Note', { exact: true });
   await add(page, 'One');
   await add(page, 'Two');
   const mark = button(page, 'Notes and todos of Two');
@@ -472,26 +475,37 @@ test('notes and todos of a task, on the plan and during a focus', async ({ page 
   for (const text of ['Outline', 'Draft', 'Wrong']) {
     await page.keyboard.type(text);
     await page.keyboard.press('Enter');
-    await expect(dialog.getByRole('checkbox', { name: text })).toBeVisible();
+    await expect(list.getByRole('checkbox', { name: text })).toBeVisible();
   }
-  await dialog.getByRole('checkbox', { name: 'Outline' }).click();
-  await expect(dialog.getByRole('checkbox', { name: 'Outline' })).toBeChecked();
-  await dialog.getByLabel('Todo', { exact: true }).nth(1).fill('First draft');
+  await list.getByRole('checkbox', { name: 'Outline' }).click();
+  await expect(list.getByRole('checkbox', { name: 'Outline' })).toBeChecked();
+  await list.getByLabel('Todo', { exact: true }).nth(1).fill('First draft');
   await button(page, 'Remove Wrong').click();
-  await page.getByLabel('Note', { exact: true }).fill('Stopped at\nchapter 2');
+  await note.fill('Stopped at');
+  // Neither key reaches the timer from here.
+  await note.press('End');
+  await page.keyboard.type(' chapter 2');
+  await expect(note).toHaveValue('Stopped at chapter 2');
+  await expect(status(page)).toHaveText('2 koi in the pond today');
   await page.keyboard.press('Escape');
-  await expect(dialog).toBeHidden();
+  await expect(note).toBeHidden();
   await expect(mark).toHaveText('1/2');
-  // Opening them does not pick the task.
+
+  // The mark opens and closes them, without picking the task. Only one task is open.
   await mark.click();
-  await page.keyboard.press('Escape');
+  await expect(note).toHaveValue('Stopped at chapter 2');
+  await option(page, 'One', 'Notes and todos');
+  await expect(note).toHaveValue('');
+  await button(page, 'Notes and todos of One').click();
+  await expect(note).toBeHidden();
   await expect(page.locator('.task-name')).toHaveText('One');
 
   await page.reload();
   await pick(page, 'Two').click();
   await button(page, 'Start focus').click();
   await button(page, 'Notes and todos').click();
-  await expect(page.getByLabel('Note', { exact: true })).toHaveValue('Stopped at\nchapter 2');
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Note', { exact: true })).toHaveValue('Stopped at chapter 2');
   await dialog.getByRole('checkbox', { name: 'First draft' }).click();
   await page.keyboard.press('Escape');
   await expect(button(page, 'Notes and todos')).toHaveText('2/2');

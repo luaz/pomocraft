@@ -28,7 +28,6 @@ export function Plan(props: {
   scene: Settings['scene'];
   onScene: () => void;
   onDialog: (name: DialogName) => void;
-  onNotes: (taskId: number) => void;
 }) {
   const { tasks = [], projects } = props;
   const [section, setSection] = useState<Section>('active');
@@ -131,7 +130,6 @@ export function Plan(props: {
         empty={finding ? 'No task matches. Press Enter to add it.' : undefined}
         projects={projects}
         currentId={props.currentId}
-        onNotes={props.onNotes}
         loading={!props.tasks || (short && !lastSessions)}
         footer={
           long && !finding ? (

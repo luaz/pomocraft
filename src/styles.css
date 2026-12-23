@@ -277,7 +277,10 @@ h3 {
   padding: 20px 10px;
   color: var(--soft);
 }
-.tasks li {
+.tasks > li {
+  border-radius: 12px;
+}
+.tasks .row {
   position: relative;
   display: flex;
   align-items: center;
@@ -286,19 +289,17 @@ h3 {
   border-radius: 12px;
   padding-left: 10px;
 }
-.tasks.roomy li {
+.tasks.roomy .row {
   min-height: 58px;
 }
-.tasks .footer,
 .tasks .footer:hover {
-  padding: 0;
   background: none;
 }
 .show-all {
   padding: 0 10px;
   color: var(--soft);
 }
-.tasks li:hover {
+.tasks > li:hover {
   background: #ffffff0d;
 }
 .tasks .current,
@@ -355,24 +356,24 @@ h3 {
 .tasks .project:empty {
   display: none;
 }
-.tasks li > .icon-button {
+.tasks .row > .icon-button {
   position: relative;
   z-index: 1;
 }
 /* With a mouse, the options take the place of the count on the task that is pointed at.
    Touch screens have no pointing, so there both always show. */
 @media (hover: hover) {
-  .tasks li > .icon-button {
+  .tasks .row > .icon-button {
     position: absolute;
     right: 0;
   }
-  .tasks li:not(.menu-open, :hover, :has(:focus-visible)) :is(.options, .none) {
+  .tasks li:not(.menu-open) .row:not(:hover, :has(:focus-visible)) :is(.options, .none) {
     opacity: 0;
   }
-  .tasks li:is(.menu-open, :hover, :has(:focus-visible)) .count {
+  .tasks :is(.menu-open .row, .row:is(:hover, :has(:focus-visible))) .count {
     opacity: 0;
   }
-  .tasks li {
+  .tasks .row {
     padding-right: 12px;
   }
 }
@@ -407,6 +408,30 @@ h3 {
   width: 15px;
   height: 15px;
 }
+.tasks .mark .icon:last-child {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.2s;
+}
+.tasks .mark[aria-expanded='true'] .icon:last-child {
+  transform: rotate(180deg);
+}
+/* In line with the name of the task. Its place in the list says what it is. */
+.tasks .notes {
+  padding: 0 12px 12px 33px;
+}
+.tasks .notes h3 {
+  display: none;
+}
+.tasks .notes .add {
+  margin-bottom: 8px;
+}
+.tasks .notes .add input {
+  height: 44px;
+}
+.tasks .notes .note {
+  min-height: 72px;
+}
 .tasks .project:hover {
   text-decoration: underline;
 }
@@ -419,7 +444,7 @@ h3 {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.tasks input {
+.tasks .row > input {
   flex: 1;
   height: 44px;
   margin: 6px 0;
@@ -1040,7 +1065,7 @@ dialog::backdrop {
 .choices [aria-current] {
   background: var(--selected);
 }
-.notes h2 {
+dialog h2 {
   overflow-wrap: anywhere;
 }
 .notes .add {
@@ -1054,7 +1079,7 @@ dialog::backdrop {
   resize: none;
   field-sizing: content;
 }
-.notes > .dialog-body > textarea {
+.notes .note {
   min-height: 116px;
   margin-top: 8px;
   padding: 12px 14px;
