@@ -151,6 +151,12 @@ function Week({ days, average }: { days: Day[]; average: number }) {
   const total = week.reduce((sum, d) => sum + d.count, 0);
   const seconds = week.reduce((sum, d) => sum + d.seconds, 0);
   const max = Math.max(1, ...week.map((d) => d.count));
+  const rows = [
+    ['Today', today.count, formatDuration(today.seconds)],
+    ['Yesterday', yesterday.count, formatDuration(yesterday.seconds)],
+    ['7 days', total, formatDuration(seconds)],
+    ['30-day average', average.toFixed(1), 'a day'],
+  ];
   return (
     <details className="week">
       <summary>
@@ -159,15 +165,17 @@ function Week({ days, average }: { days: Day[]; average: number }) {
         <span>{total} in 7 days</span>
       </summary>
       <div>
-        <p>
-          {formatDuration(today.seconds)} focused today
-          <br />
-          {yesterday.count} yesterday
-          <br />
-          {formatDuration(seconds)} in 7 days
-          <br />
-          {average.toFixed(1)} a day over 30 days
-        </p>
+        <table>
+          <tbody>
+            {rows.map(([label, count, time]) => (
+              <tr key={label}>
+                <th scope="row">{label}</th>
+                <td>{count}</td>
+                <td>{time}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
         <ol className="bars" aria-label="Sessions in the last 7 days">
           {week.map((d) => {
             const name = d.date.toLocaleDateString(undefined, { weekday: 'long' });

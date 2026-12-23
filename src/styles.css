@@ -347,19 +347,44 @@ h3 {
 .tasks .project:empty {
   display: none;
 }
-/* Quiet until the task is pointed at. Touch screens have no pointing, so they always show these. */
-@media (hover: hover) {
-  .tasks li:not(:hover, :focus-within) > .icon-button,
-  .tasks li:not(:hover, :focus-within) .none {
-    opacity: 0;
-  }
-}
-.tasks .project:hover {
-  text-decoration: underline;
-}
 .tasks li > .icon-button {
   position: relative;
   z-index: 1;
+}
+/* With a mouse, the options take the place of the count on the task that is pointed at.
+   Touch screens have no pointing, so there both always show. */
+@media (hover: hover) {
+  .tasks li > .icon-button {
+    position: absolute;
+    right: 0;
+  }
+  .tasks li:not(.menu-open, :hover, :has(:focus-visible)) :is(.options, .none) {
+    opacity: 0;
+  }
+  .tasks li:is(.menu-open, :hover, :has(:focus-visible)) .count {
+    opacity: 0;
+  }
+  .tasks li {
+    padding-right: 12px;
+  }
+}
+/* The row is already highlighted, so its options only brighten. */
+.tasks .options,
+.tasks .options:hover {
+  background: none;
+  color: var(--soft);
+}
+.tasks .options:hover {
+  color: var(--ink);
+}
+.tasks .current .options {
+  color: #3c5f5c;
+}
+.tasks .current .options:hover {
+  color: var(--on-ink);
+}
+.tasks .project:hover {
+  text-decoration: underline;
 }
 .tasks .count {
   display: flex;
@@ -422,10 +447,18 @@ h3 {
   width: 24px;
   height: 24px;
 }
+/* One size, so that both numbers sit on the same line. */
+.week summary > :is(strong, span) {
+  font-size: 16px;
+  line-height: 1;
+}
 .week strong {
-  font-size: 20px;
-  font-weight: 500;
+  font-weight: 600;
   color: var(--ink);
+}
+/* The table has it. */
+.week[open] summary > span {
+  display: none;
 }
 .week > div {
   display: grid;
@@ -434,9 +467,23 @@ h3 {
   align-items: end;
   padding-bottom: 16px;
 }
-.week p {
-  margin: 0;
-  line-height: 1.5;
+.week table {
+  border-collapse: collapse;
+  font-variant-numeric: tabular-nums;
+}
+.week :is(th, td) {
+  padding: 3px 0;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.week td {
+  padding-left: 14px;
+}
+.week td:nth-child(2) {
+  text-align: right;
+  font-weight: 600;
+  color: var(--ink);
 }
 .bars {
   display: grid;

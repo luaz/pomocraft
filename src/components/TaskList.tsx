@@ -83,6 +83,7 @@ export function TaskList(props: {
           const current = task.id === props.currentId;
           const className = [
             current && 'current',
+            menu?.task.id === task.id && 'menu-open',
             overId === task.id && dragId !== task.id && 'over',
           ]
             .filter(Boolean)
@@ -160,7 +161,7 @@ export function TaskList(props: {
                 </>
               )}
               <button
-                className="icon-button"
+                className="icon-button options"
                 aria-label={`Options for ${task.name}`}
                 aria-haspopup="menu"
                 onClick={(e) =>

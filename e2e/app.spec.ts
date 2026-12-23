@@ -190,17 +190,23 @@ test('the pond has its own settings', async ({ page }) => {
 });
 
 test('the pond pauses with the timer, or keeps moving', async ({ page }) => {
-  // Whether the water looks different after a while.
+  // Whether the fish and water are drawn differently after a while. This reads the canvas itself: a
+  // screenshot also holds the photo behind it, which may still be loading.
   const moves = async () => {
-    const look = () => page.locator('.pond canvas').first().screenshot({ style: MASK });
+    const look = () =>
+      page
+        .locator('.pond canvas')
+        .first()
+        .evaluate((c: HTMLCanvasElement) => c.toDataURL());
     await page.clock.runFor(1000);
     const before = await look();
     await page.clock.runFor(1000);
-    return !before.equals(await look());
+    return before !== (await look());
   };
-  const MASK = '#root > div > :not(.pond) { visibility: hidden !important }';
   await add(page, 'One');
-  expect(await moves()).toBe(false);
+  await expect(row(page, 'One')).toBeVisible();
+  // The first koi may still arrive on a slow machine. A pond that is asleep then comes to rest.
+  await expect.poll(moves).toBe(false);
   await button(page, 'Start focus').click();
   expect(await moves()).toBe(true);
   await button(page, 'Pause').click();
@@ -280,6 +286,23 @@ test('a long list shows recent tasks first, and typing finds the others', async 
   await expect(names).toHaveText([1, 2, 3, 4, 5, 6, 7].map((i) => `Task ${i}`));
   await page.getByLabel('New task').fill('nothing like it');
   await expect(page.locator('.tasks')).toHaveText('No task matches. Press Enter to add it.');
+});
+
+test('the options of a task take the place of its count', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(26 * MIN);
+  await button(page, 'Back to plan').click();
+  await page.mouse.move(900, 100);
+  const count = row(page, 'One').locator('.count');
+  const options = button(page, 'Options for One');
+  await expect(count).toHaveCSS('opacity', '1');
+  await expect(options).toHaveCSS('opacity', '0');
+  await row(page, 'One').hover();
+  await expect(count).toHaveCSS('opacity', '0');
+  await options.click();
+  await page.getByRole('menuitem', { name: 'Rename' }).hover();
+  await expect(options).toHaveCSS('opacity', '1');
 });
 
 test('organise tasks', async ({ page }) => {
