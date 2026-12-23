@@ -20,7 +20,7 @@ export type TimerState =
   | { phase: 'ready'; at: number };
 
 /** After this long, a finished session no longer greets you when you come back. */
-const STALE_MS = 30 * 60_000;
+export const STALE_MS = 30 * 60_000;
 
 export const isRunning = (s: TimerState): s is Running =>
   s.phase === 'focus' || s.phase === 'break';

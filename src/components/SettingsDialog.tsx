@@ -70,7 +70,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
         <Minutes label="Focus minutes" name="focusMinutes" />
         <Minutes label="Break minutes" name="breakMinutes" />
         <label>
-          Start, progress and finish chimes
+          Chimes and reminder sounds
           <input
             type="checkbox"
             checked={chimes}

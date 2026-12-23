@@ -5,7 +5,7 @@ import musicUrl from './assets/pond/music.mp3';
 import ambienceUrl from './assets/pond/water-ambience.mp3';
 import { settings } from './settings';
 
-const chimes = { start: startUrl, ping: pingUrl, complete: completeUrl };
+const chimes = { start: startUrl, ping: pingUrl, complete: completeUrl, remind: pingUrl };
 
 export function playChime(name: keyof typeof chimes) {
   if (!settings.get().chimes) return;
@@ -43,17 +43,27 @@ export function primeNotifications() {
   }
 }
 
-export function notifyFinished(title: string, body: string, onClick?: () => void) {
+let shown: Notification | undefined;
+
+/** Takes away the last notification, once it no longer applies. */
+export function clearNotification() {
+  shown?.close();
+  shown = undefined;
+}
+
+export function notify(title: string, body: string, onClick?: () => void) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
+  // Replacing it through a shared tag would be silent.
+  clearNotification();
   try {
     const n = new Notification(title, {
       body,
       icon: `${import.meta.env.BASE_URL}favicon.ico`,
-      tag: 'pomocraft',
     });
+    shown = n;
     n.onclick = () => {
       window.focus();
-      n.close();
+      clearNotification();
       onClick?.();
     };
   } catch {

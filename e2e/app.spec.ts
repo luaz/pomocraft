@@ -209,6 +209,50 @@ test('the pond pauses with the timer, or keeps moving', async ({ page }) => {
   expect(await moves()).toBe(true);
 });
 
+test('reminds with a sound every minute and one notification after five', async ({ page }) => {
+  await page.addInitScript(() => {
+    const log: string[] = ((window as unknown as { log: string[] }).log = []);
+    HTMLMediaElement.prototype.play = async function () {
+      log.push(this.src.match(/(\w+)-[^/]*$/)![1]);
+    };
+    class Fake {
+      static permission = 'granted';
+      constructor(title: string) {
+        log.push(title);
+      }
+      close() {}
+    }
+    Object.assign(window, { Notification: Fake });
+  });
+  await page.reload();
+  // What was heard and shown since the last look, without the music and water.
+  const heard = () =>
+    page.evaluate(() =>
+      (window as unknown as { log: string[] }).log
+        .splice(0)
+        .filter((name) => !['music', 'water'].includes(name)),
+    );
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(25 * MIN);
+  await expect(status(page)).toContainText('Focus done');
+  await heard();
+
+  const minutes: string[][] = [];
+  for (let i = 0; i < 6; i++) {
+    await page.clock.fastForward(MIN);
+    await page.waitForTimeout(600);
+    minutes.push(await heard());
+  }
+  const sound = ['ping'];
+  expect(minutes).toEqual([sound, sound, sound, sound, ['ping', 'Your break is waiting'], sound]);
+
+  await button(page, 'Take a 5 minute break').click();
+  await page.clock.fastForward(2 * MIN);
+  await page.waitForTimeout(600);
+  expect(await heard()).toEqual([]);
+});
+
 test('organise tasks', async ({ page }) => {
   for (const name of ['One', 'Two', 'Three #Vlog']) await add(page, name);
   const list = page.locator('.tasks li .name');

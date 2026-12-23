@@ -1,6 +1,6 @@
-import { notifyFinished, playChime, primeNotifications } from './alerts';
+import { clearNotification, notify, playChime, primeNotifications } from './alerts';
 import { recordSession } from './record';
-import { currentTask, settings } from './settings';
+import { currentTask, NOTIFY_AFTER_MS, REMIND_EVERY_MS, settings } from './settings';
 import { stored } from './stored';
 import * as timer from './timer';
 import type { TimerState } from './timer';
@@ -31,7 +31,10 @@ const TAB = (() => {
 })();
 
 export const isMine = (s: Session) => s.tab === TAB;
-const update = (state: TimerState) => session.set({ ...state, tab: TAB });
+function update(state: TimerState) {
+  clearNotification();
+  session.set({ ...state, tab: TAB });
+}
 
 export function startFocus() {
   primeNotifications();
@@ -50,6 +53,33 @@ export function togglePause() {
 
 export const backToPlan = () => update({ phase: 'idle' });
 
+const breakFromNotification = () => {
+  if (session.get().phase === 'done') startBreak();
+};
+
+let reminded = { at: 0, sounds: 0, notified: false };
+
+/** Calls the person back while a finished session or break waits for them. */
+function remind(s: Session & { at: number }, now: number) {
+  const waited = now - s.at;
+  if (waited > timer.STALE_MS) return;
+  const due = {
+    at: s.at,
+    sounds: Math.floor(waited / REMIND_EVERY_MS),
+    notified: waited >= NOTIFY_AFTER_MS,
+  };
+  const before = reminded;
+  reminded = due;
+  // The first look, perhaps after a reload, only notes what has already passed.
+  if (before.at !== s.at || !isMine(s)) return;
+  if (due.sounds > before.sounds) playChime('remind');
+  if (due.notified && !before.notified) {
+    if (s.phase === 'done')
+      notify('Your break is waiting', 'Click to start it.', breakFromNotification);
+    else notify('Your break is over', 'Start the next focus when you are ready.');
+  }
+}
+
 let finishing = false;
 let lastPing = -1;
 
@@ -63,6 +93,7 @@ export async function tick() {
     if (lastPing >= 0 && fifth > lastPing && fifth < 5 && isMine(s)) playChime('ping');
     lastPing = fifth;
   }
+  if (s.phase === 'done' || s.phase === 'ready') remind(s, now);
   if (finishing || !timer.isOver(s, now)) return;
   finishing = true;
   try {
@@ -74,13 +105,12 @@ export async function tick() {
     if (!timer.isRunning(latest) || latest.endsAt !== s.endsAt) return;
     const next = timer.finish(s, now);
     session.set({ ...next, tab: s.tab });
+    if (next.phase === 'done' || next.phase === 'ready') remind(next, now);
     if (!isMine(s) || next.phase === 'idle') return;
     playChime(next.phase === 'done' ? 'complete' : 'start');
     if (next.phase === 'done') {
-      notifyFinished('Focus session finished', 'Click to start your break.', () => {
-        if (session.get().phase === 'done') startBreak();
-      });
-    } else notifyFinished('Break over', 'Ready for the next one?');
+      notify('Focus session finished', 'Click to start your break.', breakFromNotification);
+    } else notify('Break over', 'Ready for the next one?');
   } finally {
     finishing = false;
   }

@@ -37,10 +37,15 @@ export const PRESETS: (readonly [number, number])[] = [
   [50, 10],
   [15, 3],
 ];
-// For trying out what happens when a session ends. The live site never has it.
-if (import.meta.env.DEV || import.meta.env.MODE === 'preview') {
-  PRESETS.push([FIVE_SECONDS, FIVE_SECONDS]);
-}
+
+/** For trying out what happens when a session ends, without the wait. Never true on the live site. */
+const TESTING = import.meta.env.DEV || import.meta.env.MODE === 'preview';
+if (TESTING) PRESETS.push([FIVE_SECONDS, FIVE_SECONDS]);
+
+/** While a finished session or break waits for the person: a sound each time this passes... */
+export const REMIND_EVERY_MS = TESTING ? 3_000 : 60_000;
+/** ...and one notification after this. */
+export const NOTIFY_AFTER_MS = TESTING ? 10_000 : 5 * 60_000;
 
 export const clampMinutes = (n: number) => Math.min(180, Math.max(1, Math.round(n) || 1));
 
