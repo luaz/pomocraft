@@ -1,4 +1,4 @@
-/** Closes at 1, the average. What is beyond it starts a second round, in pink. */
+/** Closes at 1, the average. What is beyond it starts a second round, in a lighter colour. */
 export function Ring({ ratio, label }: { ratio: number; label?: string }) {
   const arc = (part: number) => `${Math.min(1, part) * 100} 100`;
   return (

@@ -496,10 +496,10 @@ h3 {
   stroke-width: 11;
 }
 .ring .done {
-  stroke: #5f938c;
+  stroke: #ee5a4a;
 }
 .ring .beyond {
-  stroke: var(--pink);
+  stroke: #ffc9a8;
 }
 .ring text {
   fill: var(--ink);
