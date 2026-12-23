@@ -457,11 +457,11 @@ h3 {
 }
 .clock strong {
   display: block;
-  margin-bottom: 8px;
-  font-size: clamp(56px, 8vw, 112px);
-  font-weight: 400;
-  line-height: 1.05;
-  letter-spacing: -0.035em;
+  margin-bottom: 6px;
+  font-size: 46px;
+  font-weight: 300;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
 }
 .time {
   margin: 4px 0;
@@ -494,25 +494,39 @@ h3 {
 .primary:hover {
   background: #ffc6d7;
 }
+/* Rings spread from the button like ripples on the pond, one after the other. */
 .waiting .primary {
+  --spread: 30px;
   position: relative;
-  min-height: 76px;
-  padding: 0 52px;
-  border-radius: 38px;
-  font-size: 23px;
+  min-height: 68px;
+  margin-top: 34px;
+  margin-bottom: 24px;
+  padding: 0 46px;
+  border-radius: 34px;
+  font-size: 21px;
+  box-shadow: 0 0 44px #f3b3c866;
 }
+.waiting .primary::before,
 .waiting .primary::after {
   content: '';
   position: absolute;
   inset: 0;
-  border-radius: inherit;
-  box-shadow: 0 0 0 3px var(--pink);
-  animation: ripple 1.8s ease-out infinite;
+  border: 2px solid var(--pink);
+  border-radius: 70px;
+  opacity: 0;
   pointer-events: none;
+  animation: ripple 3s cubic-bezier(0.25, 0.4, 0.6, 1) infinite;
+}
+.waiting .primary::after {
+  animation-delay: 1.5s;
 }
 @keyframes ripple {
+  from {
+    inset: 0;
+    opacity: 0.9;
+  }
   to {
-    transform: scale(1.14, 1.4);
+    inset: calc(-1 * var(--spread));
     opacity: 0;
   }
 }
@@ -820,15 +834,14 @@ dialog::backdrop {
   .focus .primary {
     margin-top: 16px;
   }
-  .clock strong {
-    margin-bottom: 2px;
-    font-size: 46px;
-  }
-  .focus .clock strong {
-    font-size: 60px;
+  .waiting:not(.focus) .clock strong {
+    margin-bottom: 0;
+    font-size: 34px;
   }
   .waiting:not(.focus) .primary {
+    --spread: 14px;
     min-height: 56px;
+    margin: 16px 0 8px;
     padding: 0 32px;
     font-size: 19px;
   }
