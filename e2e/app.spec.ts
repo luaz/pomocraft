@@ -62,6 +62,10 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await button(page, 'Start focus').click();
   await page.clock.fastForward(26 * MIN);
   await button(page, 'Take a 5 minute break').click();
+  // The plan stays, until the pond is asked for.
+  await expect(status(page)).toContainText('Click the water to feed the koi');
+  await expect(page.getByLabel('New task')).toBeVisible();
+  await button(page, 'Go to the pond').click();
   await expect(page.getByLabel('New task')).toBeHidden();
   await expect(button(page, 'Feed')).toHaveAttribute('aria-pressed', 'true');
   await page.clock.fastForward(5 * MIN + 1000);

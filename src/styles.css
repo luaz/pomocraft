@@ -166,7 +166,7 @@ h3 {
 .picture {
   background: #000 center / cover;
 }
-/* The picture for a finished focus is beside the plan. */
+/* After a focus, the picture is beside the plan. */
 .app:not(.focus) .picture {
   left: var(--plan-width);
 }

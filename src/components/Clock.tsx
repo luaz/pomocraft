@@ -42,7 +42,7 @@ export function Clock(props: {
     done: `Take a ${inWords(breakMinutes)} break`,
     ready: 'Start next focus',
     focus: props.planOpen && 'Back to focus',
-    break: props.planOpen && 'Back to break',
+    break: props.planOpen && (pond ? 'Go to the pond' : 'Full view'),
   }[state.phase];
   const isPreset = PRESETS.some(([f, b]) => f === focusMinutes && b === breakMinutes);
   const lengths = isPreset ? PRESETS : [...PRESETS, [focusMinutes, breakMinutes] as const];

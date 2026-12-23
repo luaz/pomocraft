@@ -67,6 +67,11 @@ export function App() {
     };
   }, [active]);
 
+  // The plan that a finished focus shows stays open through the break.
+  useEffect(() => {
+    if (done) setPlanOpen(true);
+  }, [done]);
+
   // Breaks are for feeding the fish.
   useEffect(() => setFeeding(state.phase === 'break'), [state.phase]);
 
@@ -96,11 +101,7 @@ export function App() {
     } else if (tasks?.some((t) => ['active', 'keep'].includes(sectionOf(t)))) setDialog('switch');
     else document.getElementById('new-task')?.focus();
   };
-  const takeBreak = () => {
-    startBreak();
-    setPlanOpen(false);
-  };
-  const primary = running ? () => setPlanOpen(false) : state.phase === 'done' ? takeBreak : start;
+  const primary = running ? () => setPlanOpen(false) : done ? startBreak : start;
   const showPlan = () => (running ? setPlanOpen(true) : backToPlan());
 
   // The listener stays attached and calls the newest version of this. Attaching a new one on each
@@ -144,7 +145,7 @@ export function App() {
   }, [title]);
 
   const pictures = prefs.scene === 'pictures';
-  const showPicture = pictures && (focusView || done);
+  const showPicture = pictures && active && (focusView || state.phase !== 'focus');
   const className = [
     'app',
     focusView && 'focus',
