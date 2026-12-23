@@ -305,23 +305,48 @@ test('the options of a task take the place of its count', async ({ page }) => {
   await expect(options).toHaveCSS('opacity', '1');
 });
 
-test('the last 7 days are compared with an average day', async ({ page }) => {
-  await add(page, 'One');
-  await button(page, 'Start focus').click();
-  await page.clock.fastForward(26 * MIN);
-  await button(page, 'Back to plan').click();
+test('today, 7 days and 30 days are compared with the average', async ({ page }) => {
   const week = page.locator('.week');
-  await expect(week.locator('summary')).toContainText('1 in 7 days');
+  /** Starts over with these sessions: how many, and how many days ago. */
+  const restore = async (...history: [count: number, daysAgo: number][]) => {
+    const pomo = history.map(([pomoCount, daysAgo], i) => ({
+      id: i + 1,
+      timestamp: new Date(2026, 5, 10 - daysAgo, 9).toISOString(),
+      taskId: 1,
+      projectId: 0,
+      pomoCount,
+      secondCount: pomoCount * 1500,
+    }));
+    const backup = { app: 'pomocraft', version: 1, pomo, task: [], project: [] };
+    await button(page, 'Settings').click();
+    await page.getByLabel('Restore backup').setInputFiles({
+      name: 'backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await button(page, 'Replace everything').click();
+    await expect(page.getByText('Backup restored.')).toBeVisible();
+    await page.keyboard.press('Escape');
+  };
+
+  // An average needs more days than what is compared with it.
+  await restore([1, 0]);
+  await expect(week.locator('summary')).toHaveText('1 today1 in 7 days');
   await week.locator('summary').click();
-  await expect(week.locator('summary')).toContainText('25m');
-  await expect(week.getByTitle('Today: 1 session, 25m')).toBeVisible();
-  // An average week needs more than a week of use.
-  await expect(week.locator('dt')).toHaveText(['Last 7 days', 'Average day']);
-  await page.clock.fastForward(9 * 24 * 60 * MIN);
-  await page.reload();
+  await expect(week.getByTitle('Today: 1 session')).toBeVisible();
+  await expect(week.locator('.versus')).toHaveCount(0);
+  await restore([3, 0], [2, 3], [5, 9]);
+  await expect(week.locator('.versus tr')).toHaveText(['Today3average 1.0', '7 days5average 7']);
+
+  // 80 sessions in 40 days: 2 a day.
+  await restore([3, 0], [9, 5], [20, 20], [48, 39]);
+  await expect(week.locator('.versus tr')).toHaveText([
+    'Today3average 2.0',
+    '7 days12average 14',
+    '30 days32average 60',
+  ]);
   await week.locator('summary').click();
-  await expect(week.locator('dt')).toHaveText(['Last 7 days', 'Average 7 days', 'Average day']);
-  await expect(week.locator('dd')).toHaveText(['0 0m', '1 18m', '0.1 3m']);
+  await expect(week.locator('summary')).toHaveText('3 todayaverage 2.012 in 7 daysaverage 14');
 });
 
 test('organise tasks', async ({ page }) => {

@@ -3,7 +3,7 @@ import type { DialogName } from '../App';
 import type { Project, Task } from '../db';
 import { useLastSessions } from '../hooks';
 import { currentTask, type Settings } from '../settings';
-import { formatDuration, type Average, type Day } from '../stats';
+import { sessions, type Average, type Day } from '../stats';
 import {
   addTask,
   findTasks,
@@ -145,29 +145,34 @@ export function Plan(props: {
 }
 
 /** Above this many, one tomato stands for all of them. */
-const TOMATO_LIMIT = 8;
+const TOMATO_LIMIT = 6;
 
-/** One line about today against a usual day, which opens to the last 7 days. */
+/** Today and the last 7 days against the average, which opens to charts. */
 function Week({ days, average }: { days: Day[]; average: Average }) {
   const week = days.slice(-7);
   const today = week[6];
-  const total = week.reduce((sum, d) => sum + d.count, 0);
-  const seconds = week.reduce((sum, d) => sum + d.seconds, 0);
   const max = Math.max(1, average.count, ...week.map((d) => d.count));
   const usual = Math.max(1, today.count, Math.ceil(average.count));
   const tomatoes = usual > TOMATO_LIMIT ? 1 : usual;
-  const figures: [string, string, string][] = [
-    ['Last 7 days', `${total}`, formatDuration(seconds)],
-    ['Average day', average.count.toFixed(1), formatDuration(average.seconds)],
-  ];
-  // In the first week it would only repeat the last 7 days.
-  if (average.days > 7) {
-    figures.splice(1, 0, [
-      'Average 7 days',
-      `${Math.round(average.count * 7)}`,
-      formatDuration(average.seconds * 7),
-    ]);
-  }
+  const periods = [
+    { name: 'Today', length: 1 },
+    { name: '7 days', length: 7 },
+    { name: '30 days', length: 30 },
+  ]
+    // An average of fewer days than the period itself says nothing about it.
+    .filter(({ length }) => average.count > 0 && average.days > length)
+    .map(({ name, length }) => {
+      const usual = average.count * length;
+      return {
+        name,
+        count: sessions(days.slice(-length)),
+        usual: length === 1 ? usual.toFixed(1) : `${Math.round(usual)}`,
+        ratio: sessions(days.slice(-length)) / usual,
+      };
+    });
+  const [day, sevenDays] = periods;
+  // One scale for all, so that the average is the same line through every bar.
+  const scale = Math.min(3, Math.max(1.4, ...periods.map((p) => p.ratio)));
   return (
     <details className="week">
       <summary>
@@ -176,15 +181,20 @@ function Week({ days, average }: { days: Day[]; average: Average }) {
             <Tomato key={i} faded={i >= today.count} />
           ))}
         </span>
-        <strong>{today.count} today</strong>
-        <span className="when-closed">{total} in 7 days</span>
-        <span className="when-open">{formatDuration(today.seconds)}</span>
+        <span>
+          <strong>{today.count} today</strong>
+          {day && <small>average {day.usual}</small>}
+        </span>
+        <span className="when-closed">
+          <b>{sessions(week)} in 7 days</b>
+          {sevenDays && <small>average {sevenDays.usual}</small>}
+        </span>
       </summary>
       <ol className="bars" aria-label="Sessions in the last 7 days">
         {week.map((d) => {
-          const day = (weekday: 'long' | 'short') =>
+          const name = (weekday: 'long' | 'short') =>
             d === today ? 'Today' : d.date.toLocaleDateString(undefined, { weekday });
-          const label = `${day('long')}: ${d.count} ${d.count === 1 ? 'session' : 'sessions'}, ${formatDuration(d.seconds)}`;
+          const label = `${name('long')}: ${d.count} ${d.count === 1 ? 'session' : 'sessions'}`;
           return (
             <li key={d.date.getTime()} title={label}>
               <span className="sr">{label}</span>
@@ -192,7 +202,7 @@ function Week({ days, average }: { days: Day[]; average: Average }) {
                 {d.count > 0 && <b>{d.count}</b>}
                 <i style={{ height: `${(d.count / max) * 100}%` }} />
               </span>
-              <span aria-hidden="true">{day('short')}</span>
+              <span aria-hidden="true">{name('short')}</span>
             </li>
           );
         })}
@@ -204,16 +214,26 @@ function Week({ days, average }: { days: Day[]; average: Average }) {
           />
         )}
       </ol>
-      <dl>
-        {figures.map(([label, count, time]) => (
-          <div key={label}>
-            <dt>{label}</dt>
-            <dd>
-              <b>{count}</b> {time}
-            </dd>
-          </div>
-        ))}
-      </dl>
+      {periods.length > 0 && (
+        <table
+          className="versus"
+          aria-label={`Sessions against the average of the last ${average.days} days`}
+          style={{ '--average': 1 / scale } as CSSProperties}
+        >
+          <tbody>
+            {periods.map((p) => (
+              <tr key={p.name}>
+                <th scope="row">{p.name}</th>
+                <td>{p.count}</td>
+                <td aria-hidden="true">
+                  <i style={{ width: `${Math.min(1, p.ratio / scale) * 100}%` }} />
+                </td>
+                <td>average {p.usual}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      )}
     </details>
   );
 }

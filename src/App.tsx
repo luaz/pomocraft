@@ -12,7 +12,7 @@ import { SwitchTaskDialog } from './components/SwitchTaskDialog';
 import { useIdle, useProjects, useRecentPomos, useTasks, useToday } from './hooks';
 import { backToPlan, isMine, session, startBreak, startFocus, tick, togglePause } from './session';
 import { currentTask, settings, updateSettings } from './settings';
-import { averageDay, dailyTotals } from './stats';
+import { AVERAGE_DAYS, averageDay, dailyTotals } from './stats';
 import { useStored } from './stored';
 import { sectionOf } from './tasks';
 import { formatClock, isPaused, isRunning, progress, remainingMs } from './timer';
@@ -42,7 +42,10 @@ export function App() {
   const active = state.phase !== 'idle';
   const focusView = active && !planOpen;
   const task = tasks?.find((t) => t.id === taskId);
-  const days = useMemo(() => dailyTotals(recent?.pomos ?? [], today, 30), [recent, today]);
+  const days = useMemo(
+    () => dailyTotals(recent?.pomos ?? [], today, AVERAGE_DAYS),
+    [recent, today],
+  );
   const todayCount = days[days.length - 1].count;
   const idle = useIdle(focusView && moving && state.phase === 'focus' && !dialog);
 

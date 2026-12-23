@@ -449,34 +449,66 @@ h3 {
   opacity: 0.3;
   filter: grayscale(1);
 }
-/* One size, so that both numbers sit on the same line. */
-.week summary > :is(strong, .when-closed, .when-open) {
+.week summary > span:not(.tomatoes) {
   font-size: 16px;
-  line-height: 1;
+  line-height: 1.2;
+}
+.week summary > .when-closed {
+  margin-left: 12px;
+}
+.week small {
+  display: block;
+  font-size: 13px;
 }
 .week :is(strong, b) {
   font-weight: 600;
   color: var(--ink);
 }
-.week[open] .when-closed,
-.week:not([open]) .when-open {
+.week[open] .when-closed {
   display: none;
 }
-.week dl {
-  display: flex;
-  justify-content: space-between;
-  gap: 12px;
-  margin: 14px 0 16px;
-}
-.week dd {
-  margin: 0;
-}
-.week b {
+.versus {
+  width: 100%;
+  margin: 12px 0 14px;
+  border-collapse: collapse;
   font-variant-numeric: tabular-nums;
 }
-.week dd b {
-  margin-right: 4px;
-  font-size: 18px;
+.versus :is(th, td) {
+  height: 26px;
+  padding: 0;
+  font-weight: 400;
+  text-align: left;
+  white-space: nowrap;
+}
+.versus td:nth-child(2) {
+  padding: 0 10px;
+  text-align: right;
+  font-weight: 600;
+  color: var(--ink);
+}
+.versus td:nth-child(3) {
+  position: relative;
+  width: 100%;
+}
+.versus td:last-child {
+  padding-left: 12px;
+}
+.versus i {
+  display: block;
+  height: 12px;
+  min-width: 2px;
+  background: #5f938c;
+  border-radius: 0 4px 4px 0;
+}
+.versus tr:first-child i {
+  background: var(--pink);
+}
+/* The average: one line through every row. */
+.versus td:nth-child(3)::after {
+  content: '';
+  position: absolute;
+  inset: 0 auto 0 calc(var(--average) * 100%);
+  border-left: 1.5px dotted var(--ink);
 }
 .bars {
   --height: 80px;
@@ -522,22 +554,10 @@ h3 {
 }
 .bars .average {
   position: absolute;
-  inset: calc(var(--top) + var(--height) * (1 - var(--level))) 0 auto;
-}
-.bars .average,
-.week dl div:last-child dt::before {
   border-top: 1.5px dotted #f3f4e69c;
   pointer-events: none;
+  inset: calc(var(--top) + var(--height) * (1 - var(--level))) 0 auto;
 }
-/* The key to the line in the chart. */
-.week dl div:last-child dt::before {
-  content: '';
-  display: inline-block;
-  width: 16px;
-  margin-right: 6px;
-  vertical-align: middle;
-}
-
 /* Clock */
 .clock {
   position: fixed;
@@ -964,6 +984,15 @@ dialog::backdrop {
   }
 }
 @media (max-width: 760px) and (max-height: 700px) {
+  .bars {
+    --height: 30px;
+  }
+  .versus {
+    margin: 6px 0 8px;
+  }
+  .versus :is(th, td) {
+    height: 21px;
+  }
   .clock p {
     display: none;
   }
