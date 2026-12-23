@@ -1,6 +1,6 @@
 import { clearNotification, notify, playChime, primeNotifications } from './alerts';
 import { recordSession } from './record';
-import { currentTask, NOTIFY_AFTER_MS, REMIND_EVERY_MS, settings } from './settings';
+import { currentTask, NOTIFY_AFTER_MS, REMIND_AFTER_MS, settings } from './settings';
 import { stored } from './stored';
 import * as timer from './timer';
 import type { TimerState } from './timer';
@@ -39,7 +39,6 @@ function update(state: TimerState) {
 export function startFocus() {
   primeNotifications();
   playChime('start');
-  lastPing = 0;
   update(timer.begin('focus', settings.get().focusMinutes, Date.now()));
 }
 
@@ -65,14 +64,14 @@ function remind(s: Session & { at: number }, now: number) {
   if (waited > timer.STALE_MS) return;
   const due = {
     at: s.at,
-    sounds: Math.floor(waited / REMIND_EVERY_MS),
+    sounds: timer.remindersDue(waited, REMIND_AFTER_MS),
     notified: waited >= NOTIFY_AFTER_MS,
   };
   const before = reminded;
   reminded = due;
   // The first look, perhaps after a reload, only notes what has already passed.
   if (before.at !== s.at || !isMine(s)) return;
-  if (due.sounds > before.sounds) playChime('remind');
+  if (due.sounds > before.sounds) playChime('remind', timer.reminderVolume(due.sounds));
   if (due.notified && !before.notified) {
     if (s.phase === 'done')
       notify('Your break is waiting', 'Click to start it.', breakFromNotification);
@@ -81,18 +80,11 @@ function remind(s: Session & { at: number }, now: number) {
 }
 
 let finishing = false;
-let lastPing = -1;
 
 /** Called several times a second while a session runs, and once on load. */
 export async function tick() {
   const s = session.get();
   const now = Date.now();
-  if (s.phase === 'focus' && !timer.isPaused(s)) {
-    // A quiet ping at every fifth of the session, but not for the part that passed before a reload.
-    const fifth = Math.floor(timer.progress(s, now) * 5);
-    if (lastPing >= 0 && fifth > lastPing && fifth < 5 && isMine(s)) playChime('ping');
-    lastPing = fifth;
-  }
   if (s.phase === 'done' || s.phase === 'ready') remind(s, now);
   if (finishing || !timer.isOver(s, now)) return;
   finishing = true;

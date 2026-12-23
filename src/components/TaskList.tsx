@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useState, type ReactNode } from 'react';
 import { colorOf } from '../colors';
 import { db, type Project, type Task } from '../db';
 import { currentTask } from '../settings';
@@ -7,6 +7,7 @@ import { moveTask, moveToSection, restoreTask, type Section } from '../tasks';
 import { Icon } from './Icon';
 import { Menu, type MenuItem } from './Menu';
 import { ProjectPicker } from './ProjectPicker';
+import { Tomato } from './Tomato';
 
 const EMPTY: Record<Section, string> = {
   active: 'No tasks here. Add one above to get started.',
@@ -19,8 +20,16 @@ export function TaskList(props: {
   section: Section;
   /** The whole section, in order. */
   tasks: Task[];
-  /** The part of it that the project filter shows. */
+  /** The part of it to show. */
   visible: Task[];
+  /** Whether they are in the person's own order, so that moving them makes sense. */
+  sortable: boolean;
+  /** Taller rows, for a short list. */
+  roomy: boolean;
+  /** What to say when nothing is visible, in place of the section's own words. */
+  empty?: string;
+  /** Shown below the last task. */
+  footer?: ReactNode;
   projects: Project[];
   currentId: number | null;
   loading: boolean;
@@ -34,7 +43,7 @@ export function TaskList(props: {
   const closeMenu = useCallback(() => setMenu(undefined), []);
   const filing = tasks.find((t) => t.id === filingId);
   const canPick = section === 'active' || section === 'keep';
-  const canDrag = section !== 'deleted';
+  const canDrag = props.sortable && section !== 'deleted';
 
   const itemsFor = (task: Task): MenuItem[] => {
     if (section === 'deleted') return [{ label: 'Restore', run: () => void restoreTask(task) }];
@@ -43,8 +52,10 @@ export function TaskList(props: {
     items.push({ label: 'Set project', run: () => setFilingId(task.id) });
     const move = (label: string, target?: Task) =>
       target && items.push({ label, run: () => void moveTask(tasks, task.id, target.id) });
-    move('Move up', visible[at - 1]);
-    move('Move down', visible[at + 1]);
+    if (props.sortable) {
+      move('Move up', visible[at - 1]);
+      move('Move down', visible[at + 1]);
+    }
     const put = (label: string, to: Section) =>
       to !== section && items.push({ label, run: () => void moveToSection(task, to) });
     put('Mark active', 'active');
@@ -61,17 +72,18 @@ export function TaskList(props: {
   };
 
   if (!visible.length) {
-    return <p className="tasks empty">{props.loading ? '' : EMPTY[section]}</p>;
+    return <p className="tasks empty">{props.loading ? '' : (props.empty ?? EMPTY[section])}</p>;
   }
 
   return (
     <>
-      <ul className="tasks">
+      <ul className={props.roomy ? 'tasks roomy' : 'tasks'}>
         {visible.map((task) => {
           const project = projects.find((p) => p.id === task.projectId);
           const current = task.id === props.currentId;
           const className = [
             current && 'current',
+            menu?.task.id === task.id && 'menu-open',
             overId === task.id && dragId !== task.id && 'over',
           ]
             .filter(Boolean)
@@ -130,23 +142,26 @@ export function TaskList(props: {
                       <small>{project?.name ?? 'No project'}</small>
                     ) : (
                       <button
-                        className="project"
+                        className={project ? 'project' : 'project none'}
                         aria-label={`Project of ${task.name}: ${project?.name ?? 'none'}`}
                         onClick={() => setFilingId(task.id)}
                       >
-                        {project?.name ?? 'Set project'}
+                        {/* A project with the task's own name would only repeat it. */}
+                        {project?.name === task.name ? '' : (project?.name ?? 'Set project')}
                       </button>
                     )}
                   </div>
                   {!!task.pomoCount && (
                     <span className="count" title={formatDuration(task.secondCount ?? 0)}>
-                      {task.pomoCount} {task.pomoCount === 1 ? 'session' : 'sessions'}
+                      {task.pomoCount}
+                      <span className="sr"> {task.pomoCount === 1 ? 'session' : 'sessions'}</span>
+                      <Tomato />
                     </span>
                   )}
                 </>
               )}
               <button
-                className="icon-button"
+                className="icon-button options"
                 aria-label={`Options for ${task.name}`}
                 aria-haspopup="menu"
                 onClick={(e) =>
@@ -158,6 +173,7 @@ export function TaskList(props: {
             </li>
           );
         })}
+        {props.footer && <li className="footer">{props.footer}</li>}
         {menu && <Menu anchor={menu.anchor} items={itemsFor(menu.task)} onClose={closeMenu} />}
       </ul>
       {filing && (

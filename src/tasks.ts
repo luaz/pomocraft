@@ -50,6 +50,39 @@ export function parseNewTask(text: string): { name: string; project?: string } {
   return match ? { name: match[1], project: match[2].trim() } : { name: trimmed };
 }
 
+/** How many tasks a long list shows at first. */
+export const RECENT_COUNT = 5;
+
+/** The tasks last worked on or added, newest first. The chosen task is always among them. */
+export function recentTasks(
+  tasks: Task[],
+  lastSessions: Map<number, string>,
+  currentId: number | null,
+): Task[] {
+  const usedAt = (t: Task) => {
+    const session = lastSessions.get(t.id) ?? '';
+    const created = t.createdAt ?? '';
+    return session > created ? session : created;
+  };
+  const sorted = [...tasks].sort((a, b) =>
+    usedAt(a) < usedAt(b) ? 1 : usedAt(a) > usedAt(b) ? -1 : 0,
+  );
+  const top = sorted.slice(0, RECENT_COUNT);
+  const current = tasks.find((t) => t.id === currentId);
+  return current && !top.includes(current) ? [...top, current] : top;
+}
+
+/** Tasks whose name and project together contain every word typed. */
+export function findTasks(tasks: Task[], projects: Project[], text: string): Task[] {
+  const words = text.toLowerCase().split(/\s+/).filter(Boolean);
+  const names = new Map(projects.map((p) => [p.id, p.name]));
+  return tasks.filter((t) => {
+    const project = names.get(t.projectId ?? 0);
+    const all = `${t.name} ${project ? `#${project}` : ''}`.toLowerCase();
+    return words.every((w) => all.includes(w));
+  });
+}
+
 async function endOfSection(section: Section): Promise<number> {
   const tasks = await db.task.toArray();
   const orders = tasks
@@ -80,6 +113,7 @@ export async function addTask(text: string, defaultProjectId = 0): Promise<numbe
       projectId: project ? await addProject(project) : defaultProjectId,
       active: 1,
       tags: [],
+      createdAt: new Date().toISOString(),
       sortOrder: await endOfSection('active'),
     }),
   );

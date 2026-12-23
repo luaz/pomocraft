@@ -1,11 +1,20 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { db } from './db';
-import { startOfDay } from './stats';
-import { sortProjects, sortTasks } from './tasks';
+import { db, type Task } from './db';
+import { AVERAGE_DAYS, startOfDay } from './stats';
+import { sectionOf, sortProjects, sortTasks } from './tasks';
 
 export const useTasks = () => useLiveQuery(async () => sortTasks(await db.task.toArray()));
 export const useProjects = () => useLiveQuery(async () => sortProjects(await db.project.toArray()));
+
+/** When each active task was last worked on. */
+export function useLastSessions(tasks: Task[]): Map<number, string> | undefined {
+  const ids = tasks.filter((t) => sectionOf(t) === 'active').map((t) => t.id);
+  return useLiveQuery(async () => {
+    const last = await Promise.all(ids.map((id) => db.pomo.where('taskId').equals(id).last()));
+    return new Map(last.filter((p) => !!p).map((p) => [p.taskId, p.timestamp]));
+  }, [ids.join()]);
+}
 
 /** The start of today, moving on at midnight even if the page stays open. */
 export function useToday(): Date {
@@ -22,11 +31,14 @@ export function useToday(): Date {
   return useMemo(() => new Date(today), [today]);
 }
 
-/** Sessions of the last 30 days, and the day of the very first one. */
+/** Sessions of the days that make up the average, and the day of the very first one. */
 export function useRecentPomos(today: Date) {
   return useLiveQuery(async () => {
     const [pomos, first] = await Promise.all([
-      db.pomo.where('timestamp').aboveOrEqual(startOfDay(today, -29).toISOString()).toArray(),
+      db.pomo
+        .where('timestamp')
+        .aboveOrEqual(startOfDay(today, 1 - AVERAGE_DAYS).toISOString())
+        .toArray(),
       db.pomo.orderBy('timestamp').first(),
     ]);
     return { pomos, firstUse: first && new Date(first.timestamp) };

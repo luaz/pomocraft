@@ -17,6 +17,11 @@ async function add(page: Page, text: string) {
   await expect(page.getByLabel('New task')).toHaveValue('');
 }
 
+async function show(page: Page, section: string) {
+  await page.locator('.section').click();
+  await page.getByRole('menuitem', { name: section, exact: true }).click();
+}
+
 async function option(page: Page, task: string, item: string) {
   await button(page, `Options for ${task}`).click();
   await page.getByRole('menuitem', { name: item, exact: true }).click();
@@ -46,8 +51,10 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await page.clock.fastForward(15 * MIN);
   await expect(status(page)).toHaveText('Focus done A new koi has joined the pond.');
 
+  // The plan is back by itself, with the progress.
+  await expect(page.getByLabel('New task')).toBeVisible();
   // Leaving without pressing anything still keeps the session.
-  await button(page, 'Back to plan').click();
+  await button(page, 'Not now').click();
   await expect(page.locator('.week strong')).toHaveText('1 today');
   await expect(row(page, 'Write the intro')).toContainText('1 session');
   await expect(status(page)).toHaveText('3 koi in the pond today');
@@ -55,6 +62,11 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await button(page, 'Start focus').click();
   await page.clock.fastForward(26 * MIN);
   await button(page, 'Take a 5 minute break').click();
+  // The plan stays, until the pond is asked for.
+  await expect(status(page)).toContainText('Click the water to feed the koi');
+  await expect(page.getByLabel('New task')).toBeVisible();
+  await button(page, 'Go to the pond').click();
+  await expect(page.getByLabel('New task')).toBeHidden();
   await expect(button(page, 'Feed')).toHaveAttribute('aria-pressed', 'true');
   await page.clock.fastForward(5 * MIN + 1000);
   await expect(status(page)).toContainText('Break over');
@@ -89,7 +101,7 @@ test('a session that ends while the page is closed is still counted', async ({ p
   await page.clock.fastForward(27 * MIN);
   await page.goto('/');
   await expect(button(page, 'Take a 5 minute break')).toBeVisible();
-  await button(page, 'Back to plan').click();
+  await button(page, 'Not now').click();
   await expect(page.locator('.week strong')).toHaveText('1 today');
 });
 
@@ -103,7 +115,7 @@ test('two open tabs count a session once', async ({ page, context }) => {
   await Promise.all([page.clock.fastForward(26 * MIN), other.clock.fastForward(26 * MIN)]);
   await expect(status(page)).toContainText('Focus done');
   await expect(status(other)).toContainText('Focus done');
-  await button(page, 'Back to plan').click();
+  await button(page, 'Not now').click();
   await expect(page.locator('.week strong')).toHaveText('1 today');
 });
 
@@ -114,7 +126,7 @@ test('switching task mid-session credits the new one', async ({ page }) => {
   await page.locator('.task-name').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Two' }).click();
   await page.clock.fastForward(26 * MIN);
-  await button(page, 'Back to plan').click();
+  await button(page, 'Not now').click();
   await expect(row(page, 'Two')).toContainText('1 session');
   await expect(row(page, 'One')).not.toContainText('session');
 });
@@ -138,24 +150,45 @@ test('the plan can be opened while the timer keeps running', async ({ page }) =>
   await expect(page.locator('.week strong')).toHaveText('1 today');
   await button(page, 'Not now').click();
   await expect(button(page, 'Start focus')).toBeVisible();
-  await button(page, 'Completed 1').click();
+  await show(page, 'Completed 1');
   await expect(page.locator('.tasks li')).toContainText('1 session');
 });
 
-test('timer and scene controls are apart, and hide together', async ({ page }) => {
+test('timer, plan and scene controls are apart, and hide together', async ({ page }) => {
   await add(page, 'One');
   await button(page, 'Start focus').click();
   const timer = page.getByRole('navigation', { name: 'Timer controls' });
   const scene = page.getByRole('navigation', { name: 'Scene controls' });
-  await expect(timer.getByRole('button')).toHaveText(['Pause', 'Stop', 'Back to plan']);
+  const plan = page.getByRole('navigation', { name: 'Plan' });
+  await expect(timer.getByRole('button')).toHaveText(['Pause', 'Stop']);
+  await expect(plan.getByRole('button', { name: 'Back to plan' })).toHaveText('Plan');
   await expect(scene.getByRole('button')).toHaveText(['Feed', 'Music', 'Ambience', '', '']);
   for (const name of ['Settings', 'Fullscreen'])
     await expect(scene.getByRole('button', { name })).toBeVisible();
 
   await page.clock.fastForward(5000);
-  for (const bar of [timer, scene]) await expect(bar).toHaveCSS('opacity', '0');
+  for (const bar of [timer, plan, scene]) await expect(bar).toHaveCSS('opacity', '0');
   await page.mouse.move(300, 300);
-  for (const bar of [timer, scene]) await expect(bar).toHaveCSS('opacity', '1');
+  for (const bar of [timer, plan, scene]) await expect(bar).toHaveCSS('opacity', '1');
+});
+
+test('the clock stays in place while it counts', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  /** Where each digit is, from the middle of the clock, which itself moves as the plan closes. */
+  const places = () =>
+    page.locator('.clock').evaluate((clock) => {
+      const box = clock.getBoundingClientRect();
+      return [...clock.querySelectorAll('.time span')].map((digit) =>
+        Math.round(digit.getBoundingClientRect().x - box.x - box.width / 2),
+      );
+    });
+  await page.clock.pauseAt(new Date(2026, 5, 10, 10, 5));
+  const [text, before] = [await time(page).textContent(), await places()];
+  // Narrow and wide digits.
+  await page.clock.fastForward(8 * MIN + 49_000);
+  await expect(time(page)).not.toHaveText(text!);
+  expect(await places()).toEqual(before);
 });
 
 test('the pond has its own settings', async ({ page }) => {
@@ -185,17 +218,23 @@ test('the pond has its own settings', async ({ page }) => {
 });
 
 test('the pond pauses with the timer, or keeps moving', async ({ page }) => {
-  // Whether the water looks different after a while.
+  // Whether the fish and water are drawn differently after a while. This reads the canvas itself: a
+  // screenshot also holds the photo behind it, which may still be loading.
   const moves = async () => {
-    const look = () => page.locator('.pond canvas').first().screenshot({ style: MASK });
+    const look = () =>
+      page
+        .locator('.pond canvas')
+        .first()
+        .evaluate((c: HTMLCanvasElement) => c.toDataURL());
     await page.clock.runFor(1000);
     const before = await look();
     await page.clock.runFor(1000);
-    return !before.equals(await look());
+    return before !== (await look());
   };
-  const MASK = '#root > div > :not(.pond) { visibility: hidden !important }';
   await add(page, 'One');
-  expect(await moves()).toBe(false);
+  await expect(row(page, 'One')).toBeVisible();
+  // The first koi may still arrive on a slow machine. A pond that is asleep then comes to rest.
+  await expect.poll(moves).toBe(false);
   await button(page, 'Start focus').click();
   expect(await moves()).toBe(true);
   await button(page, 'Pause').click();
@@ -209,11 +248,14 @@ test('the pond pauses with the timer, or keeps moving', async ({ page }) => {
   expect(await moves()).toBe(true);
 });
 
-test('reminds with a sound every minute and one notification after five', async ({ page }) => {
+test('reminds with five sounds, ever further apart and louder, and one notification', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     const log: string[] = ((window as unknown as { log: string[] }).log = []);
     HTMLMediaElement.prototype.play = async function () {
-      log.push(this.src.match(/(\w+)-[^/]*$/)![1]);
+      const name = this.src.match(/(\w+)-[^/]*$/)![1];
+      log.push(name === 'ping' ? `ping ${this.volume.toFixed(2)}` : name);
     };
     class Fake {
       static permission = 'granted';
@@ -234,23 +276,129 @@ test('reminds with a sound every minute and one notification after five', async 
     );
   await add(page, 'One');
   await button(page, 'Start focus').click();
-  await page.clock.fastForward(25 * MIN);
+  expect(await heard()).toEqual(['start']);
+  // Nothing rings during the focus.
+  for (let i = 0; i < 4; i++) {
+    await page.clock.fastForward(6 * MIN);
+    await page.waitForTimeout(600);
+  }
+  expect(await heard()).toEqual([]);
+  await page.clock.fastForward(MIN);
   await expect(status(page)).toContainText('Focus done');
   await heard();
 
+  // Looks at half minutes, because the sounds are due close to whole ones.
   const minutes: string[][] = [];
-  for (let i = 0; i < 6; i++) {
-    await page.clock.fastForward(MIN);
+  for (let i = 0; i < 14; i++) {
+    await page.clock.fastForward(i ? MIN : MIN / 2);
     await page.waitForTimeout(600);
     minutes.push(await heard());
   }
-  const sound = ['ping'];
-  expect(minutes).toEqual([sound, sound, sound, sound, ['ping', 'Your break is waiting'], sound]);
+  const notified = minutes.findIndex((heard) => heard.includes('Your break is waiting'));
+  const sounds = minutes.flatMap((heard, i) =>
+    heard.some((name) => name.startsWith('ping')) ? [i] : [],
+  );
+  expect(notified).toBe(5);
+  expect(sounds).toEqual([1, 2, 4, 6, 9]);
+  expect(minutes.flat()).toEqual([
+    'ping 0.40',
+    'ping 0.55',
+    'ping 0.70',
+    'Your break is waiting',
+    'ping 0.85',
+    'ping 1.00',
+  ]);
 
   await button(page, 'Take a 5 minute break').click();
   await page.clock.fastForward(2 * MIN);
   await page.waitForTimeout(600);
   expect(await heard()).toEqual([]);
+});
+
+test('a long list shows recent tasks first, and typing finds the others', async ({ page }) => {
+  const names = page.locator('.tasks .pick');
+  for (let i = 1; i <= 7; i++) {
+    await add(page, i === 1 ? 'Task 1 #Vlog' : `Task ${i}`);
+    await page.clock.runFor(1000);
+  }
+  // The newest five, and the chosen one.
+  await expect(names).toHaveText(['Task 7', 'Task 6', 'Task 5', 'Task 4', 'Task 3', 'Task 1']);
+
+  await page.getByLabel('New task').fill('task 2');
+  await expect(names).toHaveText(['Task 2']);
+  await page.getByLabel('New task').press('Enter');
+  await expect(page.locator('.task-name')).toHaveText('Task 2');
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(26 * MIN);
+  await button(page, 'Not now').click();
+  await expect(names).toHaveText(['Task 2', 'Task 7', 'Task 6', 'Task 5', 'Task 4']);
+
+  await button(page, 'Show all 7 tasks').click();
+  await expect(names).toHaveText([1, 2, 3, 4, 5, 6, 7].map((i) => `Task ${i}`));
+  await page.getByLabel('New task').fill('nothing like it');
+  await expect(page.locator('.tasks')).toHaveText('No task matches. Press Enter to add it.');
+});
+
+test('the options of a task take the place of its count', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(26 * MIN);
+  await button(page, 'Not now').click();
+  await page.mouse.move(900, 100);
+  const count = row(page, 'One').locator('.count');
+  const options = button(page, 'Options for One');
+  await expect(count).toHaveCSS('opacity', '1');
+  await expect(options).toHaveCSS('opacity', '0');
+  await row(page, 'One').hover();
+  await expect(count).toHaveCSS('opacity', '0');
+  await options.click();
+  await page.getByRole('menuitem', { name: 'Rename' }).hover();
+  await expect(options).toHaveCSS('opacity', '1');
+});
+
+test('7 days and 30 days are compared with the average', async ({ page }) => {
+  const week = page.locator('.week');
+  /** Starts over with these sessions: how many, and how many days ago. */
+  const restore = async (...history: [count: number, daysAgo: number][]) => {
+    const pomo = history.map(([pomoCount, daysAgo], i) => ({
+      id: i + 1,
+      timestamp: new Date(2026, 5, 10 - daysAgo, 9).toISOString(),
+      taskId: 1,
+      projectId: 0,
+      pomoCount,
+      secondCount: pomoCount * 1500,
+    }));
+    const backup = { app: 'pomocraft', version: 1, pomo, task: [], project: [] };
+    await button(page, 'Settings').click();
+    await page.getByLabel('Restore backup').setInputFiles({
+      name: 'backup.json',
+      mimeType: 'application/json',
+      buffer: Buffer.from(JSON.stringify(backup)),
+    });
+    await button(page, 'Replace everything').click();
+    await expect(page.getByText('Backup restored.')).toBeVisible();
+    await page.keyboard.press('Escape');
+  };
+
+  // An average needs more days than what is compared with it.
+  await restore([1, 0]);
+  await expect(week.locator('.ring')).toHaveCount(0);
+  await week.locator('summary').click();
+  await expect(week.getByTitle('Today: 1 session')).toBeVisible();
+  await restore([3, 0], [2, 3], [5, 9]);
+  await expect(week.locator('.rings li')).toHaveText([/5 in 7 days.*Average 7$/]);
+
+  // 80 sessions in 40 days: 2 a day.
+  await restore([3, 0], [13, 5], [16, 20], [48, 39]);
+  await expect(week.locator('.rings li')).toHaveText([
+    /16 in 7 days.*Average 14$/,
+    /32 in 30 days.*Average 60$/,
+  ]);
+  // Only what is above the average goes round a second time.
+  await expect(week.locator('.rings .beyond')).toHaveCount(1);
+  await week.locator('summary').click();
+  await expect(week.getByTitle('16 in 7 days, average 14')).toBeVisible();
+  await expect(week.locator('.tomato:not(.faded)')).toHaveCount(3);
 });
 
 test('organise tasks', async ({ page }) => {
@@ -268,17 +416,17 @@ test('organise tasks', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Vlog' }).click();
   await expect(list.first()).toHaveText('SecondVlog');
 
-  await page.locator('.chips').getByRole('button', { name: 'Vlog' }).click();
+  await page.getByLabel('New task').fill('#vl');
   await expect(list).toHaveText([/^Second/, /^Three/]);
-  await button(page, 'All projects').click();
+  await page.getByLabel('New task').press('Escape');
 
   await option(page, 'One', 'Mark completed');
   await expect(status(page)).toBeVisible();
   await expect(page.locator('.task-name')).toHaveText('Pick a task');
   await option(page, 'Second', 'Delete');
-  await button(page, 'Deleted 1').click();
+  await show(page, 'Deleted 1');
   await option(page, 'Second', 'Restore');
-  await button(page, 'Active 2').click();
+  await show(page, 'Active 2');
   await expect(list).toHaveText([/^Three/, /^Second/]);
 });
 
@@ -290,7 +438,6 @@ test('set a project on a task, creating the first one on the spot', async ({ pag
   await page.getByLabel('New project').press('Enter');
   await expect(page.getByRole('dialog')).toBeHidden();
   await expect(row(page, 'Two')).toContainText('Vlog');
-  await expect(page.locator('.chips')).toContainText('Vlog');
   // Opening the picker does not pick the task.
   await expect(page.locator('.task-name')).toHaveText('One');
 
@@ -303,7 +450,7 @@ test('set a project on a task, creating the first one on the spot', async ({ pag
 });
 
 test('manage projects', async ({ page }) => {
-  await button(page, 'Edit projects').click();
+  await show(page, 'Edit projects');
   await page.getByLabel('New project').fill('Vlog');
   await page.getByLabel('New project').press('Enter');
   await page.getByLabel('Project name').fill('Travel');
@@ -317,7 +464,8 @@ test('manage projects', async ({ page }) => {
   await button(page, 'Delete').click();
   await button(page, 'Restore').click();
   await page.keyboard.press('Escape');
-  await expect(page.locator('.chips')).toContainText('Travel');
+  await add(page, 'One #travel');
+  await expect(row(page, 'One')).toContainText('Travel');
 });
 
 test('settings, backup and restore', async ({ page }) => {
@@ -396,7 +544,15 @@ test('opens data saved by version 1, the Nuxt app', async ({ page }) => {
     });
   });
   await page.goto('/');
-  await expect(page.locator('.tabs')).toHaveText('Active 1Keep 1Completed 1Deleted 0');
+  await page.locator('.section').click();
+  await expect(page.getByRole('menuitem')).toHaveText([
+    'Active 1',
+    'Keep 1',
+    'Completed 1',
+    'Deleted 0',
+    'Edit projects',
+  ]);
+  await page.keyboard.press('Escape');
   await expect(row(page, 'Old task')).toHaveText('Old taskOld project1 session');
   await expect(page.locator('.week strong')).toHaveText('1 today');
 });

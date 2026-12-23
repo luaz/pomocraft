@@ -1,6 +1,6 @@
 import { backToPlan, togglePause } from '../session';
 import { updateSettings, type Settings } from '../settings';
-import { isPaused, isRunning, type TimerState } from '../timer';
+import { isPaused, type TimerState } from '../timer';
 import { Icon, type IconName } from './Icon';
 
 function Control(props: {
@@ -31,27 +31,29 @@ function toggleFullscreen() {
   change?.catch(() => {});
 }
 
-/** The buttons for the timer. They sit under the clock. */
-export function SessionControls(props: {
-  state: TimerState;
-  /** Shows the plan. A running session goes on. */
-  onPlan: () => void;
-}) {
-  const { state } = props;
+/** The way to the plan, in the corner that the plan slides in from. A running session goes on. */
+export function PlanControl({ onPlan }: { onPlan: () => void }) {
+  return (
+    <nav className="bar plan-bar" aria-label="Plan">
+      <button aria-label="Back to plan" title="Back to plan (Esc)" onClick={onPlan}>
+        <Icon name="back" />
+        Plan
+      </button>
+    </nav>
+  );
+}
+
+/** The buttons for a running timer. They sit under the clock. */
+export function SessionControls({ state }: { state: TimerState }) {
   const paused = isPaused(state);
   return (
     <nav className="bar" aria-label="Timer controls">
-      {isRunning(state) && (
-        <>
-          <Control
-            icon={paused ? 'play' : 'pause'}
-            label={paused ? 'Resume' : 'Pause'}
-            onClick={togglePause}
-          />
-          <Control icon="stop" label="Stop" onClick={backToPlan} />
-        </>
-      )}
-      <Control icon="plan" label="Back to plan" onClick={props.onPlan} />
+      <Control
+        icon={paused ? 'play' : 'pause'}
+        label={paused ? 'Resume' : 'Pause'}
+        onClick={togglePause}
+      />
+      <Control icon="stop" label="Stop" onClick={backToPlan} />
     </nav>
   );
 }

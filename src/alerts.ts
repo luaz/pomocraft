@@ -5,12 +5,12 @@ import musicUrl from './assets/pond/music.mp3';
 import ambienceUrl from './assets/pond/water-ambience.mp3';
 import { settings } from './settings';
 
-const chimes = { start: startUrl, ping: pingUrl, complete: completeUrl, remind: pingUrl };
+const chimes = { start: startUrl, complete: completeUrl, remind: pingUrl };
 
-export function playChime(name: keyof typeof chimes) {
+export function playChime(name: keyof typeof chimes, volume = 0.7) {
   if (!settings.get().chimes) return;
   const audio = new Audio(chimes[name]);
-  audio.volume = name === 'ping' ? 0.4 : 0.7;
+  audio.volume = volume;
   audio.play().catch(() => {});
 }
 

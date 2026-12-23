@@ -19,7 +19,6 @@ export function Clock(props: {
   /** The plan is showing beside a session that goes on. */
   planOpen: boolean;
   onPrimary: () => void;
-  onPlan: () => void;
   onSwitch: () => void;
 }) {
   const { state, koi, settings } = props;
@@ -43,7 +42,7 @@ export function Clock(props: {
     done: `Take a ${inWords(breakMinutes)} break`,
     ready: 'Start next focus',
     focus: props.planOpen && 'Back to focus',
-    break: props.planOpen && 'Back to break',
+    break: props.planOpen && (pond ? 'Go to the pond' : 'Full view'),
   }[state.phase];
   const isPreset = PRESETS.some(([f, b]) => f === focusMinutes && b === breakMinutes);
   const lengths = isPreset ? PRESETS : [...PRESETS, [focusMinutes, breakMinutes] as const];
@@ -55,7 +54,11 @@ export function Clock(props: {
       </p>
       {!headline && (
         <div className="time" role="timer" aria-label="Time left">
-          {props.clock}
+          {[...props.clock].map((character, i) => (
+            <span key={i} className={character === ':' ? 'colon' : undefined}>
+              {character}
+            </span>
+          ))}
         </div>
       )}
       <button className="task-name" onClick={props.onSwitch} title="Switch task">
@@ -66,9 +69,7 @@ export function Clock(props: {
           {primary}
         </button>
       )}
-      {!props.planOpen && state.phase !== 'idle' && (
-        <SessionControls state={state} onPlan={props.onPlan} />
-      )}
+      {!props.planOpen && isRunning(state) && <SessionControls state={state} />}
       {props.planOpen && state.phase !== 'idle' && (
         <div className="lengths">
           {isRunning(state) && (

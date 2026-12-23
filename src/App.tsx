@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { syncBackgroundSound } from './alerts';
 import { Clock } from './components/Clock';
-import { SceneControls } from './components/Controls';
+import { PlanControl, SceneControls } from './components/Controls';
 import { PictureScene } from './components/PictureScene';
 import { Plan } from './components/Plan';
 import { PondScene } from './components/PondScene';
@@ -12,7 +12,7 @@ import { SwitchTaskDialog } from './components/SwitchTaskDialog';
 import { useIdle, useProjects, useRecentPomos, useTasks, useToday } from './hooks';
 import { backToPlan, isMine, session, startBreak, startFocus, tick, togglePause } from './session';
 import { currentTask, settings, updateSettings } from './settings';
-import { averagePerDay, dailyTotals } from './stats';
+import { AVERAGE_DAYS, averageDay, dailyTotals } from './stats';
 import { useStored } from './stored';
 import { sectionOf } from './tasks';
 import { formatClock, isPaused, isRunning, progress, remainingMs } from './timer';
@@ -40,9 +40,14 @@ export function App() {
   const running = isRunning(state);
   const moving = running && !isPaused(state);
   const active = state.phase !== 'idle';
-  const focusView = active && !planOpen;
+  // A finished focus shows the plan by itself, to see the progress and choose what is next.
+  const done = state.phase === 'done';
+  const focusView = active && !planOpen && !done;
   const task = tasks?.find((t) => t.id === taskId);
-  const days = useMemo(() => dailyTotals(recent?.pomos ?? [], today, 30), [recent, today]);
+  const days = useMemo(
+    () => dailyTotals(recent?.pomos ?? [], today, AVERAGE_DAYS),
+    [recent, today],
+  );
   const todayCount = days[days.length - 1].count;
   const idle = useIdle(focusView && moving && state.phase === 'focus' && !dialog);
 
@@ -61,6 +66,11 @@ export function App() {
       document.removeEventListener('visibilitychange', step);
     };
   }, [active]);
+
+  // The plan that a finished focus shows stays open through the break.
+  useEffect(() => {
+    if (done) setPlanOpen(true);
+  }, [done]);
 
   // Breaks are for feeding the fish.
   useEffect(() => setFeeding(state.phase === 'break'), [state.phase]);
@@ -91,11 +101,7 @@ export function App() {
     } else if (tasks?.some((t) => ['active', 'keep'].includes(sectionOf(t)))) setDialog('switch');
     else document.getElementById('new-task')?.focus();
   };
-  const takeBreak = () => {
-    startBreak();
-    setPlanOpen(false);
-  };
-  const primary = running ? () => setPlanOpen(false) : state.phase === 'done' ? takeBreak : start;
+  const primary = running ? () => setPlanOpen(false) : done ? startBreak : start;
   const showPlan = () => (running ? setPlanOpen(true) : backToPlan());
 
   // The listener stays attached and calls the newest version of this. Attaching a new one on each
@@ -139,6 +145,7 @@ export function App() {
   }, [title]);
 
   const pictures = prefs.scene === 'pictures';
+  const showPicture = pictures && active && (focusView || state.phase !== 'focus');
   const className = [
     'app',
     focusView && 'focus',
@@ -153,7 +160,7 @@ export function App() {
     <div className={className}>
       <PondScene
         moving={!pictures && (!prefs.syncPond || (active && !isPaused(state)))}
-        hidden={pictures && focusView}
+        hidden={showPicture}
         koi={Math.min(MAX_KOI, FIRST_KOI + todayCount)}
         ready={recent !== undefined}
         bloom={state.phase === 'focus' ? progress(state, now) : 1}
@@ -161,7 +168,7 @@ export function App() {
         effects={prefs.ambience}
         smooth={prefs.smoothPond}
       />
-      {pictures && focusView && <PictureScene state={state} progress={progress(state, now)} />}
+      {showPicture && <PictureScene state={state} progress={progress(state, now)} />}
       <div className="shade" />
 
       <Plan
@@ -169,12 +176,13 @@ export function App() {
         tasks={tasks}
         projects={projects ?? []}
         days={days}
-        average={averagePerDay(days, recent?.firstUse)}
+        average={averageDay(days, recent?.firstUse)}
         currentId={taskId}
         scene={prefs.scene}
         onScene={() => updateSettings({ scene: pictures ? 'pond' : 'pictures' })}
         onDialog={setDialog}
       />
+      {focusView && <PlanControl onPlan={showPlan} />}
       <Clock
         state={state}
         clock={clock}
@@ -182,8 +190,7 @@ export function App() {
         taskName={task?.name}
         settings={prefs}
         onPrimary={primary}
-        planOpen={planOpen}
-        onPlan={showPlan}
+        planOpen={active && !focusView}
         onSwitch={() => setDialog('switch')}
       />
       {focusView && (

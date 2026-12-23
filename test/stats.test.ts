@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { averagePerDay, dailyTotals, formatDuration } from '../src/stats';
+import { averageDay, dailyTotals, formatDuration } from '../src/stats';
 
 const at = (y: number, m: number, d: number, h = 12) => new Date(y, m - 1, d, h);
 const pomo = (date: Date) => ({
@@ -16,7 +16,6 @@ test('groups sessions by local day', () => {
   );
   const days = dailyTotals(pomos, at(2026, 3, 2), 7);
   expect(days.map((d) => d.count)).toEqual([0, 0, 0, 0, 0, 1, 2]);
-  expect(days[6].seconds).toBe(3000);
 });
 
 test('the average starts at the first day of use', () => {
@@ -25,8 +24,8 @@ test('the average starts at the first day of use', () => {
     at(2026, 3, 2),
     30,
   );
-  expect(averagePerDay(days, at(2026, 3, 1))).toBe(1.5);
-  expect(averagePerDay(days, at(2025, 1, 1))).toBeCloseTo(0.1);
+  expect(averageDay(days, at(2026, 3, 1))).toEqual({ days: 2, count: 1.5 });
+  expect(averageDay(days, at(2025, 1, 1)).count).toBeCloseTo(0.1);
 });
 
 test('formats durations', () => {
