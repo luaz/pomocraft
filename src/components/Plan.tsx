@@ -1,9 +1,9 @@
-import { useCallback, useState, type FormEvent } from 'react';
+import { useCallback, useState, type CSSProperties, type FormEvent } from 'react';
 import type { DialogName } from '../App';
 import type { Project, Task } from '../db';
 import { useLastSessions } from '../hooks';
 import { currentTask, type Settings } from '../settings';
-import { formatDuration, type Day } from '../stats';
+import { formatDuration, type Average, type Day } from '../stats';
 import {
   addTask,
   findTasks,
@@ -23,7 +23,7 @@ export function Plan(props: {
   tasks?: Task[];
   projects: Project[];
   days: Day[];
-  average: number;
+  average: Average;
   currentId: number | null;
   scene: Settings['scene'];
   onScene: () => void;
@@ -144,54 +144,76 @@ export function Plan(props: {
   );
 }
 
-/** One line about today, which opens to the last days. */
-function Week({ days, average }: { days: Day[]; average: number }) {
+/** Above this many, one tomato stands for all of them. */
+const TOMATO_LIMIT = 8;
+
+/** One line about today against a usual day, which opens to the last 7 days. */
+function Week({ days, average }: { days: Day[]; average: Average }) {
   const week = days.slice(-7);
-  const [yesterday, today] = week.slice(-2);
+  const today = week[6];
   const total = week.reduce((sum, d) => sum + d.count, 0);
   const seconds = week.reduce((sum, d) => sum + d.seconds, 0);
-  const max = Math.max(1, ...week.map((d) => d.count));
-  const rows = [
-    ['Today', today.count, formatDuration(today.seconds)],
-    ['Yesterday', yesterday.count, formatDuration(yesterday.seconds)],
-    ['7 days', total, formatDuration(seconds)],
-    ['30-day average', average.toFixed(1), 'a day'],
+  const max = Math.max(1, average.count, ...week.map((d) => d.count));
+  const usual = Math.max(1, today.count, Math.ceil(average.count));
+  const tomatoes = usual > TOMATO_LIMIT ? 1 : usual;
+  const figures: [string, string, string][] = [
+    ['Last 7 days', `${total}`, formatDuration(seconds)],
+    ['Average day', average.count.toFixed(1), formatDuration(average.seconds)],
   ];
+  // In the first week it would only repeat the last 7 days.
+  if (average.days > 7) {
+    figures.splice(1, 0, [
+      'Average 7 days',
+      `${Math.round(average.count * 7)}`,
+      formatDuration(average.seconds * 7),
+    ]);
+  }
   return (
     <details className="week">
       <summary>
-        <Tomato />
+        <span className="tomatoes" title="Faded tomatoes are what is left of an average day">
+          {Array.from({ length: tomatoes }, (_, i) => (
+            <Tomato key={i} faded={i >= today.count} />
+          ))}
+        </span>
         <strong>{today.count} today</strong>
-        <span>{total} in 7 days</span>
+        <span className="when-closed">{total} in 7 days</span>
+        <span className="when-open">{formatDuration(today.seconds)}</span>
       </summary>
-      <div>
-        <table>
-          <tbody>
-            {rows.map(([label, count, time]) => (
-              <tr key={label}>
-                <th scope="row">{label}</th>
-                <td>{count}</td>
-                <td>{time}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-        <ol className="bars" aria-label="Sessions in the last 7 days">
-          {week.map((d) => {
-            const name = d.date.toLocaleDateString(undefined, { weekday: 'long' });
-            const label = `${name}: ${d.count} sessions, ${formatDuration(d.seconds)}`;
-            return (
-              <li key={d.date.getTime()} title={label}>
-                <span className="sr">{label}</span>
+      <ol className="bars" aria-label="Sessions in the last 7 days">
+        {week.map((d) => {
+          const day = (weekday: 'long' | 'short') =>
+            d === today ? 'Today' : d.date.toLocaleDateString(undefined, { weekday });
+          const label = `${day('long')}: ${d.count} ${d.count === 1 ? 'session' : 'sessions'}, ${formatDuration(d.seconds)}`;
+          return (
+            <li key={d.date.getTime()} title={label}>
+              <span className="sr">{label}</span>
+              <span className="plot" aria-hidden="true">
+                {d.count > 0 && <b>{d.count}</b>}
                 <i style={{ height: `${(d.count / max) * 100}%` }} />
-                <span aria-hidden="true">
-                  {d.date.toLocaleDateString(undefined, { weekday: 'narrow' })}
-                </span>
-              </li>
-            );
-          })}
-        </ol>
-      </div>
+              </span>
+              <span aria-hidden="true">{day('short')}</span>
+            </li>
+          );
+        })}
+        {average.count > 0 && (
+          <li
+            className="average"
+            aria-hidden="true"
+            style={{ '--level': average.count / max } as CSSProperties}
+          />
+        )}
+      </ol>
+      <dl>
+        {figures.map(([label, count, time]) => (
+          <div key={label}>
+            <dt>{label}</dt>
+            <dd>
+              <b>{count}</b> {time}
+            </dd>
+          </div>
+        ))}
+      </dl>
     </details>
   );
 }

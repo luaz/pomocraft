@@ -434,78 +434,108 @@ h3 {
   margin-top: -4px;
   transform: rotate(225deg);
 }
+.tomatoes {
+  display: flex;
+}
 .week .tomato {
+  flex: none;
   width: 24px;
   height: 24px;
 }
+.week .tomato + .tomato {
+  margin-left: -4px;
+}
+.week .faded {
+  opacity: 0.3;
+  filter: grayscale(1);
+}
 /* One size, so that both numbers sit on the same line. */
-.week summary > :is(strong, span) {
+.week summary > :is(strong, .when-closed, .when-open) {
   font-size: 16px;
   line-height: 1;
 }
-.week strong {
+.week :is(strong, b) {
   font-weight: 600;
   color: var(--ink);
 }
-/* The table has it. */
-.week[open] summary > span {
+.week[open] .when-closed,
+.week:not([open]) .when-open {
   display: none;
 }
-.week > div {
-  display: grid;
-  grid-template-columns: auto 1fr;
-  gap: 22px;
-  align-items: end;
-  padding-bottom: 16px;
+.week dl {
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px 0 16px;
 }
-.week table {
-  border-collapse: collapse;
+.week dd {
+  margin: 0;
+}
+.week b {
   font-variant-numeric: tabular-nums;
 }
-.week :is(th, td) {
-  padding: 3px 0;
-  font-weight: 400;
-  text-align: left;
-  white-space: nowrap;
-}
-.week td {
-  padding-left: 14px;
-}
-.week td:nth-child(2) {
-  text-align: right;
-  font-weight: 600;
-  color: var(--ink);
+.week dd b {
+  margin-right: 4px;
+  font-size: 18px;
 }
 .bars {
+  --height: 80px;
+  --top: 20px;
+  position: relative;
   display: grid;
   grid-template-columns: repeat(7, 1fr);
-  gap: 7px;
-  height: 92px;
+  gap: 8px;
   list-style: none;
   margin: 0;
-  padding: 0;
+  padding: var(--top) 0 0;
+  font-size: 13px;
+  text-align: center;
 }
-.bars li {
-  position: relative;
+.bars .plot {
+  height: var(--height);
+  margin-bottom: 4px;
   display: flex;
   flex-direction: column;
   justify-content: flex-end;
-  align-items: center;
-  gap: 3px;
-  font-size: 13px;
-  color: var(--soft);
 }
 .bars i {
-  width: 100%;
+  flex: none;
   min-height: 2px;
   background: #5f938c;
   border-radius: 4px 4px 0 0;
 }
-.bars li:last-child {
+/* Its background keeps the average line from crossing the number. */
+.bars b {
+  z-index: 1;
+  align-self: center;
+  margin-bottom: 4px;
+  padding: 0 4px;
+  background: var(--sheet);
+  font-size: 14px;
+  line-height: 1;
+}
+.bars li:nth-child(7) {
   color: var(--ink);
 }
-.bars li:last-child i {
+.bars li:nth-child(7) i {
   background: var(--pink);
+}
+.bars .average {
+  position: absolute;
+  inset: calc(var(--top) + var(--height) * (1 - var(--level))) 0 auto;
+}
+.bars .average,
+.week dl div:last-child dt::before {
+  border-top: 1.5px dotted #f3f4e69c;
+  pointer-events: none;
+}
+/* The key to the line in the chart. */
+.week dl div:last-child dt::before {
+  content: '';
+  display: inline-block;
+  width: 16px;
+  margin-right: 6px;
+  vertical-align: middle;
 }
 
 /* Clock */
@@ -927,7 +957,7 @@ dialog::backdrop {
     min-height: 48px;
   }
   .bars {
-    height: 72px;
+    --height: 48px;
   }
   .scene-bar span {
     display: none;

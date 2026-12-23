@@ -30,10 +30,20 @@ export function dailyTotals(pomos: Pomo[], now: number | Date, length: number): 
   return days;
 }
 
-/** Sessions a day over the given days, counting from the first day the app was used. */
-export function averagePerDay(days: Day[], firstUse?: Date): number {
+export interface Average {
+  /** How many days it covers. */
+  days: number;
+  /** Sessions and time on one average day. */
+  count: number;
+  seconds: number;
+}
+
+/** The average of the given days, counting from the first day the app was used. */
+export function averageDay(days: Day[], firstUse?: Date): Average {
   const used = firstUse ? days.filter((d) => d.date >= startOfDay(firstUse)) : days;
-  return used.length ? used.reduce((sum, d) => sum + d.count, 0) / used.length : 0;
+  const mean = (of: (d: Day) => number) =>
+    used.length ? used.reduce((sum, d) => sum + of(d), 0) / used.length : 0;
+  return { days: used.length, count: mean((d) => d.count), seconds: mean((d) => d.seconds) };
 }
 
 export function formatDuration(seconds: number): string {

@@ -1,7 +1,7 @@
 /** One tomato stands for finished focus sessions: that is what "pomodoro" means. */
-export function Tomato() {
+export function Tomato({ faded }: { faded?: boolean }) {
   return (
-    <svg className="tomato" viewBox="0 0 24 24" aria-hidden="true">
+    <svg className={faded ? 'tomato faded' : 'tomato'} viewBox="0 0 24 24" aria-hidden="true">
       <path
         fill="#ee5a4a"
         d="M12 6.4c5.8-1.7 9.8 1.5 9.8 6.6 0 5.3-4.3 9-9.8 9s-9.8-3.7-9.8-9c0-5.1 4-8.3 9.8-6.600Z"

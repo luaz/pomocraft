@@ -12,7 +12,7 @@ import { SwitchTaskDialog } from './components/SwitchTaskDialog';
 import { useIdle, useProjects, useRecentPomos, useTasks, useToday } from './hooks';
 import { backToPlan, isMine, session, startBreak, startFocus, tick, togglePause } from './session';
 import { currentTask, settings, updateSettings } from './settings';
-import { averagePerDay, dailyTotals } from './stats';
+import { averageDay, dailyTotals } from './stats';
 import { useStored } from './stored';
 import { sectionOf } from './tasks';
 import { formatClock, isPaused, isRunning, progress, remainingMs } from './timer';
@@ -169,7 +169,7 @@ export function App() {
         tasks={tasks}
         projects={projects ?? []}
         days={days}
-        average={averagePerDay(days, recent?.firstUse)}
+        average={averageDay(days, recent?.firstUse)}
         currentId={taskId}
         scene={prefs.scene}
         onScene={() => updateSettings({ scene: pictures ? 'pond' : 'pictures' })}

@@ -305,6 +305,25 @@ test('the options of a task take the place of its count', async ({ page }) => {
   await expect(options).toHaveCSS('opacity', '1');
 });
 
+test('the last 7 days are compared with an average day', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(26 * MIN);
+  await button(page, 'Back to plan').click();
+  const week = page.locator('.week');
+  await expect(week.locator('summary')).toContainText('1 in 7 days');
+  await week.locator('summary').click();
+  await expect(week.locator('summary')).toContainText('25m');
+  await expect(week.getByTitle('Today: 1 session, 25m')).toBeVisible();
+  // An average week needs more than a week of use.
+  await expect(week.locator('dt')).toHaveText(['Last 7 days', 'Average day']);
+  await page.clock.fastForward(9 * 24 * 60 * MIN);
+  await page.reload();
+  await week.locator('summary').click();
+  await expect(week.locator('dt')).toHaveText(['Last 7 days', 'Average 7 days', 'Average day']);
+  await expect(week.locator('dd')).toHaveText(['0 0m', '1 18m', '0.1 3m']);
+});
+
 test('organise tasks', async ({ page }) => {
   for (const name of ['One', 'Two', 'Three #Vlog']) await add(page, name);
   const list = page.locator('.tasks li .name');
