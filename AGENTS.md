@@ -21,6 +21,7 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
 
 ## Rules
 
+- Cloudflare deploys `main` only when a push changes `DEPLOY.md`. Update its time to release, and never delete it.
 - People's history exists only in their browser, in the IndexedDB database `pomocraft-main` at the site's address.
   Never rename it, reuse a field for something else, or edit an existing `db.version()`. The test "opens data saved by
   version 1" must keep passing.

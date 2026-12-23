@@ -33,7 +33,8 @@ See [AGENTS.md](AGENTS.md) for how the code is organised.
 
 ## Deployment
 
-Cloudflare Pages builds and deploys every push to `main`. Its settings:
+Cloudflare Pages builds and deploys `main` when a push changes [DEPLOY.md](DEPLOY.md): update the time in it to
+release. Its settings:
 
 - Build command: `npm run build`
 - Build output: `dist`
