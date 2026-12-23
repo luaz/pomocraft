@@ -51,8 +51,10 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await page.clock.fastForward(15 * MIN);
   await expect(status(page)).toHaveText('Focus done A new koi has joined the pond.');
 
+  // The plan is back by itself, with the progress.
+  await expect(page.getByLabel('New task')).toBeVisible();
   // Leaving without pressing anything still keeps the session.
-  await button(page, 'Back to plan').click();
+  await button(page, 'Not now').click();
   await expect(page.locator('.week strong')).toHaveText('1 today');
   await expect(row(page, 'Write the intro')).toContainText('1 session');
   await expect(status(page)).toHaveText('3 koi in the pond today');
@@ -60,6 +62,7 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await button(page, 'Start focus').click();
   await page.clock.fastForward(26 * MIN);
   await button(page, 'Take a 5 minute break').click();
+  await expect(page.getByLabel('New task')).toBeHidden();
   await expect(button(page, 'Feed')).toHaveAttribute('aria-pressed', 'true');
   await page.clock.fastForward(5 * MIN + 1000);
   await expect(status(page)).toContainText('Break over');
@@ -94,7 +97,7 @@ test('a session that ends while the page is closed is still counted', async ({ p
   await page.clock.fastForward(27 * MIN);
   await page.goto('/');
   await expect(button(page, 'Take a 5 minute break')).toBeVisible();
-  await button(page, 'Back to plan').click();
+  await button(page, 'Not now').click();
   await expect(page.locator('.week strong')).toHaveText('1 today');
 });
 
@@ -108,7 +111,7 @@ test('two open tabs count a session once', async ({ page, context }) => {
   await Promise.all([page.clock.fastForward(26 * MIN), other.clock.fastForward(26 * MIN)]);
   await expect(status(page)).toContainText('Focus done');
   await expect(status(other)).toContainText('Focus done');
-  await button(page, 'Back to plan').click();
+  await button(page, 'Not now').click();
   await expect(page.locator('.week strong')).toHaveText('1 today');
 });
 
@@ -119,7 +122,7 @@ test('switching task mid-session credits the new one', async ({ page }) => {
   await page.locator('.task-name').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Two' }).click();
   await page.clock.fastForward(26 * MIN);
-  await button(page, 'Back to plan').click();
+  await button(page, 'Not now').click();
   await expect(row(page, 'Two')).toContainText('1 session');
   await expect(row(page, 'One')).not.toContainText('session');
 });
@@ -316,7 +319,7 @@ test('a long list shows recent tasks first, and typing finds the others', async 
   await expect(page.locator('.task-name')).toHaveText('Task 2');
   await button(page, 'Start focus').click();
   await page.clock.fastForward(26 * MIN);
-  await button(page, 'Back to plan').click();
+  await button(page, 'Not now').click();
   await expect(names).toHaveText(['Task 2', 'Task 7', 'Task 6', 'Task 5', 'Task 4']);
 
   await button(page, 'Show all 7 tasks').click();
@@ -329,7 +332,7 @@ test('the options of a task take the place of its count', async ({ page }) => {
   await add(page, 'One');
   await button(page, 'Start focus').click();
   await page.clock.fastForward(26 * MIN);
-  await button(page, 'Back to plan').click();
+  await button(page, 'Not now').click();
   await page.mouse.move(900, 100);
   const count = row(page, 'One').locator('.count');
   const options = button(page, 'Options for One');

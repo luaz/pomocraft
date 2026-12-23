@@ -166,6 +166,10 @@ h3 {
 .picture {
   background: #000 center / cover;
 }
+/* The picture for a finished focus is beside the plan. */
+.app:not(.focus) .picture {
+  left: var(--plan-width);
+}
 .miner {
   position: absolute;
   left: 8%;
@@ -1029,6 +1033,9 @@ dialog::backdrop {
   }
   .rings {
     gap: 24px;
+  }
+  .app:not(.focus) .picture {
+    left: 0;
   }
   .scene-bar span {
     display: none;

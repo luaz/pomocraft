@@ -40,7 +40,9 @@ export function App() {
   const running = isRunning(state);
   const moving = running && !isPaused(state);
   const active = state.phase !== 'idle';
-  const focusView = active && !planOpen;
+  // A finished focus shows the plan by itself, to see the progress and choose what is next.
+  const done = state.phase === 'done';
+  const focusView = active && !planOpen && !done;
   const task = tasks?.find((t) => t.id === taskId);
   const days = useMemo(
     () => dailyTotals(recent?.pomos ?? [], today, AVERAGE_DAYS),
@@ -142,6 +144,7 @@ export function App() {
   }, [title]);
 
   const pictures = prefs.scene === 'pictures';
+  const showPicture = pictures && (focusView || done);
   const className = [
     'app',
     focusView && 'focus',
@@ -156,7 +159,7 @@ export function App() {
     <div className={className}>
       <PondScene
         moving={!pictures && (!prefs.syncPond || (active && !isPaused(state)))}
-        hidden={pictures && focusView}
+        hidden={showPicture}
         koi={Math.min(MAX_KOI, FIRST_KOI + todayCount)}
         ready={recent !== undefined}
         bloom={state.phase === 'focus' ? progress(state, now) : 1}
@@ -164,7 +167,7 @@ export function App() {
         effects={prefs.ambience}
         smooth={prefs.smoothPond}
       />
-      {pictures && focusView && <PictureScene state={state} progress={progress(state, now)} />}
+      {showPicture && <PictureScene state={state} progress={progress(state, now)} />}
       <div className="shade" />
 
       <Plan
@@ -186,7 +189,7 @@ export function App() {
         taskName={task?.name}
         settings={prefs}
         onPrimary={primary}
-        planOpen={planOpen}
+        planOpen={active && !focusView}
         onSwitch={() => setDialog('switch')}
       />
       {focusView && (
