@@ -146,13 +146,9 @@ test('timer and scene controls are apart, and hide together', async ({ page }) =
   const timer = page.getByRole('navigation', { name: 'Timer controls' });
   const scene = page.getByRole('navigation', { name: 'Scene controls' });
   await expect(timer.getByRole('button')).toHaveText(['Pause', 'Stop', 'Back to plan']);
-  await expect(scene.getByRole('button')).toHaveText([
-    'Feed',
-    'Music',
-    'Ambience',
-    'Settings',
-    'Fullscreen',
-  ]);
+  await expect(scene.getByRole('button')).toHaveText(['Feed', 'Music', 'Ambience', '', '']);
+  for (const name of ['Settings', 'Fullscreen'])
+    await expect(scene.getByRole('button', { name })).toBeVisible();
 
   await page.clock.fastForward(5000);
   for (const bar of [timer, scene]) await expect(bar).toHaveCSS('opacity', '0');

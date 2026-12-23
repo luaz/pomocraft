@@ -3,11 +3,23 @@ import { updateSettings, type Settings } from '../settings';
 import { isPaused, isRunning, type TimerState } from '../timer';
 import { Icon, type IconName } from './Icon';
 
-function Control(props: { icon: IconName; label: string; pressed?: boolean; onClick: () => void }) {
+function Control(props: {
+  icon: IconName;
+  label: string;
+  /** Shows the label only on hover. */
+  iconOnly?: boolean;
+  pressed?: boolean;
+  onClick: () => void;
+}) {
   return (
-    <button aria-label={props.label} aria-pressed={props.pressed} onClick={props.onClick}>
+    <button
+      aria-label={props.label}
+      aria-pressed={props.pressed}
+      title={props.iconOnly ? props.label : undefined}
+      onClick={props.onClick}
+    >
       <Icon name={props.icon} />
-      <span>{props.label}</span>
+      {!props.iconOnly && <span>{props.label}</span>}
     </button>
   );
 }
@@ -69,8 +81,8 @@ export function SceneControls(props: {
         pressed={settings.ambience}
         onClick={() => updateSettings({ ambience: !settings.ambience })}
       />
-      <Control icon="settings" label="Settings" onClick={props.onSettings} />
-      <Control icon="fullscreen" label="Fullscreen" onClick={toggleFullscreen} />
+      <Control icon="settings" label="Settings" iconOnly onClick={props.onSettings} />
+      <Control icon="fullscreen" label="Fullscreen" iconOnly onClick={toggleFullscreen} />
     </nav>
   );
 }
