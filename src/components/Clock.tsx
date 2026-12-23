@@ -54,7 +54,11 @@ export function Clock(props: {
       </p>
       {!headline && (
         <div className="time" role="timer" aria-label="Time left">
-          {props.clock}
+          {[...props.clock].map((character, i) => (
+            <span key={i} className={character === ':' ? 'colon' : undefined}>
+              {character}
+            </span>
+          ))}
         </div>
       )}
       <button className="task-name" onClick={props.onSwitch} title="Switch task">

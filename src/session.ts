@@ -1,6 +1,6 @@
 import { clearNotification, notify, playChime, primeNotifications } from './alerts';
 import { recordSession } from './record';
-import { currentTask, NOTIFY_AFTER_MS, REMIND_EVERY_MS, settings } from './settings';
+import { currentTask, NOTIFY_AFTER_MS, REMIND_AFTER_MS, settings } from './settings';
 import { stored } from './stored';
 import * as timer from './timer';
 import type { TimerState } from './timer';
@@ -65,14 +65,14 @@ function remind(s: Session & { at: number }, now: number) {
   if (waited > timer.STALE_MS) return;
   const due = {
     at: s.at,
-    sounds: Math.floor(waited / REMIND_EVERY_MS),
+    sounds: timer.remindersDue(waited, REMIND_AFTER_MS),
     notified: waited >= NOTIFY_AFTER_MS,
   };
   const before = reminded;
   reminded = due;
   // The first look, perhaps after a reload, only notes what has already passed.
   if (before.at !== s.at || !isMine(s)) return;
-  if (due.sounds > before.sounds) playChime('remind');
+  if (due.sounds > before.sounds) playChime('ping', timer.reminderVolume(due.sounds));
   if (due.notified && !before.notified) {
     if (s.phase === 'done')
       notify('Your break is waiting', 'Click to start it.', breakFromNotification);

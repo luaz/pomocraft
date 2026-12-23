@@ -611,8 +611,17 @@ h3 {
   font-size: clamp(84px, 13vw, 176px);
   font-weight: 300;
   line-height: 1;
-  letter-spacing: -0.045em;
-  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+/* The font has no digits of equal width, so each gets a place of its own.
+   Otherwise the clock would move every second. */
+.time span {
+  display: inline-flex;
+  justify-content: center;
+  width: 0.59em;
+}
+.time .colon {
+  width: 0.24em;
 }
 .task-name {
   max-width: 34ch;

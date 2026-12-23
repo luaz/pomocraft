@@ -165,6 +165,25 @@ test('timer, plan and scene controls are apart, and hide together', async ({ pag
   for (const bar of [timer, plan, scene]) await expect(bar).toHaveCSS('opacity', '1');
 });
 
+test('the clock stays in place while it counts', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  /** Where each digit is, from the middle of the clock, which itself moves as the plan closes. */
+  const places = () =>
+    page.locator('.clock').evaluate((clock) => {
+      const box = clock.getBoundingClientRect();
+      return [...clock.querySelectorAll('.time span')].map((digit) =>
+        Math.round(digit.getBoundingClientRect().x - box.x - box.width / 2),
+      );
+    });
+  await page.clock.pauseAt(new Date(2026, 5, 10, 10, 5));
+  const [text, before] = [await time(page).textContent(), await places()];
+  // Narrow and wide digits.
+  await page.clock.fastForward(8 * MIN + 49_000);
+  await expect(time(page)).not.toHaveText(text!);
+  expect(await places()).toEqual(before);
+});
+
 test('the pond has its own settings', async ({ page }) => {
   await add(page, 'One');
   await button(page, 'Start focus').click();
@@ -222,11 +241,14 @@ test('the pond pauses with the timer, or keeps moving', async ({ page }) => {
   expect(await moves()).toBe(true);
 });
 
-test('reminds with a sound every minute and one notification after five', async ({ page }) => {
+test('reminds with five sounds, ever further apart and louder, and one notification', async ({
+  page,
+}) => {
   await page.addInitScript(() => {
     const log: string[] = ((window as unknown as { log: string[] }).log = []);
     HTMLMediaElement.prototype.play = async function () {
-      log.push(this.src.match(/(\w+)-[^/]*$/)![1]);
+      const name = this.src.match(/(\w+)-[^/]*$/)![1];
+      log.push(name === 'ping' ? `ping ${this.volume.toFixed(2)}` : name);
     };
     class Fake {
       static permission = 'granted';
@@ -251,14 +273,27 @@ test('reminds with a sound every minute and one notification after five', async 
   await expect(status(page)).toContainText('Focus done');
   await heard();
 
+  // Looks at half minutes, because the sounds are due close to whole ones.
   const minutes: string[][] = [];
-  for (let i = 0; i < 6; i++) {
-    await page.clock.fastForward(MIN);
+  for (let i = 0; i < 14; i++) {
+    await page.clock.fastForward(i ? MIN : MIN / 2);
     await page.waitForTimeout(600);
     minutes.push(await heard());
   }
-  const sound = ['ping'];
-  expect(minutes).toEqual([sound, sound, sound, sound, ['ping', 'Your break is waiting'], sound]);
+  const notified = minutes.findIndex((heard) => heard.includes('Your break is waiting'));
+  const sounds = minutes.flatMap((heard, i) =>
+    heard.some((name) => name.startsWith('ping')) ? [i] : [],
+  );
+  expect(notified).toBe(5);
+  expect(sounds).toEqual([1, 2, 4, 6, 9]);
+  expect(minutes.flat()).toEqual([
+    'ping 0.40',
+    'ping 0.55',
+    'ping 0.70',
+    'Your break is waiting',
+    'ping 0.85',
+    'ping 1.00',
+  ]);
 
   await button(page, 'Take a 5 minute break').click();
   await page.clock.fastForward(2 * MIN);

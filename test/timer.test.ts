@@ -30,3 +30,12 @@ test('focus leads to done, a break to ready, and a long absence back to the plan
 test('sessions over an hour show minutes past 60', () => {
   expect(timer.formatClock(90 * MIN)).toBe('90:00');
 });
+
+test('reminds five times, each gap 30% longer than the last', () => {
+  const times: number[] = [];
+  for (let s = 0; s <= 30 * 60; s++)
+    if (timer.remindersDue(s * 1000, MIN) > times.length) times.push(s);
+  expect(times).toEqual([60, 138, 240, 372, 543]);
+  const volumes = times.map((_, i) => timer.reminderVolume(i + 1).toFixed(2));
+  expect(volumes).toEqual(['0.40', '0.55', '0.70', '0.85', '1.00']);
+});
