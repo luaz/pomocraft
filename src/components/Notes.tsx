@@ -3,23 +3,19 @@ import type { Task, Todo } from '../db';
 import { addTodo, removeTodo, saveNote, updateTodo } from '../tasks';
 import { Icon } from './Icon';
 
-/** The note of a task, then its todos and a box for the next. Everything is saved as it is typed. */
+/** The note of a task, then its todos. Everything is saved as it is typed. */
 export function Notes(props: {
   task: Task;
-  /** Where to start writing. */
+  /** What to start writing. A box for a new todo is there only when it was asked for. */
   start?: 'note' | 'todo';
-  /** Whether to offer a note when there is none. The plan has that in the options of the task. */
-  offerNote?: boolean;
+  /** Whether to have buttons to add to it. The plan has those in the options of the task. */
+  canAdd?: boolean;
 }) {
   const { task, start } = props;
   const [text, setText] = useState('');
   const [withNote, setWithNote] = useState(!!task.note || start === 'note');
-  const input = useRef<HTMLInputElement>(null);
+  const [withBox, setWithBox] = useState(start === 'todo');
   const todos = task.todos ?? [];
-
-  useEffect(() => {
-    if (start === 'todo') input.current!.focus({ preventScroll: true });
-  }, []);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -43,7 +39,7 @@ export function Notes(props: {
           }}
         />
       ) : (
-        props.offerNote && (
+        props.canAdd && (
           <button className="add-part" onClick={() => setWithNote(true)}>
             <Icon name="plus" />
             Add note
@@ -58,19 +54,28 @@ export function Notes(props: {
           ))}
         </ul>
       )}
-      <form className="add" onSubmit={submit}>
-        <input
-          ref={input}
-          aria-label="New todo"
-          placeholder="Add a todo"
-          autoComplete="off"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <button className="icon-button" aria-label="Save todo">
-          <Icon name="plus" />
-        </button>
-      </form>
+      {withBox ? (
+        <form className="add" onSubmit={submit}>
+          <input
+            aria-label="New todo"
+            placeholder="Add a todo"
+            autoComplete="off"
+            value={text}
+            onChange={(e) => setText(e.target.value)}
+            autoFocus
+          />
+          <button className="icon-button" aria-label="Save todo">
+            <Icon name="plus" />
+          </button>
+        </form>
+      ) : (
+        props.canAdd && (
+          <button className="add-part" onClick={() => setWithBox(true)}>
+            <Icon name="plus" />
+            Add todo
+          </button>
+        )
+      )}
     </div>
   );
 }

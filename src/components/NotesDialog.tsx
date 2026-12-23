@@ -6,7 +6,7 @@ import { Notes } from './Notes';
 export function NotesDialog({ task, onClose }: { task: Task; onClose: () => void }) {
   return (
     <Dialog title={task.name} onClose={onClose}>
-      <Notes task={task} offerNote />
+      <Notes task={task} canAdd />
     </Dialog>
   );
 }

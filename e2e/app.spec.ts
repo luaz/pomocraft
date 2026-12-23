@@ -510,7 +510,9 @@ test('notes and todos open under their task, and over the clock during a focus',
   // The mark opens and closes them, without picking the task. Only one task is open.
   await mark.click();
   await expect(note).toHaveValue('Stopped at chapter 2');
-  await expect(page.getByLabel('New todo')).toBeFocused();
+  // The box for a new todo is there only when it was asked for.
+  await expect(todos).toHaveCount(2);
+  await expect(page.getByLabel('New todo')).toBeHidden();
   await option(page, 'One', 'Add note');
   await expect(note).toHaveValue('');
   await expect(note).toBeFocused();
@@ -532,6 +534,9 @@ test('notes and todos open under their task, and over the clock during a focus',
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByLabel('Note', { exact: true })).toHaveValue('Stopped at chapter 2!');
   await dialog.getByRole('checkbox', { name: 'First draft' }).click();
+  // The options of the task are out of reach here, so there is a button.
+  await dialog.getByRole('button', { name: 'Add todo' }).click();
+  await expect(page.getByLabel('New todo')).toBeFocused();
   await page.keyboard.press('Escape');
   await expect(button(page, 'Notes and todos')).toHaveText('2/2');
   // Typing and closing left the timer alone.

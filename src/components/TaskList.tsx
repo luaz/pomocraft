@@ -20,13 +20,10 @@ const EMPTY: Record<Section, string> = {
 
 interface Opened {
   id: number;
-  /** Where to start writing. */
+  /** What to start writing. */
   start?: 'note' | 'todo';
   at: number;
 }
-
-/** The box for a new todo is ready for typing, except where that would bring up a keyboard. */
-const readyFor = () => (matchMedia('(hover: hover)').matches ? 'todo' : undefined);
 
 export function TaskList(props: {
   section: Section;
@@ -183,9 +180,7 @@ export function TaskList(props: {
                           aria-expanded={open}
                           title="Notes and todos"
                           onClick={() =>
-                            setOpened(
-                              open ? undefined : { id: task.id, start: readyFor(), at: Date.now() },
-                            )
+                            setOpened(open ? undefined : { id: task.id, at: Date.now() })
                           }
                         >
                           <NotesMark task={task} />
