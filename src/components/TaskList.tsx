@@ -20,9 +20,13 @@ const EMPTY: Record<Section, string> = {
 
 interface Opened {
   id: number;
-  adding?: 'note' | 'todo';
+  /** Where to start writing. */
+  start?: 'note' | 'todo';
   at: number;
 }
+
+/** The box for a new todo is ready for typing, except where that would bring up a keyboard. */
+const readyFor = () => (matchMedia('(hover: hover)').matches ? 'todo' : undefined);
 
 export function TaskList(props: {
   section: Section;
@@ -58,11 +62,11 @@ export function TaskList(props: {
   const itemsFor = (task: Task): MenuItem[] => {
     if (section === 'deleted') return [{ label: 'Restore', run: () => void restoreTask(task) }];
     const at = visible.findIndex((t) => t.id === task.id);
-    const add = (adding: Opened['adding']) => () =>
-      setOpened({ id: task.id, adding, at: Date.now() });
+    const open = (start: Opened['start']) => () =>
+      setOpened({ id: task.id, start, at: Date.now() });
     const items: MenuItem[] = [
-      { label: task.note ? 'Edit note' : 'Add note', run: add('note') },
-      { label: 'Add todo', run: add('todo') },
+      { label: task.note ? 'Edit note' : 'Add note', run: open('note') },
+      { label: 'Add todo', run: open('todo') },
       'divider',
     ];
     items.push({ label: 'Rename', run: () => setEditingId(task.id) });
@@ -179,7 +183,9 @@ export function TaskList(props: {
                           aria-expanded={open}
                           title="Notes and todos"
                           onClick={() =>
-                            setOpened(open ? undefined : { id: task.id, at: Date.now() })
+                            setOpened(
+                              open ? undefined : { id: task.id, start: readyFor(), at: Date.now() },
+                            )
                           }
                         >
                           <NotesMark task={task} />
@@ -214,7 +220,7 @@ export function TaskList(props: {
                   // Asking to add something starts over, with the focus there.
                   key={opened.at}
                   task={task}
-                  adding={opened.adding}
+                  start={opened.start}
                   onClose={() => setOpened(undefined)}
                 />
               )}
@@ -232,7 +238,7 @@ export function TaskList(props: {
 }
 
 /** The todos and the note under their task. */
-function OpenNotes(props: Pick<Opened, 'adding'> & { task: Task; onClose: () => void }) {
+function OpenNotes(props: Pick<Opened, 'start'> & { task: Task; onClose: () => void }) {
   const ref = useRef<HTMLDivElement>(null);
   useEffect(() => {
     void ref.current!.scrollIntoView({ block: 'nearest' });
@@ -245,7 +251,7 @@ function OpenNotes(props: Pick<Opened, 'adding'> & { task: Task; onClose: () => 
         if (e.key === 'Escape' && !e.nativeEvent.isComposing) props.onClose();
       }}
     >
-      <Notes task={props.task} adding={props.adding} />
+      <Notes task={props.task} start={props.start} />
     </div>
   );
 }

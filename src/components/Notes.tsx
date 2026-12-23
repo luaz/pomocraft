@@ -3,24 +3,29 @@ import type { Task, Todo } from '../db';
 import { addTodo, removeTodo, saveNote, updateTodo } from '../tasks';
 import { Icon } from './Icon';
 
-/**
- * The note of a task, then its todos. Everything is saved as it is typed.
- * What the task does not have yet is only a button, unless `adding` asks for it.
- */
-export function Notes({ task, adding }: { task: Task; adding?: 'note' | 'todo' }) {
+/** The note of a task, then its todos and a box for the next. Everything is saved as it is typed. */
+export function Notes(props: {
+  task: Task;
+  /** Where to start writing. */
+  start?: 'note' | 'todo';
+  /** Whether to offer a note when there is none. The plan has that in the options of the task. */
+  offerNote?: boolean;
+}) {
+  const { task, start } = props;
   const [text, setText] = useState('');
-  const [withNote, setWithNote] = useState(!!task.note || adding === 'note');
-  const [withInput, setWithInput] = useState(adding === 'todo');
+  const [withNote, setWithNote] = useState(!!task.note || start === 'note');
+  const input = useRef<HTMLInputElement>(null);
+  const todos = task.todos ?? [];
+
+  useEffect(() => {
+    if (start === 'todo') input.current!.focus({ preventScroll: true });
+  }, []);
+
   const submit = (e: FormEvent) => {
     e.preventDefault();
     void addTodo(task.id, text);
     setText('');
   };
-
-  const rows = (done: boolean) =>
-    (task.todos ?? [])
-      .filter((t) => t.done === done)
-      .map((todo) => <TodoRow key={todo.id} taskId={task.id} todo={todo} />);
 
   return (
     <div className="notes">
@@ -29,7 +34,7 @@ export function Notes({ task, adding }: { task: Task; adding?: 'note' | 'todo' }
           className="note"
           aria-label="Note"
           placeholder="Links, ideas, where you stopped"
-          autoFocus={adding === 'note' || !task.note}
+          autoFocus={start === 'note' || !task.note}
           value={task.note ?? ''}
           onSave={(value) => {
             // Stays when all of it is deleted.
@@ -38,40 +43,34 @@ export function Notes({ task, adding }: { task: Task; adding?: 'note' | 'todo' }
           }}
         />
       ) : (
-        <button className="add-part" onClick={() => setWithNote(true)}>
-          <Icon name="plus" />
-          Add note
-        </button>
+        props.offerNote && (
+          <button className="add-part" onClick={() => setWithNote(true)}>
+            <Icon name="plus" />
+            Add note
+          </button>
+        )
       )}
-      <ul className="todos">
-        {/* One list, so that a todo keeps the focus when it moves. A new one appears above the box. */}
-        {[
-          ...rows(false),
-          <li key="new">
-            {withInput ? (
-              <form className="add" onSubmit={submit}>
-                <input
-                  aria-label="New todo"
-                  placeholder="What needs doing?"
-                  autoComplete="off"
-                  autoFocus
-                  value={text}
-                  onChange={(e) => setText(e.target.value)}
-                />
-                <button className="icon-button" aria-label="Save todo">
-                  <Icon name="plus" />
-                </button>
-              </form>
-            ) : (
-              <button className="add-part" onClick={() => setWithInput(true)}>
-                <Icon name="plus" />
-                Add todo
-              </button>
-            )}
-          </li>,
-          ...rows(true),
-        ]}
-      </ul>
+      {todos.length > 0 && (
+        <ul className="todos">
+          {/* What is done goes last. One list, so that a todo keeps the focus when it moves. */}
+          {[...todos.filter((t) => !t.done), ...todos.filter((t) => t.done)].map((todo) => (
+            <TodoRow key={todo.id} taskId={task.id} todo={todo} />
+          ))}
+        </ul>
+      )}
+      <form className="add" onSubmit={submit}>
+        <input
+          ref={input}
+          aria-label="New todo"
+          placeholder="Add a todo"
+          autoComplete="off"
+          value={text}
+          onChange={(e) => setText(e.target.value)}
+        />
+        <button className="icon-button" aria-label="Save todo">
+          <Icon name="plus" />
+        </button>
+      </form>
     </div>
   );
 }

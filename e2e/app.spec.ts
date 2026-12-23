@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const MIN = 60_000;
 const time = (page: Page) => page.getByRole('timer');
@@ -491,7 +491,11 @@ test('notes and todos open under their task, and over the clock during a focus',
   await expect.poll(names).toEqual(['Draft', 'Wrong', 'Outline']);
   await list.getByLabel('Todo', { exact: true }).nth(0).fill('First draft');
   await button(page, 'Remove Wrong').click();
-  await button(page, 'Add note').click();
+  // Below everything, also what is done.
+  const y = async (at: Locator) => (await at.boundingBox())!.y;
+  expect(await y(page.getByLabel('New todo'))).toBeGreaterThan(await y(todos.last()));
+  await expect(button(page, 'Add note')).toBeHidden();
+  await option(page, 'Two', 'Add note');
   await expect(note).toBeFocused();
   await note.fill('Stopped at');
   // Neither key reaches the timer from here.
@@ -506,10 +510,10 @@ test('notes and todos open under their task, and over the clock during a focus',
   // The mark opens and closes them, without picking the task. Only one task is open.
   await mark.click();
   await expect(note).toHaveValue('Stopped at chapter 2');
+  await expect(page.getByLabel('New todo')).toBeFocused();
   await option(page, 'One', 'Add note');
   await expect(note).toHaveValue('');
   await expect(note).toBeFocused();
-  await expect(page.getByLabel('New todo')).toBeHidden();
   await button(page, 'Notes and todos of One').click();
   await expect(note).toBeHidden();
   await expect(page.locator('.task-name')).toHaveText('One');
