@@ -1,10 +1,8 @@
 import { useState } from 'react';
 import { createBackup, parseBackup, restoreBackup, type Backup } from '../backup';
-import { clampMinutes, currentTask, settings, updateSettings, type Settings } from '../settings';
+import { clampMinutes, currentTask, settings, updateSettings } from '../settings';
 import { useStored } from '../stored';
 import { Dialog } from './Dialog';
-
-type KeysOf<T> = { [K in keyof Settings]: Settings[K] extends T ? K : never }[keyof Settings];
 
 function Minutes({ label, name }: { label: string; name: 'focusMinutes' | 'breakMinutes' }) {
   const saved = useStored(settings)[name];
@@ -29,35 +27,8 @@ function Minutes({ label, name }: { label: string; name: 'focusMinutes' | 'break
   );
 }
 
-function Toggle({ label, name }: { label: string; name: KeysOf<boolean> }) {
-  return (
-    <label>
-      {label}
-      <input
-        type="checkbox"
-        checked={useStored(settings)[name]}
-        onChange={(e) => updateSettings({ [name]: e.target.checked })}
-      />
-    </label>
-  );
-}
-
-function Volume({ label, name }: { label: string; name: 'musicVolume' | 'ambienceVolume' }) {
-  return (
-    <label>
-      {label}
-      <input
-        type="range"
-        min={0}
-        max={100}
-        value={useStored(settings)[name]}
-        onChange={(e) => updateSettings({ [name]: e.target.valueAsNumber })}
-      />
-    </label>
-  );
-}
-
 export function SettingsDialog({ onClose }: { onClose: () => void }) {
+  const { chimes } = useStored(settings);
   const [backup, setBackup] = useState<Backup>();
   const [message, setMessage] = useState('');
 
@@ -98,10 +69,14 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
       <div className="fields">
         <Minutes label="Focus minutes" name="focusMinutes" />
         <Minutes label="Break minutes" name="breakMinutes" />
-        <Toggle label="Start, progress and finish chimes" name="chimes" />
-        <Volume label="Music volume" name="musicVolume" />
-        <Volume label="Ambience volume" name="ambienceVolume" />
-        <Toggle label="Smoother pond (uses more power)" name="smoothPond" />
+        <label>
+          Start, progress and finish chimes
+          <input
+            type="checkbox"
+            checked={chimes}
+            onChange={(e) => updateSettings({ chimes: e.target.checked })}
+          />
+        </label>
       </div>
       <h3>Your data</h3>
       <p>Everything is stored in this browser only. Download a backup now and then.</p>

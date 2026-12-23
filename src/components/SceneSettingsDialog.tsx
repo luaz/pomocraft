@@ -1,0 +1,59 @@
+import { settings, updateSettings } from '../settings';
+import { useStored } from '../stored';
+import { Dialog } from './Dialog';
+
+function Volume({ label, name }: { label: string; name: 'musicVolume' | 'ambienceVolume' }) {
+  return (
+    <label>
+      {label}
+      <input
+        type="range"
+        min={0}
+        max={100}
+        value={useStored(settings)[name]}
+        onChange={(e) => updateSettings({ [name]: e.target.valueAsNumber })}
+      />
+    </label>
+  );
+}
+
+/** Opens just above the scene controls, so that changes to the pond can be seen. */
+export function SceneSettingsDialog({ onClose }: { onClose: () => void }) {
+  const { scene, smoothPond, syncPond } = useStored(settings);
+  const pond = scene === 'pond';
+  return (
+    <Dialog
+      title={pond ? 'Pond settings' : 'Sound settings'}
+      className="scene-settings"
+      onClose={onClose}
+    >
+      <div className="fields">
+        <Volume label="Music volume" name="musicVolume" />
+        <Volume label="Ambience volume" name="ambienceVolume" />
+        {pond && (
+          <label>
+            Pause the pond with the timer
+            <input
+              type="checkbox"
+              checked={syncPond}
+              onChange={(e) => updateSettings({ syncPond: e.target.checked })}
+            />
+          </label>
+        )}
+        {pond && (
+          <div className="modes" role="group" aria-label="Pond mode">
+            <button
+              aria-pressed={!smoothPond}
+              onClick={() => updateSettings({ smoothPond: false })}
+            >
+              Chill<small>Saves power</small>
+            </button>
+            <button aria-pressed={smoothPond} onClick={() => updateSettings({ smoothPond: true })}>
+              Performance<small>Smooth and sharp</small>
+            </button>
+          </div>
+        )}
+      </div>
+    </Dialog>
+  );
+}

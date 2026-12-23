@@ -575,6 +575,34 @@ dialog {
 dialog::backdrop {
   background: #0b2a2e99;
 }
+/* Above the scene controls, with the scene in full view behind it. */
+.scene-settings {
+  width: min(400px, calc(100% - 24px));
+  margin-bottom: 92px;
+}
+.scene-settings::backdrop {
+  background: none;
+}
+.modes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 8px;
+}
+.modes button {
+  padding: 8px 12px;
+  background: var(--deep);
+  text-align: left;
+  line-height: 1.3;
+}
+.modes [aria-pressed='true'] {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+.modes small {
+  display: block;
+  font-size: 14px;
+}
 .dialog-body {
   padding: 16px 20px 20px;
 }
@@ -674,7 +702,7 @@ dialog::backdrop {
   height: 22px;
 }
 .fields [type='range'] {
-  width: 180px;
+  width: min(180px, 48%);
 }
 .actions {
   display: flex;

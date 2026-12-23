@@ -12,6 +12,8 @@ export interface Settings {
   ambienceVolume: number;
   /** Up to 60 fps with soft shadows, in place of the low-power 16 fps. */
   smoothPond: boolean;
+  /** The pond moves only while the timer does. Off, it never stops, not even between sessions. */
+  syncPond: boolean;
 }
 
 export const DEFAULTS: Settings = {
@@ -24,6 +26,7 @@ export const DEFAULTS: Settings = {
   musicVolume: 40,
   ambienceVolume: 30,
   smoothPond: false,
+  syncPond: true,
 };
 
 export const PRESETS = [

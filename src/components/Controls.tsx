@@ -49,6 +49,7 @@ export function SceneControls(props: {
   settings: Settings;
   feeding: boolean;
   onFeeding: () => void;
+  onSettings: () => void;
 }) {
   const { settings } = props;
   return (
@@ -68,6 +69,7 @@ export function SceneControls(props: {
         pressed={settings.ambience}
         onClick={() => updateSettings({ ambience: !settings.ambience })}
       />
+      <Control icon="settings" label="Settings" onClick={props.onSettings} />
       <Control icon="fullscreen" label="Fullscreen" onClick={toggleFullscreen} />
     </nav>
   );

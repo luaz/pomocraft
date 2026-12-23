@@ -146,12 +146,69 @@ test('timer and scene controls are apart, and hide together', async ({ page }) =
   const timer = page.getByRole('navigation', { name: 'Timer controls' });
   const scene = page.getByRole('navigation', { name: 'Scene controls' });
   await expect(timer.getByRole('button')).toHaveText(['Pause', 'Stop', 'Back to plan']);
-  await expect(scene.getByRole('button')).toHaveText(['Feed', 'Music', 'Ambience', 'Fullscreen']);
+  await expect(scene.getByRole('button')).toHaveText([
+    'Feed',
+    'Music',
+    'Ambience',
+    'Settings',
+    'Fullscreen',
+  ]);
 
   await page.clock.fastForward(5000);
   for (const bar of [timer, scene]) await expect(bar).toHaveCSS('opacity', '0');
   await page.mouse.move(300, 300);
   for (const bar of [timer, scene]) await expect(bar).toHaveCSS('opacity', '1');
+});
+
+test('the pond has its own settings', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  const open = page.locator('.scene-bar').getByRole('button', { name: 'Settings' });
+  await open.click();
+  const dialog = page.getByRole('dialog', { name: 'Pond settings' });
+  await expect(dialog.getByRole('button', { name: 'Chill' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await dialog.getByRole('button', { name: 'Performance' }).click();
+  await dialog.getByLabel('Music volume').fill('10');
+  await page.keyboard.press('Escape');
+  // Escape closed the settings and nothing else.
+  await expect(dialog).toBeHidden();
+  await expect(button(page, 'Back to plan')).toBeVisible();
+
+  await page.reload();
+  await open.click();
+  await expect(dialog.getByRole('button', { name: 'Performance' })).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  );
+  await expect(dialog.getByLabel('Music volume')).toHaveValue('10');
+});
+
+test('the pond pauses with the timer, or keeps moving', async ({ page }) => {
+  // Whether the water looks different after a while.
+  const moves = async () => {
+    const look = () => page.locator('.pond canvas').first().screenshot({ style: MASK });
+    await page.clock.runFor(1000);
+    const before = await look();
+    await page.clock.runFor(1000);
+    return !before.equals(await look());
+  };
+  const MASK = '#root > div > :not(.pond) { visibility: hidden !important }';
+  await add(page, 'One');
+  expect(await moves()).toBe(false);
+  await button(page, 'Start focus').click();
+  expect(await moves()).toBe(true);
+  await button(page, 'Pause').click();
+  expect(await moves()).toBe(false);
+
+  await page.locator('.scene-bar').getByRole('button', { name: 'Settings' }).click();
+  await page.getByLabel('Pause the pond with the timer').uncheck();
+  await page.keyboard.press('Escape');
+  expect(await moves()).toBe(true);
+  await button(page, 'Stop').click();
+  expect(await moves()).toBe(true);
 });
 
 test('organise tasks', async ({ page }) => {

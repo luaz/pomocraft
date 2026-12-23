@@ -10,6 +10,7 @@ Every finished session adds a koi, and the ninth is the king. Breaks are for fee
 - Pause, switch to another task halfway, or go back to the plan while the timer runs
 - Today, yesterday, the last 7 days and a 30-day average
 - Music, water sounds and chimes, each with its own switch
+- A pond that saves power (chill) or moves more smoothly (performance), and can pause with the timer or keep going
 - A second scene with motivational pictures and a miner
 - Backup to a file and restore
 

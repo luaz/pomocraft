@@ -6,6 +6,7 @@ import { PictureScene } from './components/PictureScene';
 import { Plan } from './components/Plan';
 import { PondScene } from './components/PondScene';
 import { ProjectsDialog } from './components/ProjectsDialog';
+import { SceneSettingsDialog } from './components/SceneSettingsDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SwitchTaskDialog } from './components/SwitchTaskDialog';
 import { useIdle, useProjects, useRecentPomos, useTasks, useToday } from './hooks';
@@ -20,7 +21,7 @@ import { formatClock, isPaused, isRunning, progress, remainingMs } from './timer
 const FIRST_KOI = 2;
 const MAX_KOI = 30;
 
-export type DialogName = 'settings' | 'projects' | 'switch';
+export type DialogName = 'settings' | 'scene' | 'projects' | 'switch';
 
 export function App() {
   const state = useStored(session);
@@ -145,7 +146,7 @@ export function App() {
   return (
     <div className={className}>
       <PondScene
-        moving={!pictures && active && !isPaused(state)}
+        moving={!pictures && (!prefs.syncPond || (active && !isPaused(state)))}
         hidden={pictures && focusView}
         koi={Math.min(MAX_KOI, FIRST_KOI + todayCount)}
         ready={recent !== undefined}
@@ -180,10 +181,16 @@ export function App() {
         onSwitch={() => setDialog('switch')}
       />
       {focusView && (
-        <SceneControls settings={prefs} feeding={feeding} onFeeding={() => setFeeding(!feeding)} />
+        <SceneControls
+          settings={prefs}
+          feeding={feeding}
+          onFeeding={() => setFeeding(!feeding)}
+          onSettings={() => setDialog('scene')}
+        />
       )}
 
       {dialog === 'settings' && <SettingsDialog onClose={() => setDialog(undefined)} />}
+      {dialog === 'scene' && <SceneSettingsDialog onClose={() => setDialog(undefined)} />}
       {dialog === 'projects' && (
         <ProjectsDialog projects={projects ?? []} onClose={() => setDialog(undefined)} />
       )}
