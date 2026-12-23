@@ -117,6 +117,29 @@ test('switching task mid-session credits the new one', async ({ page }) => {
   await expect(row(page, 'One')).not.toContainText('session');
 });
 
+test('the plan can be opened while the timer keeps running', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await button(page, 'Back to plan').click();
+  await add(page, 'Two');
+  await page.clock.fastForward(10 * MIN);
+  await expect(time(page)).toHaveText(/^(15:00|14:5\d)$/);
+
+  await button(page, 'Back to focus').click();
+  await expect(page.getByLabel('New task')).toBeHidden();
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('New task')).toBeVisible();
+
+  // Completing the task early still credits it, and the session can end on the plan.
+  await option(page, 'One', 'Mark completed');
+  await page.clock.fastForward(16 * MIN);
+  await expect(page.locator('.week strong')).toHaveText('1 today');
+  await button(page, 'Not now').click();
+  await expect(button(page, 'Start focus')).toBeVisible();
+  await button(page, 'Completed 1').click();
+  await expect(page.locator('.tasks li')).toContainText('1 session');
+});
+
 test('organise tasks', async ({ page }) => {
   for (const name of ['One', 'Two', 'Three #Vlog']) await add(page, name);
   const list = page.locator('.tasks li .name');

@@ -754,8 +754,7 @@ dialog::backdrop {
   }
 }
 @media (max-width: 760px) and (max-height: 700px) {
-  .clock p,
-  .lengths {
+  .clock p {
     display: none;
   }
   .focus .clock p {

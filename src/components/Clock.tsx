@@ -1,5 +1,6 @@
+import { backToPlan, togglePause } from '../session';
 import { PRESETS, updateSettings, type Settings } from '../settings';
-import { isPaused, type TimerState } from '../timer';
+import { isPaused, isRunning, type TimerState } from '../timer';
 
 export function Clock(props: {
   state: TimerState;
@@ -8,6 +9,8 @@ export function Clock(props: {
   koi?: number;
   taskName?: string;
   settings: Settings;
+  /** The plan is showing beside a session that goes on. */
+  planOpen: boolean;
   onPrimary: () => void;
   onSwitch: () => void;
 }) {
@@ -29,8 +32,8 @@ export function Clock(props: {
     idle: 'Start focus',
     done: `Take a ${breakMinutes} minute break`,
     ready: 'Start next focus',
-    focus: undefined,
-    break: undefined,
+    focus: props.planOpen && 'Back to focus',
+    break: props.planOpen && 'Back to break',
   }[state.phase];
   const isPreset = PRESETS.some(([f, b]) => f === focusMinutes && b === breakMinutes);
   const lengths = isPreset ? PRESETS : [...PRESETS, [focusMinutes, breakMinutes] as const];
@@ -48,6 +51,14 @@ export function Clock(props: {
         <button className="primary" onClick={props.onPrimary}>
           {primary}
         </button>
+      )}
+      {props.planOpen && state.phase !== 'idle' && (
+        <div className="lengths">
+          {isRunning(state) && (
+            <button onClick={togglePause}>{isPaused(state) ? 'Resume' : 'Pause'}</button>
+          )}
+          <button onClick={backToPlan}>{isRunning(state) ? 'Stop' : 'Not now'}</button>
+        </div>
       )}
       {state.phase === 'idle' && (
         <div className="lengths" role="group" aria-label="Focus and break minutes">

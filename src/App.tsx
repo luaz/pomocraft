@@ -9,7 +9,7 @@ import { ProjectsDialog } from './components/ProjectsDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SwitchTaskDialog } from './components/SwitchTaskDialog';
 import { useIdle, useProjects, useRecentPomos, useTasks, useToday } from './hooks';
-import { isMine, session, startBreak, startFocus, tick, togglePause } from './session';
+import { backToPlan, isMine, session, startBreak, startFocus, tick, togglePause } from './session';
 import { currentTask, settings, updateSettings } from './settings';
 import { averagePerDay, dailyTotals } from './stats';
 import { useStored } from './stored';
@@ -33,14 +33,17 @@ export function App() {
   const [now, setNow] = useState(Date.now);
   const [dialog, setDialog] = useState<DialogName>();
   const [feeding, setFeeding] = useState(false);
+  /** Looking at the plan while a session goes on. */
+  const [planOpen, setPlanOpen] = useState(false);
 
   const running = isRunning(state);
   const moving = running && !isPaused(state);
-  const focusView = state.phase !== 'idle';
+  const active = state.phase !== 'idle';
+  const focusView = active && !planOpen;
   const task = tasks?.find((t) => t.id === taskId);
   const days = useMemo(() => dailyTotals(recent?.pomos ?? [], today, 30), [recent, today]);
   const todayCount = days[days.length - 1].count;
-  const idle = useIdle(moving && state.phase === 'focus' && !dialog);
+  const idle = useIdle(focusView && moving && state.phase === 'focus' && !dialog);
 
   useEffect(() => {
     const step = () => {
@@ -48,7 +51,7 @@ export function App() {
       tick().catch((error) => console.error('Could not finish the session', error));
     };
     step();
-    if (!focusView) return;
+    if (!active) return;
     const worker = new Worker(new URL('./ticker.worker.ts', import.meta.url), { type: 'module' });
     worker.onmessage = step;
     document.addEventListener('visibilitychange', step);
@@ -56,7 +59,7 @@ export function App() {
       worker.terminate();
       document.removeEventListener('visibilitychange', step);
     };
-  }, [focusView]);
+  }, [active]);
 
   // Breaks are for feeding the fish.
   useEffect(() => setFeeding(state.phase === 'break'), [state.phase]);
@@ -77,32 +80,40 @@ export function App() {
   // A task that was completed or deleted, here or in another tab, is no longer the one to work on.
   const available = task && ['active', 'keep'].includes(sectionOf(task));
   useEffect(() => {
-    if (task && !available && !focusView) currentTask.set(null);
-  }, [task, available, focusView]);
+    if (task && !available && !active) currentTask.set(null);
+  }, [task, available, active]);
 
   const start = () => {
-    if (available) startFocus();
-    else if (tasks?.some((t) => ['active', 'keep'].includes(sectionOf(t)))) setDialog('switch');
+    if (available) {
+      startFocus();
+      setPlanOpen(false);
+    } else if (tasks?.some((t) => ['active', 'keep'].includes(sectionOf(t)))) setDialog('switch');
     else document.getElementById('new-task')?.focus();
   };
-  const primary = state.phase === 'done' ? startBreak : start;
+  const takeBreak = () => {
+    startBreak();
+    setPlanOpen(false);
+  };
+  const primary = running ? () => setPlanOpen(false) : state.phase === 'done' ? takeBreak : start;
+  const showPlan = () => (running ? setPlanOpen(true) : backToPlan());
 
   // The listener stays attached and calls the newest version of this. Attaching a new one on each
   // render loses key presses: waking the hidden controls renders in the middle of the same event.
-  const onSpace = useRef(() => {});
+  const keys = useRef({ space: () => {}, escape: () => {} });
   useLayoutEffect(() => {
-    onSpace.current = () => {
-      if (dialog) return;
-      if (isRunning(session.get())) togglePause();
-      else primary();
+    keys.current = {
+      space: () => (isRunning(session.get()) ? togglePause() : primary()),
+      escape: () => focusView && showPlan(),
     };
   });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (e.key !== ' ' || e.repeat) return;
-      if ((e.target as Element).closest('button, input, dialog, [role=menu]')) return;
+      if (e.repeat || document.querySelector('dialog[open]')) return;
+      if ((e.target as Element).closest('input, [role=menu]')) return;
+      if (e.key === 'Escape') keys.current.escape();
+      if (e.key !== ' ' || (e.target as Element).closest('button')) return;
       e.preventDefault();
-      onSpace.current();
+      keys.current.space();
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
@@ -134,7 +145,7 @@ export function App() {
   return (
     <div className={className}>
       <PondScene
-        moving={!pictures && focusView && !isPaused(state)}
+        moving={!pictures && active && !isPaused(state)}
         hidden={pictures && focusView}
         koi={Math.min(MAX_KOI, FIRST_KOI + todayCount)}
         ready={recent !== undefined}
@@ -164,6 +175,7 @@ export function App() {
         taskName={task?.name}
         settings={prefs}
         onPrimary={primary}
+        planOpen={planOpen}
         onSwitch={() => setDialog('switch')}
       />
       {focusView && (
@@ -172,6 +184,7 @@ export function App() {
           settings={prefs}
           feeding={feeding}
           onFeeding={() => setFeeding(!feeding)}
+          onPlan={showPlan}
         />
       )}
 

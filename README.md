@@ -7,7 +7,7 @@ Every finished session adds a koi, and the ninth is the king. Breaks are for fee
 
 - Tasks in four lists (Active, Keep, Completed, Deleted), with projects, colours and drag to reorder
 - Sessions are saved the moment they finish, even if the tab was closed or in the background
-- Pause, or switch to another task halfway
+- Pause, switch to another task halfway, or go back to the plan while the timer runs
 - Today, yesterday, the last 7 days and a 30-day average
 - Music, water sounds and chimes, each with its own switch
 - A second scene with motivational pictures and a miner
@@ -15,7 +15,7 @@ Every finished session adds a koi, and the ninth is the king. Breaks are for fee
 
 Everything is stored in your browser. There is no account and nothing is sent anywhere.
 
-Shortcuts: Space starts, pauses and resumes. Escape closes dialogs.
+Shortcuts: Space starts, pauses and resumes. Escape goes back to the plan while the timer keeps running.
 
 ## Development
 

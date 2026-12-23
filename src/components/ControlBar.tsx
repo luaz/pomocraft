@@ -24,11 +24,14 @@ export function ControlBar(props: {
   settings: Settings;
   feeding: boolean;
   onFeeding: () => void;
+  /** Shows the plan. A running session goes on. */
+  onPlan: () => void;
 }) {
   const { state, settings } = props;
   const paused = isPaused(state);
   return (
     <nav className="bar" aria-label="Session controls">
+      <Control icon="plan" label="Back to plan" onClick={props.onPlan} />
       {isRunning(state) && (
         <Control
           icon={paused ? 'play' : 'pause'}
@@ -36,11 +39,7 @@ export function ControlBar(props: {
           onClick={togglePause}
         />
       )}
-      {state.phase === 'focus' ? (
-        <Control icon="stop" label="Stop" onClick={backToPlan} />
-      ) : (
-        <Control icon="plan" label="Back to plan" onClick={backToPlan} />
-      )}
+      {isRunning(state) && <Control icon="stop" label="Stop" onClick={backToPlan} />}
       <hr />
       <Control
         icon="music"
