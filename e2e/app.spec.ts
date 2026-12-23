@@ -140,6 +140,20 @@ test('the plan can be opened while the timer keeps running', async ({ page }) =>
   await expect(page.locator('.tasks li')).toContainText('1 session');
 });
 
+test('timer and scene controls are apart, and hide together', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  const timer = page.getByRole('navigation', { name: 'Timer controls' });
+  const scene = page.getByRole('navigation', { name: 'Scene controls' });
+  await expect(timer.getByRole('button')).toHaveText(['Pause', 'Stop', 'Back to plan']);
+  await expect(scene.getByRole('button')).toHaveText(['Feed', 'Music', 'Ambience', 'Fullscreen']);
+
+  await page.clock.fastForward(5000);
+  for (const bar of [timer, scene]) await expect(bar).toHaveCSS('opacity', '0');
+  await page.mouse.move(300, 300);
+  for (const bar of [timer, scene]) await expect(bar).toHaveCSS('opacity', '1');
+});
+
 test('organise tasks', async ({ page }) => {
   for (const name of ['One', 'Two', 'Three #Vlog']) await add(page, name);
   const list = page.locator('.tasks li .name');
@@ -297,4 +311,22 @@ test('fits a phone', async ({ page }) => {
   await expect(button(page, 'Stop')).toBeInViewport({ ratio: 1 });
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - innerWidth);
   expect(overflow).toBeLessThanOrEqual(0);
+});
+
+test.describe('touch', () => {
+  test.use({ viewport: { width: 375, height: 667 }, hasTouch: true });
+  test('tapping where Stop is hidden only shows the controls', async ({ page }) => {
+    await add(page, 'One');
+    await button(page, 'Start focus').tap();
+    const stop = button(page, 'Stop');
+    const box = (await stop.boundingBox())!;
+    const bar = page.getByRole('navigation', { name: 'Timer controls' });
+    await page.clock.fastForward(5000);
+    await expect(bar).toHaveCSS('opacity', '0');
+    await page.touchscreen.tap(box.x + 20, box.y + 20);
+    await expect(bar).toHaveCSS('opacity', '1');
+    await expect(status(page)).toHaveText('Focus');
+    await stop.tap();
+    await expect(button(page, 'Start focus')).toBeVisible();
+  });
 });

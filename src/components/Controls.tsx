@@ -19,28 +19,43 @@ function toggleFullscreen() {
   change?.catch(() => {});
 }
 
-export function ControlBar(props: {
+/** The buttons for the timer. They sit under the clock. */
+export function SessionControls(props: {
   state: TimerState;
-  settings: Settings;
-  feeding: boolean;
-  onFeeding: () => void;
   /** Shows the plan. A running session goes on. */
   onPlan: () => void;
 }) {
-  const { state, settings } = props;
+  const { state } = props;
   const paused = isPaused(state);
   return (
-    <nav className="bar" aria-label="Session controls">
-      <Control icon="plan" label="Back to plan" onClick={props.onPlan} />
+    <nav className="bar" aria-label="Timer controls">
       {isRunning(state) && (
-        <Control
-          icon={paused ? 'play' : 'pause'}
-          label={paused ? 'Resume' : 'Pause'}
-          onClick={togglePause}
-        />
+        <>
+          <Control
+            icon={paused ? 'play' : 'pause'}
+            label={paused ? 'Resume' : 'Pause'}
+            onClick={togglePause}
+          />
+          <Control icon="stop" label="Stop" onClick={backToPlan} />
+        </>
       )}
-      {isRunning(state) && <Control icon="stop" label="Stop" onClick={backToPlan} />}
-      <hr />
+      <Control icon="plan" label="Back to plan" onClick={props.onPlan} />
+    </nav>
+  );
+}
+
+/** The buttons for the pond or picture and its sound. They sit in the corner of the window. */
+export function SceneControls(props: {
+  settings: Settings;
+  feeding: boolean;
+  onFeeding: () => void;
+}) {
+  const { settings } = props;
+  return (
+    <nav className="bar scene-bar" aria-label="Scene controls">
+      {settings.scene === 'pond' && (
+        <Control icon="fish" label="Feed" pressed={props.feeding} onClick={props.onFeeding} />
+      )}
       <Control
         icon="music"
         label="Music"
@@ -53,10 +68,6 @@ export function ControlBar(props: {
         pressed={settings.ambience}
         onClick={() => updateSettings({ ambience: !settings.ambience })}
       />
-      {settings.scene === 'pond' && (
-        <Control icon="fish" label="Feed" pressed={props.feeding} onClick={props.onFeeding} />
-      )}
-      <hr />
       <Control icon="fullscreen" label="Fullscreen" onClick={toggleFullscreen} />
     </nav>
   );

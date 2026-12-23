@@ -1,7 +1,7 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { syncBackgroundSound } from './alerts';
 import { Clock } from './components/Clock';
-import { ControlBar } from './components/ControlBar';
+import { SceneControls } from './components/Controls';
 import { PictureScene } from './components/PictureScene';
 import { Plan } from './components/Plan';
 import { PondScene } from './components/PondScene';
@@ -176,16 +176,11 @@ export function App() {
         settings={prefs}
         onPrimary={primary}
         planOpen={planOpen}
+        onPlan={showPlan}
         onSwitch={() => setDialog('switch')}
       />
       {focusView && (
-        <ControlBar
-          state={state}
-          settings={prefs}
-          feeding={feeding}
-          onFeeding={() => setFeeding(!feeding)}
-          onPlan={showPlan}
-        />
+        <SceneControls settings={prefs} feeding={feeding} onFeeding={() => setFeeding(!feeding)} />
       )}
 
       {dialog === 'settings' && <SettingsDialog onClose={() => setDialog(undefined)} />}
