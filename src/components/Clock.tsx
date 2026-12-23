@@ -1,7 +1,10 @@
+import type { Task } from '../db';
 import { backToPlan, togglePause } from '../session';
 import { PRESETS, updateSettings, type Settings } from '../settings';
 import { isPaused, isRunning, type TimerState } from '../timer';
 import { SessionControls } from './Controls';
+import { Icon } from './Icon';
+import { NotesMark } from './NotesMark';
 
 /** Whole minutes, except for the 5 second session for testing. */
 const inWords = (minutes: number) =>
@@ -14,14 +17,15 @@ export function Clock(props: {
   clock: string;
   /** Koi in the pond today, when the pond is the scene. */
   koi?: number;
-  taskName?: string;
+  task?: Task;
   settings: Settings;
   /** The plan is showing beside a session that goes on. */
   planOpen: boolean;
   onPrimary: () => void;
   onSwitch: () => void;
+  onNotes: (taskId: number) => void;
 }) {
-  const { state, koi, settings } = props;
+  const { state, koi, settings, task } = props;
   const { focusMinutes, breakMinutes } = settings;
   const pond = koi !== undefined;
   const status = {
@@ -61,9 +65,21 @@ export function Clock(props: {
           ))}
         </div>
       )}
-      <button className="task-name" onClick={props.onSwitch} title="Switch task">
-        {props.taskName ?? 'Pick a task'}
-      </button>
+      <div className="task-line">
+        <button className="task-name" onClick={props.onSwitch} title="Switch task">
+          {task?.name ?? 'Pick a task'}
+        </button>
+        {task && (
+          <button
+            className="task-notes"
+            aria-label="Notes and todos"
+            title="Notes and todos"
+            onClick={() => props.onNotes(task.id)}
+          >
+            {task.todos?.length ? <NotesMark task={{ ...task, note: '' }} /> : <Icon name="note" />}
+          </button>
+        )}
+      </div>
       {primary && (
         <button className="primary" onClick={props.onPrimary}>
           {primary}

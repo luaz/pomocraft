@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto';
 import { beforeEach, expect, test } from 'vitest';
 import { createBackup, parseBackup, restoreBackup } from '../src/backup';
-import { db, type Task } from '../src/db';
+import { nextColorId, PICK_ORDER, PROJECT_COLORS } from '../src/colors';
+import { db, type Project, type Task } from '../src/db';
 import { recordSession } from '../src/record';
 import * as tasks from '../src/tasks';
 
@@ -34,6 +35,15 @@ test('adding a task reuses, creates and restores projects', async () => {
   expect((await db.project.get(vlog.id))!.active).toBe(1);
   expect((await db.task.toArray()).map((t) => t.projectId)).toEqual([vlog.id, vlog.id, vlog.id]);
   expect(await tasks.addTask('   ')).toBeUndefined();
+});
+
+test('new projects take every colour once before any comes back', () => {
+  const projects: Project[] = [];
+  for (const id of PICK_ORDER)
+    projects.push({ id: projects.length, name: id, active: 1, colorId: nextColorId(projects) });
+  expect(projects.map((p) => p.colorId)).toEqual(PICK_ORDER);
+  expect([...PICK_ORDER].sort()).toEqual(Object.keys(PROJECT_COLORS).sort());
+  expect(Object.keys(PROJECT_COLORS)).toContain(nextColorId(projects));
 });
 
 test('tasks move between sections, and restoring returns them to where they were', async () => {
@@ -77,6 +87,69 @@ test('a backup restores everything and replaces what was there', async () => {
   await tasks.addTask('Later');
   await restoreBackup(parseBackup(JSON.stringify(saved)));
   expect({ ...(await createBackup()), exportedAt: '' }).toEqual({ ...saved, exportedAt: '' });
+});
+
+test('todos are added, ticked, renamed and removed', async () => {
+  const id = (await tasks.addTask('One'))!;
+  const todos = async () => (await db.task.get(id))!.todos;
+  // At once, as from two tabs: none is lost.
+  await Promise.all(['a', ' b\nc ', '  '].map((text) => tasks.addTodo(id, text)));
+  expect(await todos()).toEqual([
+    { id: 1, text: 'a', done: false },
+    { id: 2, text: 'b c', done: false },
+  ]);
+  await tasks.updateTodo(id, 2, { done: true });
+  await tasks.updateTodo(id, 2, { text: ' ' });
+  await tasks.removeTodo(id, 1);
+  expect(await todos()).toEqual([{ id: 2, text: 'b c', done: true }]);
+});
+
+test('todos are copied from other tasks, those of the same project first', async () => {
+  for (const n of ['A #X', 'B', 'C #X', 'Gone', 'Empty', 'Mine #X']) await tasks.addTask(n);
+  for (const n of ['A', 'B', 'C', 'Gone']) {
+    const { id } = await find(n);
+    await tasks.addTodo(id, 'Cut');
+    await tasks.addTodo(id, `Only ${n}`);
+  }
+  await tasks.moveToSection(await find('Gone'), 'deleted');
+  await tasks.moveToSection(await find('A'), 'completed');
+  const mine = await find('Mine');
+  const last = new Map([
+    [(await find('A')).id, '2999-01-02'],
+    [(await find('B')).id, '2999-01-03'],
+    [(await find('C')).id, '2999-01-01'],
+  ]);
+  const sources = tasks.copySources(await db.task.toArray(), mine, last);
+  expect(sources.map((t) => t.name)).toEqual(['A', 'C', 'B']);
+
+  await tasks.addTodo(mine.id, 'cut');
+  await tasks.updateTodo(mine.id, 1, { done: true });
+  const copied = tasks.newTodos((await find('Mine')).todos, sources[0].todos);
+  expect(copied.map((t) => t.text)).toEqual(['Only A']);
+  await tasks.addTodos(mine.id, ['Only A', 'More']);
+  expect((await find('Mine')).todos).toEqual([
+    { id: 1, text: 'cut', done: true },
+    { id: 2, text: 'Only A', done: false },
+    { id: 3, text: 'More', done: false },
+  ]);
+  await tasks.untickTodos(mine.id);
+  expect((await find('Mine')).todos!.some((t) => t.done)).toBe(false);
+});
+
+test('a backup holds notes and todos, and older ones without them still open', async () => {
+  const id = (await tasks.addTask('One'))!;
+  const old = JSON.stringify(await createBackup());
+  await tasks.addTodo(id, 'a');
+  await tasks.saveNote(id, 'line 1\nline 2');
+  const saved = JSON.stringify(await createBackup());
+  await restoreBackup(parseBackup(old));
+  expect((await db.task.get(id))!.todos).toBeUndefined();
+  await restoreBackup(parseBackup(saved));
+  expect(await db.task.get(id)).toMatchObject({
+    note: 'line 1\nline 2',
+    todos: [{ id: 1, text: 'a', done: false }],
+  });
+  expect(() => parseBackup(saved.replace('"text":"a"', '"text":1'))).toThrow();
 });
 
 test('refuses files that are not backups', () => {

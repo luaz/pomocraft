@@ -81,10 +81,10 @@ function ProjectRow({ project }: { project: Project }) {
       </button>
       {picking && !deleted && (
         <div className="swatches">
-          {Object.entries(PROJECT_COLORS).map(([colorId, color]) => (
+          {Object.entries(PROJECT_COLORS).map(([colorId, { name, color }]) => (
             <button
               key={colorId}
-              aria-label={colorId.replace('-500', '')}
+              aria-label={name}
               aria-pressed={project.colorId === colorId}
               style={{ background: color }}
               onClick={() => {

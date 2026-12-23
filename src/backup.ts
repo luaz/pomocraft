@@ -23,6 +23,13 @@ export async function createBackup(): Promise<Backup> {
 const isRow = (row: unknown): row is Record<string, unknown> =>
   !!row && typeof row === 'object' && Number.isInteger((row as { id?: unknown }).id);
 
+/** Notes and todos are missing from backups made before version 2.3. */
+const hasValidNotes = ({ note, todos }: Task) =>
+  (note === undefined || typeof note === 'string') &&
+  (todos === undefined ||
+    (Array.isArray(todos) &&
+      todos.every((t) => isRow(t) && typeof t.text === 'string' && typeof t.done === 'boolean')));
+
 /** Throws an Error with a message for the person when the file is not a PomoCraft backup. */
 export function parseBackup(text: string): Backup {
   let data: Backup;
@@ -44,7 +51,8 @@ export function parseBackup(text: string): Backup {
         Number.isFinite(p.pomoCount) &&
         Number.isFinite(p.secondCount),
     ) &&
-    [...data.task, ...data.project].every((row) => typeof row.name === 'string');
+    [...data.task, ...data.project].every((row) => typeof row.name === 'string') &&
+    data.task.every(hasValidNotes);
   if (!ok) throw new Error('That file is not a PomoCraft backup.');
   return data;
 }

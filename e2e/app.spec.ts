@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises';
-import { expect, test, type Page } from '@playwright/test';
+import { expect, test, type Locator, type Page } from '@playwright/test';
 
 const MIN = 60_000;
 const time = (page: Page) => page.getByRole('timer');
@@ -440,6 +440,14 @@ test('organise tasks', async ({ page }) => {
   await page.locator('.tasks li').nth(2).dragTo(page.locator('.tasks li').nth(0));
   await expect(list).toHaveText([/^Two/, /^One/, /^Three/]);
 
+  // Where a task can go is a group of its own.
+  await button(page, 'Options for Two').click();
+  await expect(page.locator('[role=menu] hr:last-of-type ~ button')).toHaveText([
+    'Keep',
+    'Mark completed',
+    'Delete',
+  ]);
+  await page.keyboard.press('Escape');
   await option(page, 'Two', 'Rename');
   await page.getByLabel('Task name').fill('Second');
   await page.getByLabel('Task name').press('Enter');
@@ -459,6 +467,136 @@ test('organise tasks', async ({ page }) => {
   await option(page, 'Second', 'Restore');
   await show(page, 'Active 2');
   await expect(list).toHaveText([/^Three/, /^Second/]);
+});
+
+test('notes and todos open under their task, and over the clock during a focus', async ({
+  page,
+}) => {
+  const list = page.locator('.tasks');
+  const note = page.getByLabel('Note', { exact: true });
+  await add(page, 'One');
+  await add(page, 'Two');
+  const mark = button(page, 'Notes and todos of Two');
+  await expect(mark).toBeHidden();
+  await option(page, 'Two', 'Add todo');
+  // Only what was asked for.
+  await expect(note).toBeHidden();
+  await expect(page.getByLabel('New todo')).toBeFocused();
+  for (const text of ['Outline', 'Draft', 'Wrong']) {
+    await page.keyboard.type(text);
+    await page.keyboard.press('Enter');
+    await expect(list.getByRole('checkbox', { name: text })).toBeVisible();
+  }
+  await list.getByRole('checkbox', { name: 'Outline' }).click();
+  await expect(list.getByRole('checkbox', { name: 'Outline' })).toBeChecked();
+  // What is done moves below the rest, and back when it is not. The focus goes along.
+  const todos = list.getByRole('checkbox');
+  const names = () => todos.evaluateAll((all) => all.map((t) => t.getAttribute('aria-label')));
+  await expect.poll(names).toEqual(['Draft', 'Wrong', 'Outline']);
+  await page.keyboard.press('Space');
+  await expect.poll(names).toEqual(['Outline', 'Draft', 'Wrong']);
+  await page.keyboard.press('Space');
+  await expect.poll(names).toEqual(['Draft', 'Wrong', 'Outline']);
+  await list.getByLabel('Todo', { exact: true }).nth(0).fill('First draft');
+  await button(page, 'Remove Wrong').click();
+  // Below everything, also what is done.
+  const y = async (at: Locator) => (await at.boundingBox())!.y;
+  expect(await y(page.getByLabel('New todo'))).toBeGreaterThan(await y(todos.last()));
+  await expect(button(page, 'Add note')).toBeHidden();
+  await option(page, 'Two', 'Add note');
+  await expect(note).toBeFocused();
+  await note.fill('Stopped at');
+  // Neither key reaches the timer from here.
+  await note.press('End');
+  await page.keyboard.type(' chapter 2');
+  await expect(note).toHaveValue('Stopped at chapter 2');
+  await expect(status(page)).toHaveText('2 koi in the pond today');
+  await page.keyboard.press('Escape');
+  await expect(note).toBeHidden();
+  await expect(mark).toHaveText('1/2');
+
+  // The mark opens and closes them, without picking the task. Only one task is open.
+  await mark.click();
+  await expect(note).toHaveValue('Stopped at chapter 2');
+  // With todos, the box for the next one is ready. With only a note, it is not there.
+  await expect(page.getByLabel('New todo')).toBeFocused();
+  await option(page, 'One', 'Add note');
+  await expect(note).toHaveValue('');
+  await expect(note).toBeFocused();
+  await expect(page.getByLabel('New todo')).toBeHidden();
+  await button(page, 'Notes and todos of One').click();
+  await expect(note).toBeHidden();
+  await expect(page.locator('.task-name')).toHaveText('One');
+  // Writing goes on after what is there.
+  await option(page, 'Two', 'Edit note');
+  await page.keyboard.type('!');
+  // Closed and opened at once, it still ends up showing what was stored.
+  await page.keyboard.press('Escape');
+  await button(page, 'Notes and todos of Two').click();
+  await expect(note).toHaveValue('Stopped at chapter 2!');
+
+  await page.reload();
+  await pick(page, 'Two').click();
+  await button(page, 'Start focus').click();
+  await button(page, 'Notes and todos').click();
+  const dialog = page.getByRole('dialog');
+  await expect(dialog.getByLabel('Note', { exact: true })).toHaveValue('Stopped at chapter 2!');
+  await dialog.getByRole('checkbox', { name: 'First draft' }).click();
+  await expect(dialog.getByLabel('New todo')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(button(page, 'Notes and todos')).toHaveText('2/2');
+  // The options of a task are out of reach here, so there is a button for its first todo.
+  await page.locator('.task-name').click();
+  await dialog.getByRole('button', { name: 'One' }).click();
+  await button(page, 'Notes and todos').click();
+  await dialog.getByRole('button', { name: 'Add todo' }).click();
+  await expect(dialog.getByLabel('New todo')).toBeFocused();
+  await page.keyboard.press('Escape');
+  // Typing and closing left the timer alone.
+  await expect(status(page)).toHaveText('Focus');
+});
+
+test('copy chosen todos from another task, and untick them all', async ({ page }) => {
+  const dialog = page.getByRole('dialog');
+  const todos = page.locator('.tasks').getByRole('checkbox');
+  await add(page, 'Old');
+  await add(page, 'New');
+  await button(page, 'Options for New').click();
+  // There is nothing to copy yet.
+  await expect(page.getByRole('menuitem', { name: 'Add todo' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Copy todos from…' })).toBeHidden();
+  await page.keyboard.press('Escape');
+
+  await option(page, 'Old', 'Add todo');
+  for (const text of ['Cut', 'One-off', 'Upload']) {
+    await page.keyboard.type(text);
+    await page.keyboard.press('Enter');
+  }
+  await expect(todos).toHaveCount(3);
+  await todos.first().click();
+  await expect(button(page, 'Notes and todos of Old')).toHaveText('1/3');
+  await option(page, 'Old', 'Mark completed');
+
+  await option(page, 'New', 'Copy todos from…');
+  await dialog.getByRole('button', { name: 'Old' }).click();
+  await dialog.getByRole('checkbox', { name: 'One-off' }).uncheck();
+  await dialog.getByRole('button', { name: 'Add 2 todos' }).click();
+  await expect(dialog).toBeHidden();
+  // It opens to show them, all still to do.
+  await expect(button(page, 'Notes and todos of New')).toHaveText('0/2');
+  await expect(todos).toHaveCount(2);
+
+  // What is already there is not offered again.
+  await option(page, 'New', 'Copy todos from…');
+  await dialog.getByRole('button', { name: 'Old' }).click();
+  await expect(dialog.getByRole('checkbox')).toHaveCount(1);
+  await expect(dialog).toContainText('2 todos left out, already on this task.');
+  await page.keyboard.press('Escape');
+
+  await todos.first().click();
+  await expect(button(page, 'Notes and todos of New')).toHaveText('1/2');
+  await option(page, 'New', 'Untick all todos');
+  await expect(button(page, 'Notes and todos of New')).toHaveText('0/2');
 });
 
 test('set a project on a task, creating the first one on the spot', async ({ page }) => {

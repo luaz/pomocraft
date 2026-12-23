@@ -1,4 +1,4 @@
-import { db, type Project, type Task } from './db';
+import { db, type Project, type Task, type Todo } from './db';
 import { nextColorId } from './colors';
 
 export type Section = 'active' | 'keep' | 'completed' | 'deleted';
@@ -53,21 +53,23 @@ export function parseNewTask(text: string): { name: string; project?: string } {
 /** How many tasks a long list shows at first. */
 export const RECENT_COUNT = 5;
 
+/** Newest first, by when a task was last worked on or added. */
+function sortByUse(tasks: Task[], lastSessions: Map<number, string>): Task[] {
+  const usedAt = (t: Task) => {
+    const session = lastSessions.get(t.id) ?? '';
+    const created = t.createdAt ?? '';
+    return session > created ? session : created;
+  };
+  return [...tasks].sort((a, b) => (usedAt(a) < usedAt(b) ? 1 : usedAt(a) > usedAt(b) ? -1 : 0));
+}
+
 /** The tasks last worked on or added, newest first. The chosen task is always among them. */
 export function recentTasks(
   tasks: Task[],
   lastSessions: Map<number, string>,
   currentId: number | null,
 ): Task[] {
-  const usedAt = (t: Task) => {
-    const session = lastSessions.get(t.id) ?? '';
-    const created = t.createdAt ?? '';
-    return session > created ? session : created;
-  };
-  const sorted = [...tasks].sort((a, b) =>
-    usedAt(a) < usedAt(b) ? 1 : usedAt(a) > usedAt(b) ? -1 : 0,
-  );
-  const top = sorted.slice(0, RECENT_COUNT);
+  const top = sortByUse(tasks, lastSessions).slice(0, RECENT_COUNT);
   const current = tasks.find((t) => t.id === currentId);
   return current && !top.includes(current) ? [...top, current] : top;
 }
@@ -134,6 +136,73 @@ export async function moveToSection(task: Task, section: Section): Promise<void>
 
 export async function restoreTask(task: Task): Promise<void> {
   await moveToSection(task, sectionOf({ ...task, active: 1 }));
+}
+
+export async function saveNote(taskId: number, note: string): Promise<void> {
+  await db.task.update(taskId, { note: note.trim() ? note : '' });
+}
+
+/** Works on the stored todos, not those on screen: another tab may have changed them. */
+async function changeTodos(taskId: number, change: (todos: Todo[]) => Todo[]): Promise<void> {
+  await db.transaction('rw', db.task, async () => {
+    const task = await db.task.get(taskId);
+    if (task) await db.task.update(taskId, { todos: change(task.todos ?? []) });
+  });
+}
+
+const oneLine = (text: string) => text.replace(/\s+/g, ' ').trim();
+
+const append = (todos: Todo[], text: string): Todo[] => [
+  ...todos,
+  { id: Math.max(0, ...todos.map((t) => t.id)) + 1, text, done: false },
+];
+
+export async function addTodo(taskId: number, text: string): Promise<void> {
+  const line = oneLine(text);
+  if (line) await changeTodos(taskId, (todos) => append(todos, line));
+}
+
+/** Those of `from` that are not in `todos` yet, whether done or not. */
+export function newTodos(todos: Todo[] = [], from: Todo[] = []): Todo[] {
+  const known = new Set(todos.map((t) => t.text.toLowerCase()));
+  return from.filter((t) => {
+    const text = t.text.toLowerCase();
+    return !known.has(text) && known.add(text);
+  });
+}
+
+/** Tasks to copy todos from: those of the same project first, then the last used. */
+export function copySources(tasks: Task[], task: Task, lastSessions: Map<number, string>): Task[] {
+  const near = (t: Task) => !!task.projectId && t.projectId === task.projectId;
+  const sources = sortByUse(
+    tasks.filter((t) => t.id !== task.id && t.todos?.length && sectionOf(t) !== 'deleted'),
+    lastSessions,
+  );
+  return [...sources.filter(near), ...sources.filter((t) => !near(t))];
+}
+
+export async function addTodos(taskId: number, texts: string[]): Promise<void> {
+  await changeTodos(taskId, (todos) => texts.reduce(append, todos));
+}
+
+export async function untickTodos(taskId: number): Promise<void> {
+  await changeTodos(taskId, (todos) => todos.map((t) => ({ ...t, done: false })));
+}
+
+/** A text of nothing is ignored, so that the old one is there until the todo is removed. */
+export async function updateTodo(
+  taskId: number,
+  todoId: number,
+  changes: Partial<Omit<Todo, 'id'>>,
+): Promise<void> {
+  const next = { ...changes };
+  if (next.text !== undefined) next.text = oneLine(next.text);
+  if (next.text === '') return;
+  await changeTodos(taskId, (todos) => todos.map((t) => (t.id === todoId ? { ...t, ...next } : t)));
+}
+
+export async function removeTodo(taskId: number, todoId: number): Promise<void> {
+  await changeTodos(taskId, (todos) => todos.filter((t) => t.id !== todoId));
 }
 
 /** Puts one item of a list where another one is. */

@@ -4,6 +4,8 @@
   --sheet: #113a3e;
   --raise: #1a4a4e;
   --selected: #28595d;
+  /* Where something is written, on any of the above. */
+  --well: #08262a80;
   --line: #ffffff1f;
   --ink: #f3f4e6;
   --soft: #b9cfc6;
@@ -34,6 +36,7 @@ body {
 }
 button,
 input,
+textarea,
 .button {
   font: inherit;
   color: inherit;
@@ -276,7 +279,11 @@ h3 {
   padding: 20px 10px;
   color: var(--soft);
 }
-.tasks li {
+.tasks > li,
+.tasks .row {
+  border-radius: 12px;
+}
+.tasks .row {
   position: relative;
   display: flex;
   align-items: center;
@@ -285,23 +292,23 @@ h3 {
   border-radius: 12px;
   padding-left: 10px;
 }
-.tasks.roomy li {
+.tasks.roomy .row {
   min-height: 58px;
-}
-.tasks .footer,
-.tasks .footer:hover {
-  padding: 0;
-  background: none;
 }
 .show-all {
   padding: 0 10px;
   color: var(--soft);
 }
-.tasks li:hover {
+/* Only the row answers to the mouse. What is open below it stays calm, whichever task it is. */
+.tasks .row:hover {
   background: #ffffff0d;
 }
-.tasks .current,
-.tasks .current:hover {
+.tasks .open {
+  margin: 2px 0 6px;
+  background: var(--raise);
+}
+.tasks .current .row,
+.tasks .current .row:hover {
   background: var(--selected);
 }
 .tasks .over {
@@ -354,24 +361,24 @@ h3 {
 .tasks .project:empty {
   display: none;
 }
-.tasks li > .icon-button {
+.tasks .row > .icon-button {
   position: relative;
   z-index: 1;
 }
 /* With a mouse, the options take the place of the count on the task that is pointed at.
    Touch screens have no pointing, so there both always show. */
 @media (hover: hover) {
-  .tasks li > .icon-button {
+  .tasks .row > .icon-button {
     position: absolute;
     right: 0;
   }
-  .tasks li:not(.menu-open, :hover, :has(:focus-visible)) :is(.options, .none) {
+  .tasks li:not(.menu-open) .row:not(:hover, :has(:focus-visible)) :is(.options, .none) {
     opacity: 0;
   }
-  .tasks li:is(.menu-open, :hover, :has(:focus-visible)) .count {
+  .tasks :is(.menu-open .row, .row:is(:hover, :has(:focus-visible))) .count {
     opacity: 0;
   }
-  .tasks li {
+  .tasks .row {
     padding-right: 12px;
   }
 }
@@ -383,6 +390,40 @@ h3 {
 }
 .tasks .options:hover {
   color: var(--ink);
+}
+/* What the task holds, quieter than its name. */
+.tasks .mark {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  min-height: 26px;
+  padding: 0 6px;
+  border-radius: 6px;
+  font-size: 13.5px;
+  font-variant-numeric: tabular-nums;
+  color: var(--soft);
+}
+.tasks .mark:hover {
+  background: none;
+  color: var(--ink);
+}
+.tasks .mark .icon {
+  width: 15px;
+  height: 15px;
+}
+.tasks .mark .icon:last-child {
+  width: 13px;
+  height: 13px;
+  transition: transform 0.2s;
+}
+.tasks .mark[aria-expanded='true'] .icon:last-child {
+  transform: rotate(180deg);
+}
+/* In line with the name of the task. Its place in the list says what it is. */
+.tasks .notes {
+  padding: 6px 12px 8px 33px;
 }
 .tasks .project:hover {
   text-decoration: underline;
@@ -396,7 +437,7 @@ h3 {
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
 }
-.tasks input {
+.tasks .row > input {
   flex: 1;
   height: 44px;
   margin: 6px 0;
@@ -752,6 +793,33 @@ h3 {
   text-shadow: inherit;
   overflow-wrap: anywhere;
 }
+/* The name stays in the middle, with its notes to the right. */
+.task-line {
+  display: grid;
+  grid-template-columns: 1fr fit-content(calc(100% - 144px)) 1fr;
+  align-items: center;
+  width: 100%;
+}
+.task-name {
+  grid-column: 2;
+}
+.task-notes {
+  justify-self: start;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 44px;
+  font-size: 15px;
+  font-variant-numeric: tabular-nums;
+  text-shadow: inherit;
+  transition: opacity 0.6s;
+}
+.task-notes .icon {
+  filter: drop-shadow(0 0 3px #08282dd0);
+}
+.idle .task-notes:not(:focus-visible) {
+  opacity: 0;
+}
 .primary,
 .primary:hover {
   margin-top: 22px;
@@ -987,8 +1055,184 @@ dialog::backdrop {
   width: 100%;
   text-align: left;
 }
+.choices span {
+  flex: 1;
+}
+.choices small {
+  flex: none;
+  font-size: 14px;
+  color: var(--soft);
+}
 .choices [aria-current] {
   background: var(--selected);
+}
+dialog h2 {
+  overflow-wrap: anywhere;
+}
+dialog .notes {
+  margin-top: 12px;
+}
+.notes .add,
+.notes .note {
+  background: var(--well);
+}
+.notes .add {
+  margin: 4px 0;
+}
+.notes .add input {
+  height: 44px;
+}
+.notes :is(.add:focus-within, textarea:focus) {
+  outline: 1.5px solid var(--pink);
+  outline-offset: -1.5px;
+}
+.notes textarea {
+  display: block;
+  width: 100%;
+  border: 0;
+  border-radius: 12px;
+  resize: none;
+  field-sizing: content;
+}
+.notes .note {
+  min-height: 72px;
+  margin: 2px 0 8px;
+  padding: 11px 14px;
+}
+/* Its plus is in line with the boxes to tick. */
+.add-part {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+  color: var(--soft);
+}
+.notes > .add-part {
+  margin-left: -10px;
+}
+.add-part:hover {
+  color: var(--ink);
+}
+.todos {
+  list-style: none;
+  margin: 0 -10px;
+  padding: 0;
+}
+.todos li {
+  display: flex;
+  align-items: flex-start;
+}
+.todos label {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 44px;
+  height: 44px;
+  cursor: pointer;
+}
+:is(.todos, .copy) [type='checkbox'] {
+  appearance: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  border: 1.6px solid var(--soft);
+  border-radius: 6px;
+  cursor: pointer;
+}
+:is(.todos, .copy) label:hover [type='checkbox'] {
+  border-color: var(--pink);
+}
+:is(.todos, .copy) [type='checkbox']:checked {
+  border-color: var(--pink);
+  background: var(--pink);
+}
+:is(.todos, .copy) [type='checkbox']:checked::after {
+  content: '';
+  display: block;
+  width: 5px;
+  height: 10px;
+  margin: 1px auto 0;
+  border: solid #3b1220;
+  border-width: 0 2px 2px 0;
+  transform: rotate(45deg);
+}
+.todos textarea {
+  flex: 1;
+  margin: 3px 0;
+  padding: 8px;
+  border-radius: 8px;
+  background: none;
+}
+.todos textarea:hover {
+  background: #ffffff0d;
+}
+.todos textarea:focus {
+  background: var(--well);
+}
+.todos .done textarea {
+  color: var(--soft);
+  text-decoration: line-through;
+}
+.todos li > .icon-button {
+  color: var(--soft);
+}
+.todos li > .icon-button:hover {
+  background: none;
+  color: var(--ink);
+}
+@media (hover: hover) {
+  .todos li:not(:hover, :focus-within) > .icon-button {
+    opacity: 0;
+  }
+}
+.copy {
+  margin-top: 8px;
+}
+.copy label {
+  display: flex;
+  align-items: flex-start;
+  gap: 22px;
+  padding: 10px 2px;
+  cursor: pointer;
+}
+.copy [type='checkbox'] {
+  flex: none;
+  margin-top: 1px;
+}
+.copy label:not(:has(:checked)) {
+  color: var(--soft);
+}
+.copy p {
+  margin: 8px 0 0;
+  font-size: 14px;
+}
+.copy div {
+  position: sticky;
+  bottom: 0;
+  display: flex;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 8px 0 -8px;
+  padding: 8px 0;
+  background: var(--sheet);
+}
+.copy button {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--soft);
+}
+.copy [type='button'] {
+  margin-left: -10px;
+}
+.copy .submit {
+  padding: 0 20px;
+  border-radius: 22px;
+  background: var(--pink);
+  color: #3b1220;
+  font-weight: 600;
+}
+.copy .submit:disabled {
+  opacity: 0.4;
 }
 .projects {
   list-style: none;

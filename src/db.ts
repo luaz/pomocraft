@@ -2,6 +2,7 @@ import Dexie, { type EntityTable, type Table } from 'dexie';
 
 // People's history lives in this browser database and nowhere else. The name, the version numbers and
 // the meaning of existing fields must stay readable: to change the shape, add a new db.version(n).
+// A new optional field that is not an index needs no new version.
 
 /** One finished focus session. `timestamp` is an ISO string for the moment it ended. */
 export interface Pomo {
@@ -11,6 +12,13 @@ export interface Pomo {
   projectId: number;
   pomoCount: number;
   secondCount: number;
+}
+
+export interface Todo {
+  /** Unique within its task. */
+  id: number;
+  text: string;
+  done: boolean;
 }
 
 export interface Task {
@@ -28,6 +36,9 @@ export interface Task {
   secondCount?: number;
   /** ISO string. Missing on tasks from before version 2.1. */
   createdAt?: string;
+  /** Missing on tasks from before version 2.3, as are `todos`. */
+  note?: string;
+  todos?: Todo[];
 }
 
 export interface Project {

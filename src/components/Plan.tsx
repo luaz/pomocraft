@@ -37,7 +37,7 @@ export function Plan(props: {
   const closeMenu = useCallback(() => setMenuAnchor(undefined), []);
 
   const inSection = tasks.filter((t) => sectionOf(t) === section);
-  const lastSessions = useLastSessions(tasks);
+  const lastSessions = useLastSessions(tasks.filter((t) => sectionOf(t) === 'active'));
   const finding = draft.trim() !== '';
   const long = section === 'active' && inSection.length > RECENT_COUNT;
   const short = long && !showAll && !finding;
@@ -124,6 +124,7 @@ export function Plan(props: {
       <TaskList
         section={section}
         tasks={inSection}
+        allTasks={tasks}
         visible={visible}
         sortable={!finding && !short}
         roomy={short}

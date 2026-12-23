@@ -6,6 +6,8 @@ Pick a task and press start. The plan slides away, the pond wakes up, and lotus 
 Every finished session adds a koi, and the ninth is the king. Breaks are for feeding them.
 
 - Tasks in four lists (Active, Keep, Completed, Deleted), with projects, colours and drag to reorder
+- A note and a checklist of todos on each task, which open in the list and beside the running clock
+- Copy todos from another task, choosing which, or untick them all to start over
 - A long list shows the five most recent tasks first. Type in the box to find any other, or to add a new one
 - Sessions are saved the moment they finish, even if the tab was closed or in the background
 - Pause, switch to another task halfway, or go back to the plan while the timer runs
