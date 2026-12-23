@@ -6,7 +6,7 @@ import { Icon } from './Icon';
 /** The note of a task, then its todos. Everything is saved as it is typed. */
 export function Notes(props: {
   task: Task;
-  /** What to start writing. A box for a new todo is there only when it was asked for. */
+  /** What to start writing. Without todos, the box for a new one is there only when asked for. */
   start?: 'note' | 'todo';
   /** Whether to have buttons to add to it. The plan has those in the options of the task. */
   canAdd?: boolean;
@@ -15,7 +15,13 @@ export function Notes(props: {
   const [text, setText] = useState('');
   const [withNote, setWithNote] = useState(!!task.note || start === 'note');
   const [withBox, setWithBox] = useState(start === 'todo');
+  const box = useRef<HTMLInputElement>(null);
   const todos = task.todos ?? [];
+
+  // Ready for the next todo, except on touch screens, where that would bring up the keyboard.
+  useEffect(() => {
+    if (!start && matchMedia('(hover: hover)').matches) box.current?.focus({ preventScroll: true });
+  }, []);
 
   const submit = (e: FormEvent) => {
     e.preventDefault();
@@ -54,15 +60,16 @@ export function Notes(props: {
           ))}
         </ul>
       )}
-      {withBox ? (
+      {withBox || todos.length > 0 ? (
         <form className="add" onSubmit={submit}>
           <input
+            ref={box}
             aria-label="New todo"
             placeholder="Add a todo"
             autoComplete="off"
             value={text}
             onChange={(e) => setText(e.target.value)}
-            autoFocus
+            autoFocus={withBox}
           />
           <button className="icon-button" aria-label="Save todo">
             <Icon name="plus" />
