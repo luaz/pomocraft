@@ -479,7 +479,15 @@ test('notes and todos open under their task, and over the clock during a focus',
   }
   await list.getByRole('checkbox', { name: 'Outline' }).click();
   await expect(list.getByRole('checkbox', { name: 'Outline' })).toBeChecked();
-  await list.getByLabel('Todo', { exact: true }).nth(1).fill('First draft');
+  // What is done moves below the rest, and back when it is not. The focus goes along.
+  const todos = list.getByRole('checkbox');
+  const names = () => todos.evaluateAll((all) => all.map((t) => t.getAttribute('aria-label')));
+  await expect.poll(names).toEqual(['Draft', 'Wrong', 'Outline']);
+  await page.keyboard.press('Space');
+  await expect.poll(names).toEqual(['Outline', 'Draft', 'Wrong']);
+  await page.keyboard.press('Space');
+  await expect.poll(names).toEqual(['Draft', 'Wrong', 'Outline']);
+  await list.getByLabel('Todo', { exact: true }).nth(0).fill('First draft');
   await button(page, 'Remove Wrong').click();
   await note.fill('Stopped at');
   // Neither key reaches the timer from here.

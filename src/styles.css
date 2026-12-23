@@ -423,14 +423,12 @@ h3 {
 .tasks .notes h3 {
   display: none;
 }
-.tasks .notes .add {
-  margin-bottom: 8px;
-}
 .tasks .notes .add input {
   height: 44px;
 }
 .tasks .notes .note {
   min-height: 72px;
+  margin: 4px 0 8px;
 }
 .tasks .project:hover {
   text-decoration: underline;
@@ -1069,7 +1067,8 @@ dialog h2 {
   overflow-wrap: anywhere;
 }
 .notes .add {
-  margin-top: 4px;
+  flex: 1;
+  margin: 4px 10px;
 }
 .notes textarea {
   display: block;
@@ -1139,11 +1138,11 @@ dialog h2 {
   color: var(--soft);
   text-decoration: line-through;
 }
-.todos .icon-button {
+.todos li > .icon-button {
   color: var(--soft);
 }
 @media (hover: hover) {
-  .todos li:not(:hover, :focus-within) .icon-button {
+  .todos li:not(:hover, :focus-within) > .icon-button {
     opacity: 0;
   }
 }

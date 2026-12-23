@@ -3,7 +3,7 @@ import type { Task, Todo } from '../db';
 import { addTodo, removeTodo, saveNote, updateTodo } from '../tasks';
 import { Icon } from './Icon';
 
-/** The todos and the note of a task. Everything is saved as it is typed. */
+/** The note of a task, then its todos. Everything is saved as it is typed. */
 export function Notes({ task }: { task: Task }) {
   const [text, setText] = useState('');
   const input = useRef<HTMLInputElement>(null);
@@ -21,29 +21,13 @@ export function Notes({ task }: { task: Task }) {
     setText('');
   };
 
+  const rows = (done: boolean) =>
+    todos
+      .filter((t) => t.done === done)
+      .map((todo) => <TodoRow key={todo.id} taskId={task.id} todo={todo} />);
+
   return (
     <div className="notes">
-      <h3>Todos</h3>
-      {todos.length > 0 && (
-        <ul className="todos">
-          {todos.map((todo) => (
-            <TodoRow key={todo.id} taskId={task.id} todo={todo} />
-          ))}
-        </ul>
-      )}
-      <form className="add" onSubmit={submit}>
-        <input
-          ref={input}
-          aria-label="New todo"
-          placeholder="Add a todo"
-          autoComplete="off"
-          value={text}
-          onChange={(e) => setText(e.target.value)}
-        />
-        <button className="icon-button" aria-label="Add todo">
-          <Icon name="plus" />
-        </button>
-      </form>
       <h3>Note</h3>
       <textarea
         className="note"
@@ -53,6 +37,29 @@ export function Notes({ task }: { task: Task }) {
         defaultValue={task.note}
         onChange={(e) => void saveNote(task.id, e.target.value)}
       />
+      <h3>Todos</h3>
+      <ul className="todos">
+        {/* One list, so that a todo keeps the focus when it moves. A new one appears above the box. */}
+        {[
+          ...rows(false),
+          <li key="new">
+            <form className="add" onSubmit={submit}>
+              <input
+                ref={input}
+                aria-label="New todo"
+                placeholder="Add a todo"
+                autoComplete="off"
+                value={text}
+                onChange={(e) => setText(e.target.value)}
+              />
+              <button className="icon-button" aria-label="Add todo">
+                <Icon name="plus" />
+              </button>
+            </form>
+          </li>,
+          ...rows(true),
+        ]}
+      </ul>
     </div>
   );
 }
