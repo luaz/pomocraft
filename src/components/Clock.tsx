@@ -3,6 +3,12 @@ import { PRESETS, updateSettings, type Settings } from '../settings';
 import { isPaused, isRunning, type TimerState } from '../timer';
 import { SessionControls } from './Controls';
 
+/** Whole minutes, except for the 3 second session for testing. */
+const inWords = (minutes: number) =>
+  minutes < 1 ? `${Math.round(minutes * 60)} second` : `${minutes} minute`;
+const inShort = (minutes: number) =>
+  minutes < 1 ? `${Math.round(minutes * 60)}s` : String(minutes);
+
 export function Clock(props: {
   state: TimerState;
   clock: string;
@@ -32,7 +38,7 @@ export function Clock(props: {
   }[state.phase];
   const primary = {
     idle: 'Start focus',
-    done: `Take a ${breakMinutes} minute break`,
+    done: `Take a ${inWords(breakMinutes)} break`,
     ready: 'Start next focus',
     focus: props.planOpen && 'Back to focus',
     break: props.planOpen && 'Back to break',
@@ -70,11 +76,11 @@ export function Clock(props: {
           {lengths.map(([focus, rest]) => (
             <button
               key={`${focus}/${rest}`}
-              aria-label={`${focus} minutes focus, ${rest} minutes break`}
+              aria-label={`${inWords(focus)} focus, ${inWords(rest)} break`}
               aria-pressed={focus === focusMinutes && rest === breakMinutes}
               onClick={() => updateSettings({ focusMinutes: focus, breakMinutes: rest })}
             >
-              {focus} / {rest}
+              {inShort(focus)} / {inShort(rest)}
             </button>
           ))}
         </div>

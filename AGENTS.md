@@ -4,7 +4,8 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
 
 ## Commands
 
-- `npm run dev` starts the app with hot reload.
+- `npm run dev` starts the app with hot reload. It adds a 3 second session for testing, as does
+  `npx vite build --mode preview`. A normal build leaves it out.
 - `npm run check` runs everything: types, unit tests, build and browser tests. Run it before committing.
 - Browser tests need Chromium: `npx playwright install chromium`, or set `CHROMIUM_PATH` to an installed one.
 
