@@ -564,9 +564,18 @@ h3 {
   font-size: 15px;
   font-weight: 600;
 }
-/* Only brightness tells which one is shown, in bold for both so that they stay in place. */
-.tabs button:not([aria-pressed='true'], :hover) {
-  color: #b9cfc6a6;
+.tabs button::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 calc(50% - 15px);
+  height: 2px;
+  border-radius: 1px;
+  background: var(--pink);
+  transform: scaleX(0);
+  transition: transform 0.2s;
+}
+.tabs [aria-pressed='true']::after {
+  transform: none;
 }
 .periods {
   margin-right: -9px;
