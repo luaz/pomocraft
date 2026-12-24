@@ -1,0 +1,101 @@
+/* The page at /about. It does not share styles.css, which is for an app that never scrolls. */
+@import '@fontsource-variable/albert-sans';
+
+:root {
+  color-scheme: dark;
+  --deep: #0e2f33;
+  --ink: #f3f4e6;
+  --soft: #b9cfc6;
+  --pink: #f3b3c8;
+  --on-ink: #12363a;
+}
+* {
+  box-sizing: border-box;
+}
+body {
+  margin: 0;
+  background: var(--deep);
+  color: var(--soft);
+  font:
+    400 18px/1.6 'Albert Sans Variable',
+    system-ui,
+    sans-serif;
+}
+header,
+main {
+  max-width: 760px;
+  margin: 0 auto;
+  padding: 20px 24px;
+}
+header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+header a:first-child {
+  color: var(--ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.start {
+  display: inline-block;
+  padding: 9px 20px;
+  border-radius: 99px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-weight: 600;
+  text-decoration: none;
+}
+.start:hover {
+  background: #fff;
+}
+a:focus-visible {
+  outline: 2px solid var(--pink);
+  outline-offset: 3px;
+}
+h1,
+h2,
+h3,
+b {
+  color: var(--ink);
+}
+h1 {
+  margin: 36px 0 16px;
+  font-size: clamp(32px, 6vw, 46px);
+  font-weight: 400;
+  line-height: 1.15;
+  text-wrap: balance;
+}
+h2 {
+  margin: 52px 0 12px;
+  font-size: 26px;
+  font-weight: 500;
+}
+h3 {
+  margin: 26px 0 4px;
+  font-size: 18px;
+  font-weight: 600;
+}
+p {
+  margin: 0 0 16px;
+}
+.lead {
+  font-size: 20px;
+}
+img {
+  display: block;
+  width: 100%;
+  height: auto;
+  margin: 28px 0;
+  border-radius: 14px;
+}
+ol,
+ul {
+  padding-left: 22px;
+}
+li {
+  margin: 8px 0;
+}
+.end {
+  margin: 48px 0 40px;
+}

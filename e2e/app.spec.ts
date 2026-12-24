@@ -1091,6 +1091,39 @@ test('opens data saved by version 1, the Nuxt app', async ({ page }) => {
   await expect(page.locator('.week strong')).toHaveText('1 today');
 });
 
+test('search engines and new people can read what it is', async ({ page, request }) => {
+  const title = 'PomoCraft: Koi Pond Pomodoro Timer with Tasks';
+  await expect(page).toHaveTitle(title);
+  const about = page.getByRole('link', { name: 'See how PomoCraft works' });
+  await add(page, 'One');
+  await expect(about).toBeHidden();
+  await button(page, 'Start focus').click();
+  await expect(page).toHaveTitle(/One$/);
+  await button(page, 'Stop').click();
+  await expect(page).toHaveTitle(title);
+
+  await option(page, 'One', 'Delete');
+  await expect(about).toBeHidden();
+  const fresh = await page.context().browser()!.newPage();
+  await fresh.goto(page.url());
+  await fresh.getByRole('link', { name: 'See how PomoCraft works' }).click();
+  await expect(fresh.getByRole('heading', { level: 1 })).toHaveText(/pomodoro timer/);
+  await fresh.getByRole('link', { name: 'Open the timer' }).click();
+  await expect(fresh.getByLabel('New task')).toBeVisible();
+  await fresh.close();
+
+  // Every page in the sitemap exists and names itself as the address to show.
+  const sitemap = await (await request.get('/sitemap.xml')).text();
+  const pages = [...sitemap.matchAll(/<loc>(.+?)<\/loc>/g)].map((m) => m[1]);
+  expect(pages).toHaveLength(2);
+  for (const url of pages) {
+    const html = await (await request.get(new URL(url).pathname)).text();
+    expect(html).toContain(`<link rel="canonical" href="${url}" />`);
+  }
+  expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml');
+  expect((await request.get('/share.jpg')).headers()['content-type']).toBe('image/jpeg');
+});
+
 test('fits a phone', async ({ page }) => {
   await page.setViewportSize({ width: 375, height: 667 });
   await add(page, 'One');

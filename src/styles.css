@@ -296,6 +296,13 @@ h3 {
   padding: 20px 10px;
   color: var(--soft);
 }
+.tasks.empty p {
+  margin: 10px 0 0;
+}
+.tasks.empty a,
+.version a {
+  color: var(--ink);
+}
 .tasks > li,
 .tasks .row {
   border-radius: 12px;
