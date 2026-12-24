@@ -3,6 +3,7 @@ import { backToPlan, togglePause } from '../session';
 import { PRESETS, quoteTurn, updateSettings, type Settings } from '../settings';
 import { useStored } from '../stored';
 import { isPaused, isRunning, type TimerState } from '../timer';
+import { Lotus, Praise } from './Celebration';
 import { SessionControls } from './Controls';
 import { Icon } from './Icon';
 import { NotesMark } from './NotesMark';
@@ -23,10 +24,15 @@ export function Clock(props: {
   settings: Settings;
   /** The plan is showing beside a session that goes on. */
   planOpen: boolean;
+  /** A focus has just finished. */
+  celebrating: boolean;
+  /** Sessions finished today. */
+  todayCount: number;
   onPrimary: () => void;
   onSwitch: () => void;
   onNotes: (taskId: number) => void;
-  onQuote: (x: number, y: number) => void;
+  /** Asks for a ripple at a place in the window. */
+  onRipple: (x: number, y: number) => void;
 }) {
   const { state, koi, settings, task } = props;
   const { focusMinutes, breakMinutes } = settings;
@@ -59,13 +65,15 @@ export function Clock(props: {
 
   return (
     <main className="clock">
+      {props.celebrating && <Lotus onRipple={props.onRipple} />}
+      {props.celebrating && !props.planOpen && <Praise count={props.todayCount} koi={koi} />}
       <div className={quoted ? 'status quoted' : 'status'}>
         <p role="status">
           {headline && <strong>{headline}</strong>} {status}
         </p>
         {/* The pictures have words of their own. */}
         {quoted && pond && quote && (
-          <QuoteLine quote={quote} startedAt={state.startedAt} onSurface={props.onQuote} />
+          <QuoteLine quote={quote} startedAt={state.startedAt} onSurface={props.onRipple} />
         )}
       </div>
       {!headline && (

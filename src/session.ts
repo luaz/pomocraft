@@ -1,6 +1,13 @@
 import { clearNotification, notify, playChime, primeNotifications } from './alerts';
 import { recordSession } from './record';
-import { currentTask, nextTurn, NOTIFY_AFTER_MS, REMIND_AFTER_MS, settings } from './settings';
+import {
+  celebrated,
+  currentTask,
+  nextTurn,
+  NOTIFY_AFTER_MS,
+  REMIND_AFTER_MS,
+  settings,
+} from './settings';
 import { stored } from './stored';
 import * as timer from './timer';
 import type { TimerState } from './timer';
@@ -32,6 +39,8 @@ const TAB = (() => {
 
 export const isMine = (s: Session) => s.tab === TAB;
 function update(state: TimerState) {
+  const before = session.get();
+  if (before.phase === 'done') celebrated.set(before.at);
   clearNotification();
   session.set({ ...state, tab: TAB });
 }
@@ -40,6 +49,7 @@ export function startFocus() {
   primeNotifications();
   playChime('start');
   nextTurn();
+  celebrated.set(0);
   update(timer.begin('focus', settings.get().focusMinutes, Date.now()));
 }
 

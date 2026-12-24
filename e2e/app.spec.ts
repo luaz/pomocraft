@@ -27,6 +27,13 @@ async function option(page: Page, task: string, item: string) {
   await page.getByRole('menuitem', { name: item, exact: true }).click();
 }
 
+/** Waits for the end of a focus, and skips its celebration. */
+async function finished(page: Page) {
+  await expect(page.locator('.praise')).toBeVisible();
+  await page.keyboard.press('Escape');
+  await expect(page.getByLabel('New task')).toBeVisible();
+}
+
 let errors: string[];
 test.beforeEach(async ({ page }) => {
   errors = [];
@@ -63,6 +70,7 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
 
   await button(page, 'Start focus').click();
   await page.clock.fastForward(26 * MIN);
+  await finished(page);
   await button(page, 'Take a 5 minute break').click();
   // The plan stays, until the pond is asked for.
   await expect(status(page)).toContainText('Click the water to feed the koi');
@@ -104,7 +112,7 @@ test('a session that ends while the page is closed is still counted', async ({ p
   await page.goto('about:blank');
   await page.clock.fastForward(27 * MIN);
   await page.goto('/');
-  await expect(button(page, 'Take a 5 minute break')).toBeVisible();
+  await finished(page);
   await button(page, 'Not now').click();
   await expect(page.locator('.week strong')).toHaveText('1 today');
 });
@@ -119,6 +127,7 @@ test('two open tabs count a session once', async ({ page, context }) => {
   await Promise.all([page.clock.fastForward(26 * MIN), other.clock.fastForward(26 * MIN)]);
   await expect(status(page)).toContainText('Focus done');
   await expect(status(other)).toContainText('Focus done');
+  await finished(page);
   await button(page, 'Not now').click();
   await expect(page.locator('.week strong')).toHaveText('1 today');
 });
@@ -130,6 +139,7 @@ test('switching task mid-session credits the new one', async ({ page }) => {
   await page.locator('.task-name').click();
   await page.getByRole('dialog').getByRole('button', { name: 'Two' }).click();
   await page.clock.fastForward(26 * MIN);
+  await finished(page);
   await button(page, 'Not now').click();
   await expect(row(page, 'Two')).toContainText('1 session');
   await expect(row(page, 'One')).not.toContainText('session');
@@ -397,6 +407,7 @@ test('a long list shows recent tasks first, and typing finds the others', async 
   await expect(page.locator('.task-name')).toHaveText('Task 2');
   await button(page, 'Start focus').click();
   await page.clock.fastForward(26 * MIN);
+  await finished(page);
   await button(page, 'Not now').click();
   await expect(names).toHaveText(['Task 2', 'Task 7', 'Task 6', 'Task 5', 'Task 4']);
 
@@ -410,6 +421,7 @@ test('the options of a task take the place of its count', async ({ page }) => {
   await add(page, 'One');
   await button(page, 'Start focus').click();
   await page.clock.fastForward(26 * MIN);
+  await finished(page);
   await button(page, 'Not now').click();
   await page.mouse.move(900, 100);
   const count = row(page, 'One').locator('.count');
@@ -477,6 +489,7 @@ test('the time spent on each project', async ({ page }) => {
     await pick(page, name).click();
     await button(page, 'Start focus').click();
     await page.clock.fastForward(26 * MIN);
+    await finished(page);
     await button(page, 'Not now').click();
   }
   await page.locator('.week summary').click();
@@ -760,6 +773,7 @@ test('each focus has a quote of its own', async ({ page }) => {
   await expect(quote).toHaveText(first);
 
   await page.clock.fastForward(16 * MIN);
+  await finished(page);
   await button(page, 'Take a 5 minute break').click();
   await button(page, 'Go to the pond').click();
   await expect(quote).toBeHidden();
@@ -767,6 +781,92 @@ test('each focus has a quote of its own', async ({ page }) => {
   await button(page, 'Start next focus').click();
   await expect(quote).toBeVisible();
   await expect(quote).not.toHaveText(first);
+});
+
+test('a finished focus is celebrated once, then the plan opens', async ({ page }) => {
+  const praise = page.locator('.praise');
+  const lotus = page.locator('.lotus');
+  const plan = page.getByLabel('New task');
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(25 * MIN);
+  await expect(praise).toHaveText(
+    'Beautifully done Your first focus today. A new koi has joined the pond.',
+  );
+  await expect(lotus).toBeAttached();
+  await expect(plan).toBeHidden();
+  await expect(button(page, 'Take a 5 minute break')).toBeVisible();
+
+  await page.clock.fastForward(10_000);
+  await expect(plan).toBeVisible();
+  await expect(lotus).toHaveCount(0);
+  await page.reload();
+  await expect(button(page, 'Not now')).toBeVisible();
+  await expect(lotus).toHaveCount(0);
+
+  // Starting the break ends it early, and brings the plan as always.
+  await button(page, 'Not now').click();
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(25 * MIN);
+  await expect(praise).toContainText('One step closer Your second focus today.');
+  await page.keyboard.press('Space');
+  await expect(status(page)).toContainText('Break');
+  await expect(lotus).toHaveCount(0);
+  await expect(plan).toBeVisible();
+  await page.clock.fastForward(6 * MIN);
+
+  // Someone who is using the plan keeps it.
+  await button(page, 'Start next focus').click();
+  await page.keyboard.press('Escape');
+  await plan.fill('Two');
+  await page.clock.fastForward(25 * MIN);
+  await expect(lotus).toBeAttached();
+  await expect(praise).toHaveCount(0);
+  await expect(plan).toBeFocused();
+  await expect(plan).toHaveValue('Two');
+});
+
+test('petals blow over the pond until the next focus', async ({ page }) => {
+  const petals = page.locator('.wind');
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await expect(petals).toHaveCount(0);
+  await page.clock.fastForward(26 * MIN);
+  await expect(petals).toBeAttached();
+  // Also when the break cuts the celebration short.
+  await page.keyboard.press('Space');
+  await expect(status(page)).toContainText('Break');
+  await page.clock.fastForward(6 * MIN);
+  await expect(status(page)).toContainText('Break over');
+  await expect(petals).toBeAttached();
+  await page.reload();
+  await expect(petals).toBeAttached();
+  await button(page, 'Back to plan').click();
+  await expect(petals).toBeAttached();
+
+  await button(page, 'Start focus').click();
+  await expect(petals).toHaveCount(0);
+  // Stopping a focus is no reason for petals.
+  await button(page, 'Stop').click();
+  await expect(button(page, 'Start focus')).toBeVisible();
+  await expect(petals).toHaveCount(0);
+});
+
+test('a focus that ends in a background tab is celebrated on coming back', async ({ page }) => {
+  const look = (hidden: boolean) =>
+    page.evaluate((hidden) => {
+      Object.defineProperty(document, 'hidden', { value: hidden, configurable: true });
+      document.dispatchEvent(new Event('visibilitychange'));
+    }, hidden);
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await look(true);
+  await page.clock.fastForward(27 * MIN);
+  await expect(status(page)).toContainText('Focus done');
+  await page.clock.fastForward(MIN);
+  await expect(page.locator('.lotus')).toHaveCount(0);
+  await look(false);
+  await finished(page);
 });
 
 test('people keep their own quotes', async ({ page }) => {

@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { syncBackgroundSound } from './alerts';
+import { CELEBRATION_MS, PetalColors, PetalsInWind } from './components/Celebration';
 import { Clock } from './components/Clock';
 import { PlanControl, SceneControls } from './components/Controls';
 import { NotesDialog } from './components/NotesDialog';
@@ -11,9 +12,9 @@ import { QuotesDialog } from './components/QuotesDialog';
 import { SceneSettingsDialog } from './components/SceneSettingsDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SwitchTaskDialog } from './components/SwitchTaskDialog';
-import { useIdle, useProjects, useRecentPomos, useTasks, useToday } from './hooks';
+import { useIdle, useProjects, useRecentPomos, useTasks, useToday, useVisible } from './hooks';
 import { backToPlan, isMine, session, startBreak, startFocus, tick, togglePause } from './session';
-import { currentTask, settings, updateSettings } from './settings';
+import { celebrated, currentTask, settings, updateSettings } from './settings';
 import { AVERAGE_DAYS, averageDay, dailyTotals } from './stats';
 import { useStored } from './stored';
 import { sectionOf } from './tasks';
@@ -41,16 +42,22 @@ export function App() {
   /** Looking at the plan while a session goes on. */
   const [planOpen, setPlanOpen] = useState(false);
 
-  /** Where the quote surfaces. */
+  /** Where a quote surfaces, or a lotus opens. */
   const [drop, setDrop] = useState<{ x: number; y: number }>();
   const dropAt = useCallback((x: number, y: number) => setDrop({ x, y }), []);
 
   const running = isRunning(state);
   const moving = running && !isPaused(state);
   const active = state.phase !== 'idle';
-  // A finished focus shows the plan by itself, to see the progress and choose what is next.
+  // A finished focus is celebrated once, as soon as someone can see it. Then the plan shows by
+  // itself, to see the progress and choose what is next.
   const done = state.phase === 'done';
-  const focusView = active && !planOpen && !done;
+  const lastCelebrated = useStored(celebrated);
+  const uncelebrated = done && lastCelebrated !== state.at;
+  const celebrating = useVisible() && uncelebrated;
+  const focusView = active && !planOpen && (!done || uncelebrated);
+  // From the end of a focus to the start of the next, but not on another day.
+  const petals = done || (state.phase !== 'focus' && lastCelebrated >= today.getTime());
   const task = tasks?.find((t) => t.id === taskId);
   const notesTask = tasks?.find((t) => t.id === notesId);
   const days = useMemo(
@@ -76,10 +83,21 @@ export function App() {
     };
   }, [active]);
 
-  // The plan that a finished focus shows stays open through the break.
+  const endCelebration = () => state.phase === 'done' && celebrated.set(state.at);
+  const doneAt = celebrating ? state.at : undefined;
   useEffect(() => {
-    if (done) setPlanOpen(true);
-  }, [done]);
+    if (doneAt === undefined) return;
+    const timer = setTimeout(() => celebrated.set(doneAt), CELEBRATION_MS);
+    return () => clearTimeout(timer);
+  }, [doneAt]);
+
+  // The plan that a finished focus shows stays open through the break, also when the break cuts the
+  // celebration short.
+  const wasUncelebrated = useRef(false);
+  useLayoutEffect(() => {
+    if (!uncelebrated && (done || wasUncelebrated.current)) setPlanOpen(true);
+    wasUncelebrated.current = uncelebrated;
+  }, [done, uncelebrated]);
 
   // Without this, the first quote would start to surface in another font.
   useEffect(() => {
@@ -117,7 +135,11 @@ export function App() {
     else document.getElementById('new-task')?.focus();
   };
   const primary = running ? () => setPlanOpen(false) : done ? startBreak : start;
-  const showPlan = () => (running ? setPlanOpen(true) : backToPlan());
+  const showPlan = () => {
+    if (running) setPlanOpen(true);
+    else if (uncelebrated) endCelebration();
+    else backToPlan();
+  };
 
   // The listener stays attached and calls the newest version of this. Attaching a new one on each
   // render loses key presses: waking the hidden controls renders in the middle of the same event.
@@ -164,7 +186,8 @@ export function App() {
   const className = [
     'app',
     focusView && 'focus',
-    over && 'waiting',
+    over && !uncelebrated && 'waiting',
+    celebrating && 'celebrating',
     state.phase === 'break' && 'on-break',
     idle && 'idle',
     pictures && 'pictures',
@@ -187,6 +210,8 @@ export function App() {
         frogs={prefs.frogs}
         drop={drop}
       />
+      <PetalColors />
+      <PetalsInWind blowing={petals && !pictures} fresh={uncelebrated} />
       {showPicture && <PictureScene state={state} progress={progress(state, now)} />}
       <div className="shade" />
 
@@ -210,11 +235,13 @@ export function App() {
         settings={prefs}
         onPrimary={primary}
         planOpen={active && !focusView}
+        celebrating={celebrating}
+        todayCount={todayCount}
         onSwitch={() => setDialog('switch')}
         onNotes={setNotesId}
-        onQuote={dropAt}
+        onRipple={dropAt}
       />
-      {focusView && (
+      {focusView && !done && (
         <SceneControls
           settings={prefs}
           feeding={feeding}

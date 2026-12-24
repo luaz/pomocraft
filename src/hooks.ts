@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, useSyncExternalStore } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db, type Project, type Task } from './db';
 import { AVERAGE_DAYS, projectTotals, startOfDay } from './stats';
@@ -15,6 +15,13 @@ export function useLastSessions(tasks: Task[]): Map<number, string> | undefined 
     return new Map(last.filter((p) => !!p).map((p) => [p.taskId, p.timestamp]));
   }, [ids.join()]);
 }
+
+const onVisibility = (listener: () => void) => {
+  document.addEventListener('visibilitychange', listener);
+  return () => document.removeEventListener('visibilitychange', listener);
+};
+/** Whether the tab is in front. */
+export const useVisible = () => useSyncExternalStore(onVisibility, () => !document.hidden);
 
 /** The start of today, moving on at midnight even if the page stays open. */
 export function useToday(): Date {
