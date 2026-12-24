@@ -81,6 +81,11 @@ export const quoteTurn = stored<QuoteTurn>('pomocraft.quote', (saved) => {
   };
 });
 
+/** When the last focus ended that was celebrated, so that each is only once, in whichever tab. */
+export const celebrated = stored<number>('pomocraft.celebrated', (saved) =>
+  typeof saved === 'number' ? saved : 0,
+);
+
 /** Goes up by one with each focus and picks its picture. */
 export const focusTurn = stored<number>('pomocraft.turn', (saved) =>
   Number.isSafeInteger(saved) && (saved as number) >= 0 ? (saved as number) : 0,

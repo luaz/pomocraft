@@ -993,6 +993,144 @@ h3 {
   font-size: clamp(76px, 9vw, 120px);
 }
 
+/* A finished focus: a lotus opens on the water, lets its petals go, and praise surfaces in its place. */
+.lotus {
+  --lotus: clamp(150px, 27vmin, 290px);
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: -1;
+}
+.lotus > * {
+  position: absolute;
+}
+.lotus .glow {
+  inset: calc(var(--lotus) * -2.2);
+  border-radius: 50%;
+  background: radial-gradient(closest-side, #ffe2a873, #ffd27a2e 45%, #ffd27a00);
+  opacity: 0;
+  animation: glow 9s ease-in-out;
+}
+@keyframes glow {
+  25%,
+  60% {
+    opacity: 1;
+  }
+}
+.petal {
+  --width: calc(var(--lotus) * var(--size) * 0.6);
+  left: calc(var(--width) / -2);
+  bottom: 0;
+  width: var(--width);
+  height: calc(var(--lotus) * var(--size));
+  transform-origin: 50% 100%;
+  rotate: var(--angle);
+  opacity: 0;
+  animation: let-go 6.4s cubic-bezier(0.2, 0.5, 0.35, 1) var(--leaves) backwards;
+}
+.petal svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  filter: drop-shadow(0 3px 5px #08282d59);
+  animation:
+    unfold 2s cubic-bezier(0.2, 0.7, 0.2, 1) var(--opens) backwards,
+    turn 6.4s cubic-bezier(0.2, 0.5, 0.35, 1) var(--leaves);
+}
+.petal path {
+  fill-opacity: 0.88;
+}
+.layer-0 {
+  fill: url(#petal-0);
+}
+.layer-1 {
+  fill: url(#petal-1);
+}
+.layer-2 {
+  fill: url(#petal-2);
+}
+.petal .vein {
+  fill: none;
+  stroke: #c76f9052;
+  stroke-width: 0.8;
+}
+@keyframes unfold {
+  from {
+    transform: translateY(50%) scale(0);
+    opacity: 0;
+  }
+}
+@keyframes let-go {
+  from {
+    opacity: 1;
+  }
+  55% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--far)));
+  }
+}
+@keyframes turn {
+  to {
+    transform: rotate(var(--spin)) scale(calc(0.42 / var(--size)));
+  }
+}
+/* Points of light that rise from the lotus. */
+.lotus i {
+  width: var(--size);
+  height: var(--size);
+  border-radius: 50%;
+  background: #fff3cf;
+  box-shadow: 0 0 12px 3px #ffd27a99;
+  rotate: var(--angle);
+  opacity: 0;
+  animation: light 5s cubic-bezier(0.2, 0.5, 0.4, 1) var(--leaves);
+}
+@keyframes light {
+  30% {
+    opacity: 0.95;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(calc(-1 * var(--far)));
+  }
+}
+.praise p {
+  font: italic 500 clamp(44px, 5.4vw, 84px) / 1.1 var(--quote-font);
+}
+.praise span {
+  display: inline-block;
+  white-space: pre;
+  animation: surface 2.2s cubic-bezier(0.2, 0.6, 0.2, 1) calc(2.9s + var(--word) * 0.3s) backwards;
+}
+.praise small {
+  display: block;
+  text-wrap: balance;
+  margin: 14px 0 10px;
+  font-size: 17px;
+  animation: appear 1.8s 4s backwards;
+}
+.celebrating.focus .status {
+  position: absolute;
+  opacity: 0;
+  animation: none;
+}
+/* What is in the way of the lotus waits until it has let go. */
+.celebrating :is(.status, .task-line, .primary, .lengths) {
+  animation: emerge 1.8s var(--emerge, 2.9s) backwards;
+}
+.celebrating.focus {
+  --emerge: 4.2s;
+}
+@keyframes emerge {
+  from {
+    visibility: hidden;
+    opacity: 0;
+  }
+}
+
 /* Timer controls under the clock, scene controls at the bottom */
 .bar {
   display: flex;

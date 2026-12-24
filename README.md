@@ -3,7 +3,8 @@
 A pomodoro timer beside a quiet koi pond: https://pomocraft.luasoftware.com/
 
 Pick a task and press start. The plan slides away, the pond wakes up, and lotus flowers open as the session goes on.
-Every finished session adds a koi, and the ninth is the king. Breaks are for feeding them.
+Every finished session adds a koi, and the ninth is the king.
+A lotus opens to celebrate it and lets its petals drift away before the plan returns. Breaks are for feeding them.
 Frogs sit on the lily pads, and hop or swim to another now and then.
 
 - Tasks in four lists (Active, Keep, Completed, Deleted), with projects, colours and drag to reorder

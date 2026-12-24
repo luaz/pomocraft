@@ -18,6 +18,8 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
 - `src/quotes.ts`: the original quotes, and which one is next. A person's own list is in localStorage (`src/settings.ts`)
   and in their backup. The font in `src/assets/fonts` has only the Chinese characters of the originals.
 - `src/App.tsx` puts the screen together from `src/components/`. All styles are in `src/styles.css`.
+- `src/components/Celebration.tsx`: the lotus after a focus, moved by CSS. It shows once per focus (`celebrated` in
+  `src/settings.ts`), and waits until the tab is in front.
 - `src/pond/engine.js`: the koi pond, from `luaz/ambientxp-stillwaterkoi`. Its header lists what was changed.
   `src/pond/frogs.ts`: the frogs on its lily pads, which are our own.
 - `e2e/app.spec.ts`: what a person can do, tested in a real browser with a fake clock.
