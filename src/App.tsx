@@ -171,7 +171,9 @@ export function App() {
         bloom={state.phase === 'focus' ? progress(state, now) : 1}
         feeding={feeding}
         effects={prefs.ambience}
+        splashVolume={live ? prefs.ambienceVolume : 0}
         smooth={prefs.smoothPond}
+        frogs={prefs.frogs}
       />
       {showPicture && <PictureScene state={state} progress={progress(state, now)} />}
       <div className="shade" />

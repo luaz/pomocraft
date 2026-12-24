@@ -4,6 +4,7 @@ A pomodoro timer beside a quiet koi pond: https://pomocraft.luasoftware.com/
 
 Pick a task and press start. The plan slides away, the pond wakes up, and lotus flowers open as the session goes on.
 Every finished session adds a koi, and the ninth is the king. Breaks are for feeding them.
+Frogs sit on the lily pads, and hop or swim to another now and then.
 
 - Tasks in four lists (Active, Keep, Completed, Deleted), with projects, colours and drag to reorder
 - A note and a checklist of todos on each task, which open in the list and beside the running clock
@@ -15,6 +16,7 @@ Every finished session adds a koi, and the ninth is the king. Breaks are for fee
 - A sound every minute, and a notification after five, while a finished session or break waits for you
 - Music, water sounds and chimes, each with its own switch
 - A pond that saves power (chill) or moves more smoothly (performance), and can pause with the timer or keep going
+- Frogs that can be switched off with one button, and croak softly and splash when the ambience is on
 - A second scene with motivational pictures and a miner
 - Backup to a file and restore
 
