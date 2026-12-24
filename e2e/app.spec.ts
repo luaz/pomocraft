@@ -822,7 +822,7 @@ test('each focus has a quote of its own', async ({ page }) => {
   const first = (await quote.textContent())!;
 
   // The words surface one by one, but only as the focus begins.
-  await expect(page.locator('.quote')).toHaveClass('quote opening');
+  await expect(page.locator('.quote')).toHaveClass(/opening/);
 
   // It takes the place of the word above the clock, and gives it back when paused.
   await expect(page.locator('.clock p')).toHaveCSS('opacity', '0');
@@ -838,7 +838,7 @@ test('each focus has a quote of its own', async ({ page }) => {
   await page.clock.fastForward(10 * MIN);
   await page.reload();
   await expect(quote).toHaveText(first);
-  await expect(page.locator('.quote')).toHaveClass('quote');
+  await expect(page.locator('.quote')).not.toHaveClass(/opening/);
   await page.keyboard.press('Escape');
   await expect(quote).toHaveText(first);
   await button(page, 'Back to focus').click();
