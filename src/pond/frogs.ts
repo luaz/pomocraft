@@ -1,5 +1,5 @@
 // Frogs that sit on the lily pads, hop between them and swim when the next pad is far away.
-// They keep to themselves: koi ignore them, and they make no sound of their own.
+// They keep to themselves: koi ignore them, and their croaking is part of the ambience (alerts.ts).
 
 export interface Pad {
   x: number;

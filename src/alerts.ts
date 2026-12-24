@@ -1,6 +1,7 @@
 import completeUrl from './assets/sounds/complete.mp3';
 import pingUrl from './assets/sounds/ping.mp3';
 import startUrl from './assets/sounds/start.mp3';
+import frogsUrl from './assets/pond/frogs.mp3';
 import musicUrl from './assets/pond/music.mp3';
 import ambienceUrl from './assets/pond/water-ambience.mp3';
 import { settings } from './settings';
@@ -14,9 +15,10 @@ export function playChime(name: keyof typeof chimes, volume = 0.7) {
   audio.play().catch(() => {});
 }
 
-const loops: Partial<Record<'music' | 'ambience', HTMLAudioElement>> = {};
+type Loop = 'music' | 'ambience' | 'frogs';
+const loops: Partial<Record<Loop, HTMLAudioElement>> = {};
 
-function setLoop(name: 'music' | 'ambience', url: string, on: boolean, volume: number) {
+function setLoop(name: Loop, url: string, on: boolean, volume: number) {
   let audio = loops[name];
   if (!audio) {
     if (!on) return;
@@ -34,6 +36,10 @@ export function syncBackgroundSound(live: boolean) {
   const s = settings.get();
   setLoop('music', musicUrl, live && s.music, s.musicVolume);
   setLoop('ambience', ambienceUrl, live && s.ambience, s.ambienceVolume);
+  // Part of the ambience, and only where the frogs can be seen. A recording rather than calls from
+  // the frogs themselves, because the pond stands still in a background tab.
+  const frogs = s.ambience && s.frogs && s.scene === 'pond';
+  setLoop('frogs', frogsUrl, live && frogs, s.ambienceVolume);
 }
 
 /** Must run from a click, or browsers ignore it. */

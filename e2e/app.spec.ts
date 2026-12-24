@@ -285,6 +285,36 @@ test('the frogs can be switched off, and stay off', async ({ page }) => {
   await expect.poll(visible).toBe(true);
 });
 
+test('the frogs croak only with the ambience on and the frogs in sight', async ({ page }) => {
+  await page.addInitScript(() => {
+    const playing: Set<string> = ((window as unknown as { playing: Set<string> }).playing =
+      new Set());
+    const name = (audio: HTMLMediaElement) => audio.src.match(/(\w+)-[^/]*$/)![1];
+    const proto = HTMLMediaElement.prototype;
+    proto.play = async function () {
+      playing.add(name(this));
+    };
+    proto.pause = function () {
+      playing.delete(name(this));
+    };
+  });
+  const croaking = () =>
+    page.evaluate(() => (window as unknown as { playing: Set<string> }).playing.has('frogs'));
+  await page.reload();
+  await add(page, 'One');
+  expect(await croaking()).toBe(false);
+  await button(page, 'Start focus').click();
+  await expect.poll(croaking).toBe(true);
+  for (const name of ['Frogs', 'Ambience']) {
+    await button(page, name).click();
+    await expect.poll(croaking).toBe(false);
+    await button(page, name).click();
+    await expect.poll(croaking).toBe(true);
+  }
+  await button(page, 'Pause').click();
+  await expect.poll(croaking).toBe(false);
+});
+
 test('reminds with five sounds, ever further apart and louder, and one notification', async ({
   page,
 }) => {
@@ -309,7 +339,7 @@ test('reminds with five sounds, ever further apart and louder, and one notificat
     page.evaluate(() =>
       (window as unknown as { log: string[] }).log
         .splice(0)
-        .filter((name) => !['music', 'water'].includes(name)),
+        .filter((name) => !['music', 'water', 'frogs'].includes(name)),
     );
   await add(page, 'One');
   await button(page, 'Start focus').click();
