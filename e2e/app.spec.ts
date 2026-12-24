@@ -952,23 +952,18 @@ test('people keep their own quotes', async ({ page }) => {
   await button(page, 'Settings').click();
   await button(page, 'Edit quotes').click();
   await expect(rows).toHaveCount(20);
-  // Only these, in the order of the list.
-  await page.getByLabel('Surprise me').uncheck();
 
-  await page.getByLabel('New quote', { exact: true }).fill('Slow is smooth');
-  await page.getByLabel('Author of the new quote').fill('Someone');
-  await page.getByLabel('Author of the new quote').press('Enter');
+  const box = page.getByLabel('New quotes');
+  await box.fill('Slow is smooth - Someone');
+  await box.press('Enter');
   await expect(rows).toHaveCount(21);
   await expect(text(0)).toHaveValue('Slow is smooth');
+  await expect(rows.nth(0).getByLabel('Author')).toHaveValue('Someone');
   await text(0).fill('Slow is smooth, smooth is fast');
 
-  await page.getByLabel('New quote', { exact: true }).evaluate((input) => {
-    const clipboardData = new DataTransfer();
-    clipboardData.setData('text', 'First — Ada\nSecond');
-    input.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-    );
-  });
+  await box.fill('First — Ada\nSecond');
+  await button(page, 'Add 2 quotes').click();
+  await expect(page.getByText('2 quotes added.')).toBeVisible();
   await expect(rows).toHaveCount(23);
   await button(page, 'Remove “First”').click();
   await expect(rows).toHaveCount(22);
@@ -996,27 +991,32 @@ test('people keep their own quotes', async ({ page }) => {
   await expect(page.locator('.quote figcaption')).toHaveText('Someone');
 });
 
-test('a focus shows a random quote from the collection, in turn with the own ones', async ({
-  page,
-}) => {
-  await page.evaluate(() => localStorage.setItem('pomocraft.quotes', '[{"text":"Mine"}]'));
-  await page.reload();
-  await add(page, 'One');
-  const seen: string[] = [];
-  for (let i = 0; i < 6; i++) {
-    await button(page, 'Start focus').click();
-    seen.push((await page.locator('.quote blockquote').textContent())!);
-    await button(page, 'Stop').click();
-  }
-  expect(seen.map((text) => text === 'Mine')).toEqual([true, false, true, false, true, false]);
-  expect(new Set(seen).size).toBe(4);
+test('an exported list can be pasted back', async ({ page }) => {
+  const rows = page.locator('.quotes li');
+  const box = page.getByLabel('New quotes');
+  await button(page, 'Settings').click();
+  await button(page, 'Edit quotes').click();
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Export').click()]);
+  expect(file.suggestedFilename()).toBe('pomocraft-quotes.txt');
+  const saved = await readFile(await file.path(), 'utf8');
+
+  await box.fill(saved);
+  await button(page, 'Add 20 quotes').click();
+  await expect(page.getByText('Already in your list.')).toBeVisible();
+  await expect(rows).toHaveCount(20);
+
+  await box.fill(saved.replace('Edward Young', 'E. Young') + 'One more\n');
+  await button(page, 'Add 21 quotes').click();
+  await expect(page.getByText('1 quote added, 1 quote updated.')).toBeVisible();
+  await expect(rows).toHaveCount(21);
+  await expect(rows.nth(1).getByLabel('Author')).toHaveValue('E. Young');
+  await button(page, 'Undo').click();
+  await expect(rows).toHaveCount(20);
+  await expect(rows.nth(0).getByLabel('Author')).toHaveValue('Edward Young');
 });
 
 test('without quotes, a focus says so', async ({ page }) => {
-  await page.evaluate(() => {
-    localStorage.setItem('pomocraft.quotes', '[]');
-    localStorage.setItem('pomocraft.settings', '{"moreQuotes":false}');
-  });
+  await page.evaluate(() => localStorage.setItem('pomocraft.quotes', '[]'));
   await page.reload();
   await add(page, 'One');
   await button(page, 'Start focus').click();
