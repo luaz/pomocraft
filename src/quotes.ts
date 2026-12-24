@@ -127,4 +127,4 @@ export const needsSystemFont = ({ text, author = '' }: Quote) =>
   ((text + author).match(HAN) ?? []).some((character) => !FONT_HAN.has(character));
 
 /** Set smaller, to fit above the clock. A Chinese character is as wide as two or three letters. */
-export const isLong = ({ text }: Quote) => text.length + 1.5 * (text.match(HAN)?.length ?? 0) > 95;
+export const isLong = ({ text }: Quote) => text.length + 1.5 * (text.match(HAN)?.length ?? 0) > 86;
