@@ -13,14 +13,16 @@ const PRAISE = [
   'Beautifully done',
   'One step closer',
   'A quiet victory',
+  'Worth every minute',
   'Well done',
+  'Deep work, still water',
   'Your effort is blooming',
-  'You showed up',
+  'Breathe, it is done',
   'Lovely work',
+  'Calmly carried through',
   'Rest, you earned it',
-  'Another petal opens',
+  'A little further today',
   'Steady as water',
-  'Be proud of this one',
 ];
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
 const KING = 9;
