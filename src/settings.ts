@@ -32,7 +32,7 @@ export const DEFAULTS: Settings = {
   frogs: true,
 };
 
-const FIVE_SECONDS = 5 / 60;
+const SECOND = 1 / 60;
 
 /** Focus and break minutes to choose from. */
 export const PRESETS: (readonly [number, number])[] = [
@@ -43,7 +43,7 @@ export const PRESETS: (readonly [number, number])[] = [
 
 /** For trying out what happens when a session ends, without the wait. Never true on the live site. */
 const TESTING = import.meta.env.DEV || import.meta.env.MODE === 'preview';
-if (TESTING) PRESETS.push([FIVE_SECONDS, FIVE_SECONDS]);
+if (TESTING) PRESETS.push([10 * SECOND, 5 * SECOND]);
 
 /** While a finished session or break waits for the person: the first of a few sounds after this... */
 export const REMIND_AFTER_MS = TESTING ? 5_000 : 60_000;
