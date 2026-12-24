@@ -1,4 +1,4 @@
-/* Only the characters of the quotes in src/quotes.ts, from LXGW WenKai. Others fall back to the system's KaiTi. */
+/* Only the characters of src/quotes.ts and src/collection.ts, from LXGW WenKai. Others fall back to the system's KaiTi. */
 @font-face {
   font-family: 'Quote Chinese';
   /* It is upright, but goes with an italic. */

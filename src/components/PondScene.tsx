@@ -19,8 +19,8 @@ export function PondScene(props: {
   /** Each new one makes a ripple there, without a sound. */
   drop?: { x: number; y: number };
 }) {
-  const plants = useRef<HTMLCanvasElement>(null);
   const water = useRef<HTMLCanvasElement>(null);
+  const koiCanvas = useRef<HTMLCanvasElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
   const above = useRef<HTMLCanvasElement>(null);
   const pond = useRef<Pond>(null);
@@ -29,10 +29,10 @@ export function PondScene(props: {
 
   useEffect(() => {
     pond.current = createPond({
-      canvas: water.current!,
+      canvas: koiCanvas.current!,
       surface: surface.current!,
       frogs: above.current!,
-      plants: plants.current!,
+      water: water.current!,
       picture: pictureUrl,
       koi: 0,
     });
@@ -58,8 +58,8 @@ export function PondScene(props: {
 
   return (
     <div className="pond" hidden={props.hidden}>
-      <canvas ref={plants} className="surface" aria-hidden="true" />
-      <canvas ref={water} aria-label="Koi pond" />
+      <canvas ref={water} className="surface" aria-hidden="true" />
+      <canvas ref={koiCanvas} aria-label="Koi pond" />
       <canvas ref={surface} className="surface" aria-hidden="true" />
       <canvas ref={above} className="surface" aria-hidden="true" />
     </div>

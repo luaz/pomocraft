@@ -5,19 +5,20 @@
 // - setBloom() opens and closes the lotus flowers;
 // - setFrogs() shows the frogs of frogs.ts, which have a canvas of their own above the leaves;
 // - ripple() makes one without a click or a sound;
-// - the painted plants sway, on a canvas of plants.ts below the fish;
+// - the painted water moves with sunlight on it, and the plants sway: water.ts, on a canvas below the fish;
 // - everything a click touches has a sound of sounds.ts, also a frog, a leaf and the plants;
 // - close to the shore a click makes a small ripple, where it did nothing before;
 // - destroy() removes every listener.
 import { createFrogs } from './frogs';
-import { createPlants, PICTURE } from './plants';
+import { PICTURE } from './plants';
 import { createPondSounds } from './sounds';
+import { createWater } from './water';
 
 export function createPond({
   canvas,
   surface: surfaceCanvas,
   frogs: frogCanvas,
-  plants: plantCanvas,
+  water: waterCanvas,
   picture,
   koi = 3,
   mode = 'chill',
@@ -45,7 +46,7 @@ export function createPond({
     chill: { fps: 16, pixelRatio: 1, renderScale: 0.75, planningInterval: 0.25 },
     performance: { fps: 60, pixelRatio: 1.5, renderScale: 1, planningInterval: 0.15 },
   };
-  const plants = createPlants(plantCanvas, picture, reduce);
+  const water = createWater(waterCanvas, picture, reduce);
   /** Pixels on the screen for each pixel of the background, which covers the window. */
   const pictureScale = () => Math.max(w / PICTURE.width, h / PICTURE.height);
   let animationMode = mode;
@@ -69,7 +70,7 @@ export function createPond({
     surfaceCanvas.height = Math.round(h * surfaceDpr);
     frogCanvas.width = surfaceCanvas.width;
     frogCanvas.height = surfaceCanvas.height;
-    plants.resize(w, h, pictureScale(), quality.pixelRatio);
+    water.resize(w, h, pictureScale(), quality.pixelRatio);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     surfaceDirty = true;
     surfacePaintTime = -Infinity;
@@ -1050,12 +1051,12 @@ export function createPond({
     }
     resolveKoiContacts();
     frogs.update(dt);
-    plants.update(dt);
+    water.update(dt);
     renderPond(dt);
     scheduleFrame();
   }
   function renderPond(dt = 0) {
-    plants.draw();
+    water.draw();
     ctx.clearRect(0, 0, w, h);
     for (let depth = 0; depth < 2; depth++)
       for (const f of fish) if (f.depth === depth) drawFish(f);
@@ -1128,7 +1129,7 @@ export function createPond({
       if (frog) return play(frog.voice, touchVolume);
       if (pad) return play('leaf', touchVolume);
       const scale = pictureScale();
-      const touched = plants.touch(
+      const touched = water.plantAt(
         (x - w / 2) / scale + PICTURE.width / 2,
         (y - h / 2) / scale + PICTURE.height / 2,
       );
@@ -1191,7 +1192,7 @@ export function createPond({
       animationPaused = true;
       stopFrames();
       listeners.abort();
-      plants.destroy();
+      water.destroy();
     },
     setMode(m) {
       if (m === animationMode) return;

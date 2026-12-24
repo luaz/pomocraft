@@ -1,4 +1,5 @@
 import { expect, test } from 'vitest';
+import { COLLECTION } from '../src/collection';
 import {
   isLong,
   missingOriginals,
@@ -28,6 +29,30 @@ test('a new quote is next, and an empty one or an empty list shows nothing', () 
   expect(nextQuote([], turn)).toEqual({ shown: [] });
 });
 
+test('with the collection, quotes are random, and take turns with the own ones', () => {
+  const collection = list('x', 'y', 'z');
+  let turn: ReturnType<typeof nextQuote> = { shown: [] };
+  const show = (quotes: { text: string }[], count: number) =>
+    Array.from({ length: count }, () => {
+      turn = nextQuote(quotes, turn, collection, () => 0.99);
+      return turn.current!.text;
+    });
+  expect(show(list('a', 'b'), 7).join('')).toBe('azbyaxb');
+  // All of the collection was shown, so it starts over.
+  expect(show(list('a', 'b'), 1)).toEqual(['z']);
+  // The originals are not the person's own, so they are among the random ones.
+  const rest = show(QUOTES, 23);
+  expect(new Set(rest).size).toBe(23);
+  expect(show([], 6).filter((text) => 'xyz'.includes(text))).toHaveLength(6);
+});
+
+test('the collection has no doubles, and nothing too long', () => {
+  const texts = [...QUOTES, ...COLLECTION].map((q) => q.text);
+  expect(new Set(texts).size).toBe(texts.length);
+  expect(COLLECTION.filter((q) => q.text.length > 110)).toEqual([]);
+  expect(COLLECTION.some(needsSystemFont)).toBe(false);
+});
+
 test('reads quotes and authors from pasted lines', () => {
   expect(
     parseQuotes(
@@ -47,7 +72,7 @@ test('reads quotes and authors from pasted lines', () => {
 test('knows the missing originals, and what our Chinese font can show', () => {
   expect(missingOriginals(QUOTES.slice(2))).toEqual(QUOTES.slice(0, 2));
   expect(QUOTES.some(needsSystemFont)).toBe(false);
-  expect(needsSystemFont({ text: '千里之行' })).toBe(true);
+  expect(needsSystemFont({ text: '龟虽寿' })).toBe(true);
   expect(needsSystemFont({ text: 'Slow is smooth' })).toBe(false);
   expect(QUOTES.some(isLong)).toBe(false);
 });

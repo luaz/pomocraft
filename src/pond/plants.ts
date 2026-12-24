@@ -1,6 +1,6 @@
-// The painted plants around the pond, moved by a light wind. The photo itself stays the background.
-// Above it, a canvas shows only the parts with plants, on a fine grid whose points are pushed aside:
-// not at all where a stem is rooted, most at its tip, and fading out in the water around it.
+// The painted plants around the pond, moved by a light wind. A fine grid lies over the picture. Its
+// points are pushed aside: not at all where a stem is rooted, most at its tip, and fading out in the
+// water around it. water.ts draws the result.
 
 /** The size of pond.jpg. All places below are pixels in it. */
 export const PICTURE = { width: 1672, height: 941 };
@@ -428,10 +428,8 @@ const PAD_DRIFT = 2.2;
 /** Around a plant, the picture gives way over this distance. Less would fold it at the tips. */
 const SOFT = 24;
 const CELL = 10;
-/** The most a plant moves, wind and touch together. */
-const MAX_OFFSET = 12;
 
-const smooth = (t: number) => {
+export const smooth = (t: number) => {
   const c = Math.min(1, Math.max(0, t));
   return c * c * (3 - 2 * c);
 };
@@ -444,9 +442,6 @@ interface Plant {
   sway: number;
   pace: number;
   phase: number;
-  /** After a touch it swings like a spring. */
-  swing: number;
-  speed: number;
   /** How much of a place belongs to it, 0 to 1, and how far along the stem that is. */
   at(x: number, y: number): { cover: number; along: number };
 }
@@ -466,8 +461,6 @@ function stemPlant({ path, width, sway }: Stem, i: number): Plant {
     sway,
     pace: 1.1 + ((i * 0.37) % 0.6),
     phase: i * 2.4,
-    swing: 0,
-    speed: 0,
     at(x, y) {
       let nearest = Infinity,
         along = 0,
@@ -494,8 +487,6 @@ const padPlant = ([px, py, radius]: number[], i: number): Plant => ({
   sway: PAD_DRIFT,
   pace: 0.45 + ((i * 0.13) % 0.25),
   phase: i * 1.9,
-  swing: 0,
-  speed: 0,
   at: (x, y) => ({
     cover: smooth(1 - (Math.hypot(x - px, y - py) - radius) / SOFT),
     along: 1,
@@ -506,20 +497,17 @@ const padPlant = ([px, py, radius]: number[], i: number): Plant => ({
 const wind = (time: number, x: number) =>
   0.55 + 0.3 * Math.sin(time * 0.37 - x * 0.0025) + 0.15 * Math.sin(time * 0.83 - x * 0.004 + 1.3);
 
-/** The moving grid, without the drawing. `calm`: no wind, for people who asked for less motion. */
+/** The grid over the whole picture. `calm`: no wind, for people who asked for less motion. */
 export function createSway(calm = false) {
   const plants = [...STEMS.map(stemPlant), ...PADS.map(padPlant)];
   const columns = Math.ceil(PICTURE.width / CELL),
     rows = Math.ceil(PICTURE.height / CELL);
-  const place = (column: number, row: number) => [
-    Math.min(PICTURE.width, column * CELL),
-    Math.min(PICTURE.height, row * CELL),
-  ];
 
-  // Which plants move each point of the grid, and how much.
-  const holds = Array.from({ length: (columns + 1) * (rows + 1) }, (_, i) => {
-    const [x, y] = place(i % (columns + 1), Math.floor(i / (columns + 1)));
-    const all = plants
+  // Which plants move each point, and how much.
+  const grid = Array.from({ length: (columns + 1) * (rows + 1) }, (_, i) => {
+    const x = Math.min(PICTURE.width, (i % (columns + 1)) * CELL),
+      y = Math.min(PICTURE.height, Math.floor(i / (columns + 1)) * CELL);
+    const near = plants
       .map((plant) => ({ plant, ...plant.at(x, y) }))
       .filter(({ cover }) => cover > 0);
     // Where plants overlap they share the point.
@@ -527,67 +515,52 @@ export function createSway(calm = false) {
       1 /
       Math.max(
         1,
-        all.reduce((sum, { cover }) => sum + cover, 0),
+        near.reduce((sum, { cover }) => sum + cover, 0),
       );
-    return all.map(({ plant, cover, along }) => ({
+    const holds = near.map(({ plant, cover, along }) => ({
       plant,
       along,
       weight: cover * share * (plant.bend ? along ** 1.5 : 1),
-      cover,
     }));
+    return { i, x, y, holds, cover: Math.max(0, ...near.map(({ cover }) => cover)) };
   });
+  // Those that move come first, so that only their part has to be renewed for each frame.
+  const points = [...grid].sort((a, b) => +!a.holds.length - +!b.holds.length);
+  const moving = points.filter(({ holds }) => holds.length);
+  const numbers = new Uint16Array(points.length);
+  points.forEach(({ i }, n) => (numbers[i] = n));
 
-  // Only the cells with plants, as two triangles each.
-  const numbers = new Map<number, number>();
-  const corner = (i: number) => {
-    if (!numbers.has(i)) numbers.set(i, numbers.size);
-    return numbers.get(i)!;
-  };
   const triangles: number[] = [];
   for (let row = 0; row < rows; row++)
     for (let column = 0; column < columns; column++) {
       const a = row * (columns + 1) + column,
-        b = a + 1,
-        c = a + columns + 1,
-        d = c + 1;
-      if ([a, b, c, d].some((i) => holds[i].length))
-        triangles.push(...[a, b, c, b, d, c].map(corner));
+        c = a + columns + 1;
+      for (const corner of [a, a + 1, c, a + 1, c + 1, c]) triangles.push(numbers[corner]);
     }
-  const used = [...numbers.keys()];
-  /** Of each point: x, y, and how opaque it is, so that the edges blend into the background. */
-  const points = new Float32Array(
-    used.flatMap((i) => [
-      ...place(i % (columns + 1), Math.floor(i / (columns + 1))),
-      Math.min(1, 6 * Math.max(0, ...holds[i].map(({ cover }) => cover))),
-    ]),
-  );
-  const moved = used.map((i) => holds[i]);
-  /** Of each point: how far it is moved now, in x and y. */
-  const offsets = new Float32Array(used.length * 2);
+  /** How far each moving point is from its place now, in x and y. */
+  const offsets = new Float32Array(moving.length * 2);
   let time = 0;
 
   function bendAll() {
+    if (calm) return;
     const gusts = new Map(plants.map((plant) => [plant, wind(time, plant.x)]));
-    moved.forEach((hold, i) => {
+    moving.forEach(({ holds }, i) => {
       let dx = 0,
         dy = 0;
-      for (const { plant, along, weight } of hold) {
+      for (const { plant, along, weight } of holds) {
         const { sway, phase, pace, bend } = plant;
         const angle = time * pace + phase;
         if (!bend) {
-          const drift = calm ? 0 : sway;
-          dx += weight * (drift * Math.sin(angle) + plant.swing * 0.5);
-          dy += weight * (drift * 0.6 * Math.cos(angle * 0.8) + plant.swing * 0.3);
+          dx += weight * sway * Math.sin(angle);
+          dy += weight * sway * 0.6 * Math.cos(angle * 0.8);
           continue;
         }
         const gust = gusts.get(plant)!;
         // The tip follows a little later than the stem.
-        const blown = calm
-          ? 0
-          : sway * (0.5 * gust + (0.15 + 0.35 * gust) * Math.sin(angle - along * 0.9));
-        const offset = Math.max(-MAX_OFFSET, Math.min(MAX_OFFSET, blown + plant.swing));
-        dx += weight * offset * bend[0];
-        dy += weight * offset * bend[1];
+        const blown =
+          sway * (0.5 * gust + (0.15 + 0.35 * gust) * Math.sin(angle - along * 0.9)) * weight;
+        dx += blown * bend[0];
+        dy += blown * bend[1];
       }
       offsets[i * 2] = dx;
       offsets[i * 2 + 1] = dy;
@@ -596,147 +569,19 @@ export function createSway(calm = false) {
   bendAll();
 
   return {
-    points,
+    /** `cover`: how much of the point belongs to a plant, 0 to 1. */
+    points: points.map(({ x, y, cover }) => ({ x, y, cover })),
     offsets,
     triangles: new Uint16Array(triangles),
     update(dt: number) {
       time += dt;
-      for (const plant of plants) {
-        plant.speed += (-45 * plant.swing - 3.2 * plant.speed) * dt;
-        plant.swing += plant.speed * dt;
-      }
       bendAll();
     },
-    /** Someone brushes against the plants here, which swing. Returns what was touched, if anything. */
-    touch(x: number, y: number): 'plant' | 'pad' | undefined {
-      let touched: 'plant' | 'pad' | undefined;
-      for (const plant of plants) {
-        const { cover } = plant.at(x, y);
-        // Half way out of its soft edge, a click is beside the plant.
-        if (cover < 0.85) continue;
-        plant.speed = plant.bend ? 50 : 20;
-        if (touched !== 'plant') touched = plant.bend ? 'plant' : 'pad';
-      }
-      return touched;
-    },
-  };
-}
-
-const VERTEX = `#version 300 es
-in vec3 point;
-in vec2 offset;
-uniform vec2 size;
-uniform vec2 scale;
-out vec2 at;
-out float opacity;
-void main() {
-  at = point.xy / size;
-  opacity = point.z;
-  vec2 centred = (point.xy + offset - size / 2.0) * scale;
-  gl_Position = vec4(centred.x, -centred.y, 0, 1);
-}`;
-const FRAGMENT = `#version 300 es
-precision mediump float;
-in vec2 at;
-in float opacity;
-uniform sampler2D picture;
-out vec4 color;
-void main() {
-  color = vec4(texture(picture, at).rgb * opacity, opacity);
-}`;
-
-/** Draws the plants on `canvas`. Without WebGL it stays empty, and the picture behind it still. */
-export function createPlants(canvas: HTMLCanvasElement, pictureUrl: string, calm: boolean) {
-  const sway = createSway(calm);
-  const gl = canvas.getContext('webgl2', { antialias: false, powerPreference: 'low-power' });
-  const picture = new Image();
-  let ready = false,
-    scale = [1, 1];
-
-  function prepare() {
-    if (!gl || !picture.naturalWidth) return;
-    const program = gl.createProgram();
-    for (const [type, source] of [
-      [gl.VERTEX_SHADER, VERTEX],
-      [gl.FRAGMENT_SHADER, FRAGMENT],
-    ] as const) {
-      const shader = gl.createShader(type)!;
-      gl.shaderSource(shader, source);
-      gl.compileShader(shader);
-      gl.attachShader(program, shader);
-    }
-    gl.linkProgram(program);
-    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) return;
-    gl.useProgram(program);
-
-    const attribute = (name: string, values: Float32Array, size: number, usage: number) => {
-      gl.bindBuffer(gl.ARRAY_BUFFER, gl.createBuffer());
-      gl.bufferData(gl.ARRAY_BUFFER, values, usage);
-      const location = gl.getAttribLocation(program, name);
-      gl.enableVertexAttribArray(location);
-      gl.vertexAttribPointer(location, size, gl.FLOAT, false, 0, 0);
-    };
-    attribute('point', sway.points, 3, gl.STATIC_DRAW);
-    // The last one stays bound, for draw() to renew.
-    attribute('offset', sway.offsets, 2, gl.DYNAMIC_DRAW);
-    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, gl.createBuffer());
-    gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, sway.triangles, gl.STATIC_DRAW);
-
-    gl.bindTexture(gl.TEXTURE_2D, gl.createTexture());
-    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, picture);
-    gl.generateMipmap(gl.TEXTURE_2D);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
-    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
-    gl.uniform2f(gl.getUniformLocation(program, 'size'), PICTURE.width, PICTURE.height);
-    gl.uniform2fv(gl.getUniformLocation(program, 'scale'), scale);
-    ready = true;
-  }
-
-  function draw() {
-    if (!gl || !ready) return;
-    gl.clear(gl.COLOR_BUFFER_BIT);
-    gl.bufferSubData(gl.ARRAY_BUFFER, 0, sway.offsets);
-    gl.drawElements(gl.TRIANGLES, sway.triangles.length, gl.UNSIGNED_SHORT, 0);
-  }
-
-  const start = () => {
-    prepare();
-    draw();
-  };
-  const lost = (e: Event) => {
-    // Lets the browser give it back later.
-    e.preventDefault();
-    ready = false;
-  };
-  if (gl) {
-    canvas.addEventListener('webglcontextlost', lost);
-    canvas.addEventListener('webglcontextrestored', start);
-    picture.addEventListener('load', start);
-    picture.src = pictureUrl;
-  }
-
-  return {
-    update: sway.update,
-    touch: sway.touch,
-    draw,
-    /** `cover` is the size of the picture on the screen, compared to its own. */
-    resize(width: number, height: number, cover: number, pixelRatio: number) {
-      if (!gl) return;
-      // Finer than the picture itself would show nothing more.
-      const ratio = Math.min(devicePixelRatio || 1, Math.max(pixelRatio, 1 / cover));
-      canvas.width = Math.round(width * ratio);
-      canvas.height = Math.round(height * ratio);
-      gl.viewport(0, 0, canvas.width, canvas.height);
-      scale = [(2 * cover) / width, (2 * cover) / height];
-      const program = gl.getParameter(gl.CURRENT_PROGRAM) as WebGLProgram | null;
-      if (program) gl.uniform2fv(gl.getUniformLocation(program, 'scale'), scale);
-    },
-    destroy() {
-      ready = false;
-      picture.removeEventListener('load', start);
-      canvas.removeEventListener('webglcontextlost', lost);
-      canvas.removeEventListener('webglcontextrestored', start);
+    /** What grows at this place, if anything. */
+    plantAt(x: number, y: number): 'plant' | 'pad' | undefined {
+      // Half way out of its soft edge, a click is beside the plant.
+      const here = plants.filter((plant) => plant.at(x, y).cover >= 0.85);
+      if (here.length) return here.some((plant) => plant.bend) ? 'plant' : 'pad';
     },
   };
 }

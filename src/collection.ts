@@ -1,0 +1,385 @@
+import type { Quote } from './quotes';
+
+/**
+ * Quotes gathered from the internet and chosen by hand, about work, patience, calm and beginnings. They are shown at
+ * random beside the person's own list. The English ones are from the open Quotable collection
+ * (github.com/quotable-io/data), the Chinese ones are lines of the classics.
+ */
+export const COLLECTION: Quote[] = [
+  {
+    text: 'In the depth of winter, I finally learned that there was within me an invincible summer.',
+    author: 'Albert Camus',
+  },
+  {
+    text: 'To follow, without halt, one aim: There is the secret of success.',
+    author: 'Anna Pavlova',
+  },
+  { text: 'Pick battles big enough to matter, small enough to win.', author: 'Jonathan Kozol' },
+  { text: 'Each day provides its own gifts.', author: 'Marcus Aurelius' },
+  { text: 'Nothing great was ever achieved without enthusiasm.', author: 'Ralph Waldo Emerson' },
+  { text: 'Well done is better than well said.', author: 'Benjamin Franklin' },
+  {
+    text: 'Do not give your attention to what others do or fail to do; give it to what you do or fail to do.',
+    author: 'Dhammapada',
+  },
+  { text: 'You can’t stop the waves, but you can learn to surf.', author: 'Jon Kabat-Zinn' },
+  {
+    text: 'I never see what has been done; I only see what remains to be done.',
+    author: 'Marie Curie',
+  },
+  { text: 'Do more than dream: work.', author: 'William Arthur Ward' },
+  {
+    text: 'Quality is never an accident; it is always the result of intelligent effort.',
+    author: 'John Ruskin',
+  },
+  {
+    text: 'It’s the little details that are vital. Little things make big things happen.',
+    author: 'John Wooden',
+  },
+  { text: 'You must do the things you think you cannot do.', author: 'Eleanor Roosevelt' },
+  { text: 'Adopt the pace of nature: her secret is patience.', author: 'Ralph Waldo Emerson' },
+  {
+    text: 'Don’t leave a stone unturned. It’s always something, to know you have done the most you could.',
+    author: 'Charles Dickens',
+  },
+  {
+    text: 'Good thoughts are no better than good dreams, unless they be executed.',
+    author: 'Ralph Waldo Emerson',
+  },
+  { text: 'Be great in act, as you have been in thought.', author: 'William Shakespeare' },
+  { text: 'Between saying and doing, many a pair of shoes is worn out.', author: 'Iris Murdoch' },
+  {
+    text: 'All difficult things have their origin in that which is easy, and great things in that which is small.',
+    author: 'Laozi',
+  },
+  { text: 'Nothing happens unless first we dream.', author: 'Carl Sandburg' },
+  { text: 'He who knows that enough is enough will always have enough.', author: 'Laozi' },
+  { text: 'Difficulties are things that show a person what they are.', author: 'Epictetus' },
+  {
+    text: 'Practice yourself, for heaven’s sake in little things, and then proceed to greater.',
+    author: 'Epictetus',
+  },
+  { text: 'Think like a man of action; act like a man of thought.', author: 'Henri Bergson' },
+  {
+    text: 'Patience and perseverance have a magical effect before which difficulties disappear and obstacles vanish.',
+    author: 'John Adams',
+  },
+  {
+    text: 'A little knowledge that acts is worth infinitely more than much knowledge that is idle.',
+    author: 'Kahlil Gibran',
+  },
+  { text: 'Knowledge is of no value unless you put it into practice.', author: 'Anton Chekhov' },
+  {
+    text: 'In action a great heart is the chief qualification. In work, a great head.',
+    author: 'Arthur Schopenhauer',
+  },
+  { text: 'The time to repair the roof is when the sun is shining.', author: 'John F. Kennedy' },
+  { text: 'To climb steep hills requires a slow pace at first.', author: 'William Shakespeare' },
+  {
+    text: 'To accomplish great things, we must not only act, but also dream; not only plan, but also believe.',
+    author: 'Anatole France',
+  },
+  { text: 'Begin, be bold, and venture to be wise.', author: 'Horace' },
+  { text: 'No day in which you learn something is a complete loss.', author: 'David Eddings' },
+  { text: 'Take rest; a field that has rested gives a bountiful crop.', author: 'Ovid' },
+  { text: 'Discipline is the bridge between goals and accomplishment.', author: 'Jim Rohn' },
+  { text: 'Conditions fall apart. Persist with diligence.', author: 'The Buddha' },
+  {
+    text: 'Sometimes the most important thing in a whole day is the rest we take between two deep breaths.',
+    author: 'Etty Hillesum',
+  },
+  { text: 'Let the beauty of what you love be what you do.', author: 'Rumi' },
+  {
+    text: 'The least movement is of importance to all nature. The entire ocean is affected by a pebble.',
+    author: 'Blaise Pascal',
+  },
+  {
+    text: 'Setting goals is the first step in turning the invisible into the visible.',
+    author: 'Tony Robbins',
+  },
+  { text: 'Commitment is an act, not a word.', author: 'Jean-Paul Sartre' },
+  {
+    text: 'Nothing is softer or more flexible than water, yet nothing can resist it.',
+    author: 'Laozi',
+  },
+  {
+    text: 'Lose an hour in the morning, and you will spend all day looking for it.',
+    author: 'Richard Whately',
+  },
+  { text: 'Nothing diminishes anxiety faster than action.', author: 'Walter Inglis Anderson' },
+  { text: 'Start where you are. Use what you have. Do what you can.', author: 'Arthur Ashe' },
+  { text: 'All is flux; nothing stays still.', author: 'Heraclitus' },
+  { text: 'A day of worry is more exhausting than a day of work.', author: 'John Lubbock' },
+  {
+    text: 'I’m not afraid of storms, for I’m learning how to sail my ship.',
+    author: 'Louisa May Alcott',
+  },
+  {
+    text: 'Excellence is to do a common thing in an uncommon way.',
+    author: 'Booker T. Washington',
+  },
+  {
+    text: 'Divide each difficulty into as many parts as is feasible and necessary to resolve it.',
+    author: 'René Descartes',
+  },
+  { text: 'The fall of dropping water wears away the stone.', author: 'Lucretius' },
+  { text: 'Victory belongs to the most persevering.', author: 'Napoleon' },
+  { text: 'Without courage, wisdom bears no fruit.', author: 'Baltasar Gracián' },
+  { text: 'The two most powerful warriors are patience and time.', author: 'Leo Tolstoy' },
+  { text: 'Time stays long enough for anyone who will use it.', author: 'Leonardo da Vinci' },
+  {
+    text: 'Let me tell you the secret that has led me to my goal: my strength lies solely in my tenacity.',
+    author: 'Louis Pasteur',
+  },
+  { text: 'Do not turn back when you are just at the goal.', author: 'Publilius Syrus' },
+  {
+    text: 'It is a characteristic of wisdom not to do desperate things.',
+    author: 'Henry David Thoreau',
+  },
+  {
+    text: 'We cannot do everything at once, but we can do something at once.',
+    author: 'Calvin Coolidge',
+  },
+  {
+    text: 'The best preparation for tomorrow is doing your best today.',
+    author: 'H. Jackson Brown Jr.',
+  },
+  {
+    text: 'Be faithful in small things because it is in them that your strength lies.',
+    author: 'Mother Teresa',
+  },
+  { text: 'Inspiration exists, but it has to find us working.', author: 'Pablo Picasso' },
+  {
+    text: 'If you cannot do great things, do small things in a great way.',
+    author: 'Napoleon Hill',
+  },
+  {
+    text: 'Let your hook always be cast; in the pool where you least expect it, there will be a fish.',
+    author: 'Ovid',
+  },
+  { text: 'Either I will find a way, or I will make one.', author: 'Philip Sidney' },
+  { text: 'Act as if what you do makes a difference. It does.', author: 'William James' },
+  { text: 'Time is the wisest counsellor of all.', author: 'Pericles' },
+  { text: 'Life shrinks or expands in proportion to one’s courage.', author: 'Anaïs Nin' },
+  {
+    text: 'If you focus on results, you will never change. If you focus on change, you will get results.',
+    author: 'Jack Dixon',
+  },
+  { text: 'All know the way; few actually walk it.', author: 'Bodhidharma' },
+  { text: 'Wisdom begins in wonder.', author: 'Socrates' },
+  {
+    text: 'The sum of wisdom is that time is never lost that is devoted to work.',
+    author: 'Ralph Waldo Emerson',
+  },
+  { text: 'Smile, breathe and go slowly.', author: 'Thích Nhất Hạnh' },
+  {
+    text: 'If you love life, don’t waste time, for time is what life is made up of.',
+    author: 'Bruce Lee',
+  },
+  { text: 'Error is discipline through which we advance.', author: 'William Ellery Channing' },
+  { text: 'To accomplish great things, we must dream as well as act.', author: 'Anatole France' },
+  {
+    text: 'You cannot step twice into the same river, for other waters are continually flowing in.',
+    author: 'Heraclitus',
+  },
+  {
+    text: 'How wonderful it is that nobody need wait a single moment before starting to improve the world.',
+    author: 'Anne Frank',
+  },
+  {
+    text: 'The greatest mistake you can make in life is to be continually fearing you will make one.',
+    author: 'Elbert Hubbard',
+  },
+  { text: 'The secret of success is constancy to purpose.', author: 'Benjamin Disraeli' },
+  {
+    text: 'Make the best use of what is in your power and take the rest as it happens.',
+    author: 'Epictetus',
+  },
+  { text: 'The journey of a thousand miles begins with one step.', author: 'Laozi' },
+  { text: 'All great achievements require time.', author: 'Maya Angelou' },
+  {
+    text: 'A really great talent finds its happiness in execution.',
+    author: 'Johann Wolfgang von Goethe',
+  },
+  { text: 'Time is the most valuable thing a man can spend.', author: 'Theophrastus' },
+  {
+    text: 'Obstacles are those things you see when you take your eyes off the goal.',
+    author: 'Hannah More',
+  },
+  {
+    text: 'The future is completely open, and we are writing it moment to moment.',
+    author: 'Pema Chödrön',
+  },
+  { text: 'Good luck is another name for tenacity of purpose.', author: 'Ralph Waldo Emerson' },
+  { text: 'Without hard work, nothing grows but weeds.', author: 'Gordon Hinckley' },
+  {
+    text: 'Small opportunities are often the beginning of great enterprises.',
+    author: 'Demosthenes',
+  },
+  { text: 'Learning never exhausts the mind.', author: 'Leonardo da Vinci' },
+  { text: 'He who is fixed to a star does not change his mind.', author: 'Leonardo da Vinci' },
+  { text: 'We aim above the mark to hit the mark.', author: 'Ralph Waldo Emerson' },
+  { text: 'Patience is the companion of wisdom.', author: 'Augustine of Hippo' },
+  {
+    text: 'There are many ways of going forward, but only one way of standing still.',
+    author: 'Franklin D. Roosevelt',
+  },
+  { text: 'They can do all because they think they can.', author: 'Virgil' },
+  {
+    text: 'Action may not always bring happiness; but there is no happiness without action.',
+    author: 'Benjamin Disraeli',
+  },
+  {
+    text: 'First say to yourself what you would be; and then do what you have to do.',
+    author: 'Epictetus',
+  },
+  {
+    text: 'Give whatever you are doing and whoever you are with the gift of your attention.',
+    author: 'Jim Rohn',
+  },
+  { text: 'With the new day comes new strength and new thoughts.', author: 'Eleanor Roosevelt' },
+  { text: 'In all things of nature there is something of the marvelous.', author: 'Aristotle' },
+  {
+    text: 'If you spend too much time thinking about a thing, you’ll never get it done.',
+    author: 'Bruce Lee',
+  },
+  { text: 'Skill to do comes of doing.', author: 'Ralph Waldo Emerson' },
+  {
+    text: 'It’s important to know that words don’t move mountains. Work, exacting work moves mountains.',
+    author: 'Danilo Dolci',
+  },
+  {
+    text: 'If we are not fully ourselves, truly in the present moment, we miss everything.',
+    author: 'Thích Nhất Hạnh',
+  },
+  {
+    text: 'Watch the little things; a small leak will sink a great ship.',
+    author: 'Benjamin Franklin',
+  },
+  {
+    text: 'Begin at once to live and count each separate day as a separate life.',
+    author: 'Seneca the Younger',
+  },
+  {
+    text: 'Work while you have the light. You are responsible for the talent that has been entrusted to you.',
+    author: 'Henri-Frédéric Amiel',
+  },
+  { text: 'Well begun is half done.', author: 'Aristotle' },
+  {
+    text: 'No yesterdays are ever wasted for those who give themselves to today.',
+    author: 'Brendan Behan',
+  },
+  { text: 'A ruffled mind makes a restless pillow.', author: 'Charlotte Brontë' },
+  { text: 'Either you run the day or the day runs you.', author: 'Jim Rohn' },
+  { text: 'In seed time learn, in harvest teach, in winter enjoy.', author: 'William Blake' },
+  {
+    text: 'We can do no great things, only small things with great love.',
+    author: 'Mother Teresa',
+  },
+  {
+    text: 'What is not started today is never finished tomorrow.',
+    author: 'Johann Wolfgang von Goethe',
+  },
+  {
+    text: 'Loss is nothing else but change, and change is Nature’s delight.',
+    author: 'Marcus Aurelius',
+  },
+  {
+    text: 'Nature is a mutable cloud which is always and never the same.',
+    author: 'Ralph Waldo Emerson',
+  },
+  {
+    text: 'In three words I can sum up everything I’ve learned about life: it goes on.',
+    author: 'Robert Frost',
+  },
+  { text: 'One today is worth two tomorrows.', author: 'Benjamin Franklin' },
+  { text: 'The best way out is always through.', author: 'Robert Frost' },
+  { text: 'Never mistake motion for action.', author: 'Ernest Hemingway' },
+  { text: 'There is no greater harm than that of time wasted.', author: 'Michelangelo' },
+  {
+    text: 'It has long been an axiom of mine that the little things are infinitely the most important.',
+    author: 'Arthur Conan Doyle',
+  },
+  { text: 'The beginning is always today.', author: 'Mary Wollstonecraft' },
+  { text: 'Nothing will work unless you do.', author: 'Maya Angelou' },
+  {
+    text: 'Thought is the blossom; language the bud; action the fruit behind it.',
+    author: 'Ralph Waldo Emerson',
+  },
+  {
+    text: 'The things that one most wants to do are the things that are probably most worth doing.',
+    author: 'Winifred Holtby',
+  },
+  { text: 'Silence is the sleep that nourishes wisdom.', author: 'Francis Bacon' },
+  {
+    text: 'When a thing is done, it’s done. Don’t look back. Look forward to your next objective.',
+    author: 'George Marshall',
+  },
+  {
+    text: 'The only way to make sense out of change is to plunge into it, move with it, and join the dance.',
+    author: 'Alan Watts',
+  },
+  {
+    text: 'Unless one is able to live fully in the present, the future is a hoax.',
+    author: 'Alan Watts',
+  },
+  { text: 'What you do today can improve all your tomorrows.', author: 'Ralph Marston' },
+  {
+    text: 'A good plan violently executed now is better than a perfect plan executed next week.',
+    author: 'George S. Patton',
+  },
+  {
+    text: 'Knowing is not enough; we must apply. Willing is not enough; we must do.',
+    author: 'Johann Wolfgang von Goethe',
+  },
+  { text: 'Don’t watch the clock; do what it does. Keep going.', author: 'Sam Levenson' },
+  { text: 'The most effective way to do it, is to do it.', author: 'Amelia Earhart' },
+  {
+    text: 'Never give up, for that is just the place and time that the tide will turn.',
+    author: 'Harriet Beecher Stowe',
+  },
+  { text: 'A disciplined mind brings happiness.', author: 'The Buddha' },
+  {
+    text: 'Irrigators channel waters; fletchers straighten arrows; carpenters bend wood; the wise master themselves.',
+    author: 'The Buddha',
+  },
+  { text: 'Resolutely train yourself to attain peace.', author: 'The Buddha' },
+  { text: 'You yourself must strive. The Buddhas only point the way.', author: 'The Buddha' },
+  {
+    text: 'I don’t look to jump over 7-foot bars; I look around for 1-foot bars that I can step over.',
+    author: 'Warren Buffett',
+  },
+  { text: '工欲善其事，必先利其器', author: '论语' },
+  { text: '温故而知新，可以为师矣', author: '论语' },
+  { text: '学而不思则罔，思而不学则殆', author: '论语' },
+  { text: '知之者不如好之者，好之者不如乐之者', author: '论语' },
+  { text: '逝者如斯夫，不舍昼夜', author: '论语' },
+  { text: '三军可夺帅也，匹夫不可夺志也', author: '论语' },
+  { text: '欲速则不达', author: '论语' },
+  { text: '士不可以不弘毅，任重而道远', author: '论语' },
+  { text: '岁寒，然后知松柏之后凋也', author: '论语' },
+  { text: '君子欲讷于言而敏于行', author: '论语' },
+  { text: '人无远虑，必有近忧', author: '论语' },
+  { text: '发愤忘食，乐以忘忧', author: '论语' },
+  { text: '博学而笃志，切问而近思', author: '论语' },
+  { text: '学而时习之，不亦说乎', author: '论语' },
+  { text: '苟日新，日日新，又日新', author: '大学' },
+  { text: '知止而后有定，定而后能静', author: '大学' },
+  { text: '心不在焉，视而不见，听而不闻', author: '大学' },
+  { text: '博学之，审问之，慎思之，明辨之，笃行之', author: '中庸' },
+  { text: '人一能之，己百之；人十能之，己千之', author: '中庸' },
+  { text: '凡事豫则立，不豫则废', author: '中庸' },
+  { text: '行远必自迩', author: '中庸' },
+  { text: '有意栽花花不发，无心插柳柳成荫', author: '增广贤文' },
+  { text: '欲穷千里目，更上一层楼', author: '王之涣' },
+  { text: '行到水穷处，坐看云起时', author: '王维' },
+  { text: '长风破浪会有时，直挂云帆济沧海', author: '李白' },
+  { text: '问渠那得清如许？为有源头活水来', author: '朱熹' },
+  { text: '千里之行，始于足下', author: '老子' },
+  { text: '合抱之木，生于毫末；九层之台，起于累土', author: '老子' },
+  { text: '天下难事，必作于易；天下大事，必作于细', author: '老子' },
+  { text: '上善若水', author: '老子' },
+  { text: '胜人者有力，自胜者强', author: '老子' },
+  { text: '不积跬步，无以至千里；不积小流，无以成江海', author: '荀子' },
+  { text: '锲而不舍，金石可镂', author: '荀子' },
+];

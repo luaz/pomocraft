@@ -28,9 +28,9 @@ export function createPond(options: {
   surface: HTMLCanvasElement;
   /** For the frogs, above the surface. */
   frogs: HTMLCanvasElement;
-  /** For the plants around the pond, below everything else. */
-  plants: HTMLCanvasElement;
-  /** The address of the background picture, which the plants are taken from. */
+  /** For the moving water and plants, below everything else. */
+  water: HTMLCanvasElement;
+  /** The address of the background picture, which the water and plants are taken from. */
   picture: string;
   koi?: number;
   mode?: PondMode;
