@@ -15,7 +15,8 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
 - `src/timer.ts`: the timer as pure functions. `src/session.ts` runs it; `src/record.ts` saves finished sessions.
 - `src/tasks.ts`, `src/stats.ts`, `src/backup.ts`: logic without UI, covered by `test/`.
 - `src/settings.ts`: preferences in localStorage. `src/alerts.ts`: sounds and notifications.
-- `src/quotes.ts`: the quotes shown during a focus, and whose turn it is.
+- `src/quotes.ts`: the quotes shown during a focus, and whose turn it is. The font in
+  `src/assets/fonts` has only the Chinese characters of these quotes, so a new Chinese quote needs a new file.
 - `src/App.tsx` puts the screen together from `src/components/`. All styles are in `src/styles.css`.
 - `src/pond/engine.js`: the koi pond, from `luaz/ambientxp-stillwaterkoi`. Its header lists what was changed.
   `src/pond/frogs.ts`: the frogs on its lily pads, which are our own.

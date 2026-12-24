@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { syncBackgroundSound } from './alerts';
 import { Clock } from './components/Clock';
 import { PlanControl, SceneControls } from './components/Controls';
@@ -40,6 +40,10 @@ export function App() {
   /** Looking at the plan while a session goes on. */
   const [planOpen, setPlanOpen] = useState(false);
 
+  /** Where the quote surfaces. */
+  const [drop, setDrop] = useState<{ x: number; y: number }>();
+  const dropAt = useCallback((x: number, y: number) => setDrop({ x, y }), []);
+
   const running = isRunning(state);
   const moving = running && !isPaused(state);
   const active = state.phase !== 'idle';
@@ -75,6 +79,12 @@ export function App() {
   useEffect(() => {
     if (done) setPlanOpen(true);
   }, [done]);
+
+  // Without this, the first quote would start to surface in another font.
+  useEffect(() => {
+    void document.fonts.load('italic 500 30px "Cormorant Garamond"');
+    void document.fonts.load('italic 500 30px "Quote Chinese"', '心');
+  }, []);
 
   // Breaks are for feeding the fish.
   useEffect(() => setFeeding(state.phase === 'break'), [state.phase]);
@@ -174,6 +184,7 @@ export function App() {
         splashVolume={live ? prefs.ambienceVolume : 0}
         smooth={prefs.smoothPond}
         frogs={prefs.frogs}
+        drop={drop}
       />
       {showPicture && <PictureScene state={state} progress={progress(state, now)} />}
       <div className="shade" />
@@ -200,6 +211,7 @@ export function App() {
         planOpen={active && !focusView}
         onSwitch={() => setDialog('switch')}
         onNotes={setNotesId}
+        onQuote={dropAt}
       />
       {focusView && (
         <SceneControls

@@ -20,12 +20,14 @@ export function PondScene(props: {
   splashVolume: number;
   smooth: boolean;
   frogs: boolean;
+  /** Each new one makes a ripple there, without a sound. */
+  drop?: { x: number; y: number };
 }) {
   const water = useRef<HTMLCanvasElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
   const above = useRef<HTMLCanvasElement>(null);
   const pond = useRef<Pond>(null);
-  const { moving, koi, ready, bloom, feeding, effects, smooth, frogs, splashVolume } = props;
+  const { moving, koi, ready, bloom, feeding, effects, smooth, frogs, splashVolume, drop } = props;
 
   useEffect(() => {
     pond.current = createPond({
@@ -51,6 +53,9 @@ export function PondScene(props: {
   useEffect(() => pond.current!.setEffects(effects), [effects]);
   useEffect(() => pond.current!.setSplashVolume(splashVolume / 100), [splashVolume]);
   useEffect(() => pond.current!.setFrogs(frogs), [frogs]);
+  useEffect(() => {
+    if (drop) pond.current!.ripple(drop.x, drop.y);
+  }, [drop]);
 
   return (
     <div className="pond" hidden={props.hidden}>

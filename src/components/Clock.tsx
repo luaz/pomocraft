@@ -25,6 +25,7 @@ export function Clock(props: {
   onPrimary: () => void;
   onSwitch: () => void;
   onNotes: (taskId: number) => void;
+  onQuote: (x: number, y: number) => void;
 }) {
   const { state, koi, settings, task } = props;
   const { focusMinutes, breakMinutes } = settings;
@@ -61,7 +62,7 @@ export function Clock(props: {
           {headline && <strong>{headline}</strong>} {status}
         </p>
         {/* The pictures have words of their own. */}
-        {quoted && pond && <QuoteLine />}
+        {quoted && pond && <QuoteLine startedAt={state.startedAt} onSurface={props.onQuote} />}
       </div>
       {!headline && (
         <div className="time" role="timer" aria-label="Time left">
