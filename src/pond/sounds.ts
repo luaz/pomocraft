@@ -1,7 +1,9 @@
 // The sounds of touching the pond. They are on top of the music and water, which alerts.ts plays.
 import croakUrl from '../assets/pond/croak.mp3';
 import eatUrl from '../assets/pond/eat.mp3';
-import feedUrl from '../assets/pond/feed.mp3';
+import feedUrl1 from '../assets/pond/feed-1.mp3';
+import feedUrl2 from '../assets/pond/feed-2.mp3';
+import feedUrl3 from '../assets/pond/feed-3.mp3';
 import knockUrl from '../assets/pond/knock.mp3';
 import leafUrl from '../assets/pond/leaf.mp3';
 import ribbitUrl from '../assets/pond/ribbit.mp3';
@@ -9,9 +11,10 @@ import rippleUrl from '../assets/pond/ripple.mp3';
 import rustleUrl from '../assets/pond/rustle.mp3';
 import splashUrl from '../assets/pond/splash.mp3';
 
+/** A list has versions of one sound, which take turns. */
 const URLS = {
   ripple: rippleUrl,
-  feed: feedUrl,
+  feed: [feedUrl1, feedUrl2, feedUrl3],
   eat: eatUrl,
   splash: splashUrl,
   leaf: leafUrl,
@@ -22,21 +25,23 @@ const URLS = {
 };
 export type PondSound = keyof typeof URLS;
 
-/** So many of one sound can overlap. */
+/** At least so many of one sound can overlap. */
 const VOICES = 4;
 /** A whole school eats at once. */
 const EAT_GAP_MS = 150;
 
 export function createPondSounds() {
   const voices = Object.fromEntries(
-    Object.entries(URLS).map(([name, url]) => [
-      name,
-      Array.from({ length: VOICES }, () => {
-        const audio = new Audio(url);
+    Object.entries(URLS).map(([name, url]) => {
+      const versions = [url].flat();
+      const length = versions.length * Math.ceil(VOICES / versions.length);
+      const audios = Array.from({ length }, (_, i) => {
+        const audio = new Audio(versions[i % versions.length]);
         audio.preload = 'auto';
         return audio;
-      }),
-    ]),
+      });
+      return [name, audios];
+    }),
   ) as Record<PondSound, HTMLAudioElement[]>;
   let nextEating = 0;
 
