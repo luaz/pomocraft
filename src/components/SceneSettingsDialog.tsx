@@ -18,7 +18,13 @@ function Volume({ label, name }: { label: string; name: 'musicVolume' | 'ambienc
 }
 
 /** Opens just above the scene controls, so that changes to the pond can be seen. */
-export function SceneSettingsDialog({ onClose }: { onClose: () => void }) {
+export function SceneSettingsDialog({
+  onClose,
+  onQuotes,
+}: {
+  onClose: () => void;
+  onQuotes: () => void;
+}) {
   const { scene, smoothPond, syncPond } = useStored(settings);
   const pond = scene === 'pond';
   return (
@@ -51,6 +57,11 @@ export function SceneSettingsDialog({ onClose }: { onClose: () => void }) {
             <button aria-pressed={smoothPond} onClick={() => updateSettings({ smoothPond: true })}>
               Performance<small>Smooth and sharp</small>
             </button>
+          </div>
+        )}
+        {pond && (
+          <div className="actions">
+            <button onClick={onQuotes}>Edit quotes</button>
           </div>
         )}
       </div>

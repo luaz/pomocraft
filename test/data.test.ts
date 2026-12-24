@@ -152,6 +152,14 @@ test('a backup holds notes and todos, and older ones without them still open', a
   expect(() => parseBackup(saved.replace('"text":"a"', '"text":1'))).toThrow();
 });
 
+test('a backup holds the own quotes', async () => {
+  const quotes = [{ text: 'a', author: 'B' }, { text: 'c' }];
+  const saved = JSON.stringify(await createBackup(quotes));
+  expect(parseBackup(saved).quotes).toEqual(quotes);
+  expect(parseBackup(JSON.stringify(await createBackup())).quotes).toBeNull();
+  expect(() => parseBackup(saved.replace('"text":"c"', '"text":1'))).toThrow();
+});
+
 test('refuses files that are not backups', () => {
   const good = { app: 'pomocraft', version: 1, exportedAt: '', pomo: [], task: [], project: [] };
   expect(() => parseBackup('nope')).toThrow('not a PomoCraft backup');

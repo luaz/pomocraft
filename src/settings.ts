@@ -1,3 +1,4 @@
+import { isQuoteList, nextQuote, QUOTES, type Quote, type QuoteTurn } from './quotes';
 import { stored, useStored } from './stored';
 
 export interface Settings {
@@ -32,7 +33,7 @@ export const DEFAULTS: Settings = {
   frogs: true,
 };
 
-const FIVE_SECONDS = 5 / 60;
+const SECOND = 1 / 60;
 
 /** Focus and break minutes to choose from. */
 export const PRESETS: (readonly [number, number])[] = [
@@ -43,7 +44,7 @@ export const PRESETS: (readonly [number, number])[] = [
 
 /** For trying out what happens when a session ends, without the wait. Never true on the live site. */
 const TESTING = import.meta.env.DEV || import.meta.env.MODE === 'preview';
-if (TESTING) PRESETS.push([FIVE_SECONDS, FIVE_SECONDS]);
+if (TESTING) PRESETS.push([10 * SECOND, 5 * SECOND]);
 
 /** While a finished session or break waits for the person: the first of a few sounds after this... */
 export const REMIND_AFTER_MS = TESTING ? 5_000 : 60_000;
@@ -65,3 +66,28 @@ export const currentTask = stored<number | null>('pomocraft.task', (saved) =>
   typeof saved === 'number' ? saved : null,
 );
 export const useCurrentTaskId = () => useStored(currentTask);
+
+/** The person's own list of quotes, or null as long as they changed nothing. */
+export const ownQuotes = stored<Quote[] | null>('pomocraft.quotes', (saved) =>
+  isQuoteList(saved) ? saved : null,
+);
+export const useQuotes = () => useStored(ownQuotes) ?? QUOTES;
+
+export const quoteTurn = stored<QuoteTurn>('pomocraft.quote', (saved) => {
+  const { current, shown } = (saved ?? {}) as Partial<QuoteTurn>;
+  return {
+    current: isQuoteList([current]) ? current : undefined,
+    shown: Array.isArray(shown) ? shown : [],
+  };
+});
+
+/** Goes up by one with each focus and picks its picture. */
+export const focusTurn = stored<number>('pomocraft.turn', (saved) =>
+  Number.isSafeInteger(saved) && (saved as number) >= 0 ? (saved as number) : 0,
+);
+
+/** Each focus has another quote and picture. */
+export function nextTurn() {
+  focusTurn.set(focusTurn.get() + 1);
+  quoteTurn.set(nextQuote(ownQuotes.get() ?? QUOTES, quoteTurn.get()));
+}

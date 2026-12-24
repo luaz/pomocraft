@@ -40,7 +40,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 test('a full session: focus, saved, break, next', async ({ page }) => {
   await add(page, 'Write the intro #Vlog');
   await expect(status(page)).toHaveText('2 koi in the pond today');
-  // The 5 second session is only for development.
+  // The 10 second session is only for development.
   await expect(page.locator('.lengths button')).toHaveText(['25 / 5', '50 / 10', '15 / 3']);
   await button(page, 'Start focus').click();
   await expect(status(page)).toHaveText('Focus');
@@ -728,12 +728,117 @@ test('settings, backup and restore', async ({ page }) => {
   await expect(page.locator('.tasks li')).toHaveCount(1);
 });
 
+test('each focus has a quote of its own', async ({ page }) => {
+  const quote = page.locator('.quote blockquote');
+  await add(page, 'One');
+  await expect(quote).toBeHidden();
+  await button(page, 'Start focus').click();
+  await expect(quote).toBeVisible();
+  const first = (await quote.textContent())!;
+
+  // The words surface one by one, but only as the focus begins.
+  await expect(page.locator('.quote')).toHaveClass('quote opening');
+
+  // It takes the place of the word above the clock, and gives it back when paused.
+  await expect(page.locator('.clock p')).toHaveCSS('opacity', '0');
+  const place = async () => (await time(page).boundingBox())!.y;
+  const before = await place();
+  await button(page, 'Pause').click();
+  await expect(quote).toBeHidden();
+  await expect(page.locator('.clock p')).toHaveCSS('opacity', '1');
+  expect(await place()).toBe(before);
+  await button(page, 'Resume').click();
+
+  // It stays for the whole focus: later on, after a reload, and beside the plan.
+  await page.clock.fastForward(10 * MIN);
+  await page.reload();
+  await expect(quote).toHaveText(first);
+  await expect(page.locator('.quote')).toHaveClass('quote');
+  await page.keyboard.press('Escape');
+  await expect(quote).toHaveText(first);
+  await button(page, 'Back to focus').click();
+  await expect(quote).toHaveText(first);
+
+  await page.clock.fastForward(16 * MIN);
+  await button(page, 'Take a 5 minute break').click();
+  await button(page, 'Go to the pond').click();
+  await expect(quote).toBeHidden();
+  await page.clock.fastForward(6 * MIN);
+  await button(page, 'Start next focus').click();
+  await expect(quote).toBeVisible();
+  await expect(quote).not.toHaveText(first);
+});
+
+test('people keep their own quotes', async ({ page }) => {
+  const quote = page.locator('.quote blockquote');
+  const rows = page.locator('.quotes li');
+  const text = (i: number) => rows.nth(i).getByLabel('Quote', { exact: true });
+  const startFocus = async () => {
+    await button(page, 'Start focus').click();
+  };
+  await add(page, 'One');
+  await button(page, 'Settings').click();
+  await button(page, 'Edit quotes').click();
+  await expect(rows).toHaveCount(20);
+
+  await page.getByLabel('New quote', { exact: true }).fill('Slow is smooth');
+  await page.getByLabel('Author of the new quote').fill('Someone');
+  await page.getByLabel('Author of the new quote').press('Enter');
+  await expect(rows).toHaveCount(21);
+  await expect(text(0)).toHaveValue('Slow is smooth');
+  await text(0).fill('Slow is smooth, smooth is fast');
+
+  await page.getByLabel('New quote', { exact: true }).evaluate((input) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text', 'First — Ada\nSecond');
+    input.dispatchEvent(
+      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
+    );
+  });
+  await expect(rows).toHaveCount(23);
+  await button(page, 'Remove “First”').click();
+  await expect(rows).toHaveCount(22);
+  await button(page, 'Undo').click();
+  await expect(text(0)).toHaveValue('First');
+  await button(page, 'Remove “First”').click();
+  await button(page, 'Remove “Procrastination is the thief of time.”').click();
+  await button(page, 'Bring back the original quotes').click();
+  await expect(text(21)).toHaveValue('Procrastination is the thief of time.');
+  await page.keyboard.press('Escape');
+
+  // New ones come first.
+  await startFocus();
+  await expect(quote).toHaveText('Second');
+  // What is shown stays, whatever happens to the list.
+  await page.getByRole('navigation', { name: 'Scene controls' }).getByLabel('Settings').click();
+  await button(page, 'Edit quotes').click();
+  await button(page, 'Remove “Second”').click();
+  await page.keyboard.press('Escape');
+  await expect(quote).toHaveText('Second');
+  await button(page, 'Stop').click();
+  await page.reload();
+  await startFocus();
+  await expect(quote).toHaveText('Slow is smooth, smooth is fast');
+  await expect(page.locator('.quote figcaption')).toHaveText('Someone');
+});
+
+test('without quotes, a focus says so', async ({ page }) => {
+  await page.evaluate(() => localStorage.setItem('pomocraft.quotes', '[]'));
+  await page.reload();
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await expect(page.locator('.quote')).toBeHidden();
+  await expect(page.locator('.clock p')).toHaveCSS('opacity', '1');
+  await expect(status(page)).toHaveText('Focus');
+});
+
 test('the picture scene replaces the pond during a session', async ({ page }) => {
   await add(page, 'One');
   await button(page, 'Scene: Koi pond').click();
   await button(page, 'Start focus').click();
   await expect(page.locator('.miner')).toBeVisible();
   await expect(page.locator('.pond')).toBeHidden();
+  await expect(page.locator('.quote')).toBeHidden();
   await page.clock.fastForward(26 * MIN);
   await expect(status(page)).toHaveText('Focus done Good job!');
 });

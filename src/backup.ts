@@ -1,3 +1,4 @@
+import { isQuoteList, type Quote } from './quotes';
 import { db, type Pomo, type Project, type Task } from './db';
 
 export interface Backup {
@@ -7,9 +8,11 @@ export interface Backup {
   pomo: Pomo[];
   task: Task[];
   project: Project[];
+  /** The person's own list, or null for the original one. Missing in backups made before version 2.6. */
+  quotes?: Quote[] | null;
 }
 
-export async function createBackup(): Promise<Backup> {
+export async function createBackup(quotes: Quote[] | null = null): Promise<Backup> {
   return db.transaction('r', db.pomo, db.task, db.project, async () => ({
     app: 'pomocraft' as const,
     version: 1 as const,
@@ -17,6 +20,7 @@ export async function createBackup(): Promise<Backup> {
     pomo: await db.pomo.toArray(),
     task: await db.task.toArray(),
     project: await db.project.toArray(),
+    quotes,
   }));
 }
 
@@ -52,12 +56,13 @@ export function parseBackup(text: string): Backup {
         Number.isFinite(p.secondCount),
     ) &&
     [...data.task, ...data.project].every((row) => typeof row.name === 'string') &&
-    data.task.every(hasValidNotes);
+    data.task.every(hasValidNotes) &&
+    (data.quotes == null || isQuoteList(data.quotes));
   if (!ok) throw new Error('That file is not a PomoCraft backup.');
   return data;
 }
 
-/** Replaces everything in one step: if any row fails, nothing changes. */
+/** Replaces the tasks and history in one step: if any row fails, nothing changes. Quotes are up to the caller. */
 export async function restoreBackup(backup: Backup): Promise<void> {
   await db.transaction('rw', db.pomo, db.task, db.project, async () => {
     await Promise.all([db.pomo.clear(), db.task.clear(), db.project.clear()]);

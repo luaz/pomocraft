@@ -4,6 +4,7 @@
 // - a click on a leaf or a frog leaves the water still;
 // - setBloom() opens and closes the lotus flowers;
 // - setFrogs() shows the frogs of frogs.ts, which have a canvas of their own above the leaves;
+// - ripple() makes one without a click or a sound;
 // - destroy() removes every listener.
 import { createFrogs } from './frogs';
 
@@ -1249,6 +1250,9 @@ export function createPond({
       const f = addKoi();
       ripples.push({ x: f.x, y: f.y, age: 0, strength: 1.8 });
       return f.variety;
+    },
+    ripple(x, y) {
+      if (!reduce) ripples.push({ x, y, age: 0, strength: 1.6 });
     },
     get koi() {
       return fish.length;

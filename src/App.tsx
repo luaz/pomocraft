@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { syncBackgroundSound } from './alerts';
 import { Clock } from './components/Clock';
 import { PlanControl, SceneControls } from './components/Controls';
@@ -7,6 +7,7 @@ import { PictureScene } from './components/PictureScene';
 import { Plan } from './components/Plan';
 import { PondScene } from './components/PondScene';
 import { ProjectsDialog } from './components/ProjectsDialog';
+import { QuotesDialog } from './components/QuotesDialog';
 import { SceneSettingsDialog } from './components/SceneSettingsDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SwitchTaskDialog } from './components/SwitchTaskDialog';
@@ -22,7 +23,7 @@ import { formatClock, isPaused, isRunning, progress, remainingMs } from './timer
 const FIRST_KOI = 2;
 const MAX_KOI = 30;
 
-export type DialogName = 'settings' | 'scene' | 'projects' | 'switch';
+export type DialogName = 'settings' | 'scene' | 'projects' | 'switch' | 'quotes';
 
 export function App() {
   const state = useStored(session);
@@ -39,6 +40,10 @@ export function App() {
   const [feeding, setFeeding] = useState(false);
   /** Looking at the plan while a session goes on. */
   const [planOpen, setPlanOpen] = useState(false);
+
+  /** Where the quote surfaces. */
+  const [drop, setDrop] = useState<{ x: number; y: number }>();
+  const dropAt = useCallback((x: number, y: number) => setDrop({ x, y }), []);
 
   const running = isRunning(state);
   const moving = running && !isPaused(state);
@@ -75,6 +80,12 @@ export function App() {
   useEffect(() => {
     if (done) setPlanOpen(true);
   }, [done]);
+
+  // Without this, the first quote would start to surface in another font.
+  useEffect(() => {
+    void document.fonts.load('italic 500 30px "Cormorant Garamond"');
+    void document.fonts.load('italic 500 30px "Quote Chinese"', '心');
+  }, []);
 
   // Breaks are for feeding the fish.
   useEffect(() => setFeeding(state.phase === 'break'), [state.phase]);
@@ -174,6 +185,7 @@ export function App() {
         splashVolume={live ? prefs.ambienceVolume : 0}
         smooth={prefs.smoothPond}
         frogs={prefs.frogs}
+        drop={drop}
       />
       {showPicture && <PictureScene state={state} progress={progress(state, now)} />}
       <div className="shade" />
@@ -200,6 +212,7 @@ export function App() {
         planOpen={active && !focusView}
         onSwitch={() => setDialog('switch')}
         onNotes={setNotesId}
+        onQuote={dropAt}
       />
       {focusView && (
         <SceneControls
@@ -211,8 +224,16 @@ export function App() {
       )}
 
       {notesTask && <NotesDialog task={notesTask} onClose={() => setNotesId(undefined)} />}
-      {dialog === 'settings' && <SettingsDialog onClose={() => setDialog(undefined)} />}
-      {dialog === 'scene' && <SceneSettingsDialog onClose={() => setDialog(undefined)} />}
+      {dialog === 'settings' && (
+        <SettingsDialog onClose={() => setDialog(undefined)} onQuotes={() => setDialog('quotes')} />
+      )}
+      {dialog === 'scene' && (
+        <SceneSettingsDialog
+          onClose={() => setDialog(undefined)}
+          onQuotes={() => setDialog('quotes')}
+        />
+      )}
+      {dialog === 'quotes' && <QuotesDialog onClose={() => setDialog(undefined)} />}
       {dialog === 'projects' && (
         <ProjectsDialog projects={projects ?? []} onClose={() => setDialog(undefined)} />
       )}

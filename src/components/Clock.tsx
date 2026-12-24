@@ -1,12 +1,14 @@
 import type { Task } from '../db';
 import { backToPlan, togglePause } from '../session';
-import { PRESETS, updateSettings, type Settings } from '../settings';
+import { PRESETS, quoteTurn, updateSettings, type Settings } from '../settings';
+import { useStored } from '../stored';
 import { isPaused, isRunning, type TimerState } from '../timer';
 import { SessionControls } from './Controls';
 import { Icon } from './Icon';
 import { NotesMark } from './NotesMark';
+import { QuoteLine } from './QuoteLine';
 
-/** Whole minutes, except for the 5 second session for testing. */
+/** Whole minutes, except for the 10 second session for testing. */
 const inWords = (minutes: number) =>
   minutes < 1 ? `${Math.round(minutes * 60)} second` : `${minutes} minute`;
 const inShort = (minutes: number) =>
@@ -24,6 +26,7 @@ export function Clock(props: {
   onPrimary: () => void;
   onSwitch: () => void;
   onNotes: (taskId: number) => void;
+  onQuote: (x: number, y: number) => void;
 }) {
   const { state, koi, settings, task } = props;
   const { focusMinutes, breakMinutes } = settings;
@@ -48,14 +51,23 @@ export function Clock(props: {
     focus: props.planOpen && 'Back to focus',
     break: props.planOpen && (pond ? 'Go to the pond' : 'Full view'),
   }[state.phase];
+  const quote = useStored(quoteTurn).current;
+  /** The quote, or the one in the picture, replaces the word "Focus", which stays for screen readers. */
+  const quoted = state.phase === 'focus' && !isPaused(state) && (!pond || !!quote);
   const isPreset = PRESETS.some(([f, b]) => f === focusMinutes && b === breakMinutes);
   const lengths = isPreset ? PRESETS : [...PRESETS, [focusMinutes, breakMinutes] as const];
 
   return (
     <main className="clock">
-      <p role="status">
-        {headline && <strong>{headline}</strong>} {status}
-      </p>
+      <div className={quoted ? 'status quoted' : 'status'}>
+        <p role="status">
+          {headline && <strong>{headline}</strong>} {status}
+        </p>
+        {/* The pictures have words of their own. */}
+        {quoted && pond && quote && (
+          <QuoteLine quote={quote} startedAt={state.startedAt} onSurface={props.onQuote} />
+        )}
+      </div>
       {!headline && (
         <div className="time" role="timer" aria-label="Time left">
           {[...props.clock].map((character, i) => (

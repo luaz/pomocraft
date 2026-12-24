@@ -17,6 +17,8 @@ export interface Pond {
   setKoi(count: number): void;
   /** Adds one koi with a ripple. The ninth is the king. */
   welcomeKoi(): void;
+  /** A quiet ripple, at a place in the window. None for people who prefer less motion. */
+  ripple(x: number, y: number): void;
   destroy(): void;
   readonly koi: number;
 }
