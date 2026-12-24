@@ -243,10 +243,7 @@ test('the pond pauses with the timer, or keeps moving', async ({ page }) => {
   // screenshot also holds the photo behind it, which may still be loading.
   const moves = async () => {
     const look = () =>
-      page
-        .locator('.pond canvas')
-        .first()
-        .evaluate((c: HTMLCanvasElement) => c.toDataURL());
+      page.getByLabel('Koi pond').evaluate((c: HTMLCanvasElement) => c.toDataURL());
     await page.clock.runFor(1000);
     const before = await look();
     await page.clock.runFor(1000);
@@ -323,6 +320,66 @@ test('the frogs croak only with the ambience on and the frogs in sight', async (
   }
   await button(page, 'Pause').click();
   await expect.poll(croaking).toBe(false);
+});
+
+test('the plants sway while the pond moves', async ({ page }) => {
+  // Ferns, where no koi or lily pad comes.
+  const ferns = () => page.screenshot({ clip: { x: 1180, y: 560, width: 100, height: 100 } });
+  const sway = async () => {
+    const before = await ferns();
+    await page.clock.runFor(1500);
+    return !before.equals(await ferns());
+  };
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await expect.poll(sway).toBe(true);
+  await button(page, 'Pause').click();
+  await expect.poll(sway).toBe(false);
+});
+
+test('whatever is touched in the pond has its own sound, also without the ambience', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const log: string[] = ((window as unknown as { log: string[] }).log = []);
+    HTMLMediaElement.prototype.play = async function () {
+      log.push(this.src.match(/(\w+)-[^/]*$/)![1]);
+    };
+  });
+  await page.reload();
+  const heard = () => page.evaluate(() => (window as unknown as { log: string[] }).log.splice(0));
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await button(page, 'Ambience').click();
+  await button(page, 'Music').click();
+  await heard();
+
+  // The plants of the shore are part of the picture, which covers the window.
+  const vine = { x: 640 + (345 - 836) * (800 / 941), y: 400 + (72 - 470.5) * (800 / 941) };
+  await page.mouse.click(vine.x, vine.y);
+  expect(await heard()).toEqual(['rustle']);
+
+  const frog = await page
+    .locator('.pond canvas')
+    .last()
+    .evaluate((c: HTMLCanvasElement) => {
+      const { data } = c.getContext('2d')!.getImageData(0, 0, c.width, c.height);
+      for (let i = 0; i < data.length; i += 4) {
+        const x = ((i / 4) % c.width) * (innerWidth / c.width),
+          y = Math.floor(i / 4 / c.width) * (innerHeight / c.height);
+        if (data[i + 3] > 250 && document.elementFromPoint(x, y)?.ariaLabel === 'Koi pond')
+          return { x, y };
+      }
+    });
+  await page.mouse.click(frog!.x, frog!.y);
+  expect(['ribbit', 'croak', 'knock']).toContain((await heard())[0]);
+
+  await page.locator('.scene-bar').getByRole('button', { name: 'Settings' }).click();
+  await page.getByLabel('Touch volume').fill('0');
+  await page.keyboard.press('Escape');
+  await heard();
+  await page.mouse.click(vine.x, vine.y);
+  expect(await heard()).toEqual([]);
 });
 
 test('reminds with five sounds, ever further apart and louder, and one notification', async ({

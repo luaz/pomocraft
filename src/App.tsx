@@ -204,7 +204,7 @@ export function App() {
         ready={recent !== undefined}
         bloom={state.phase === 'focus' ? progress(state, now) : 1}
         feeding={feeding}
-        effects={prefs.ambience}
+        touchVolume={prefs.touchVolume}
         splashVolume={live ? prefs.ambienceVolume : 0}
         smooth={prefs.smoothPond}
         frogs={prefs.frogs}

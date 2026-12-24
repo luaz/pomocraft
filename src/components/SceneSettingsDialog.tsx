@@ -2,7 +2,9 @@ import { settings, updateSettings } from '../settings';
 import { useStored } from '../stored';
 import { Dialog } from './Dialog';
 
-function Volume({ label, name }: { label: string; name: 'musicVolume' | 'ambienceVolume' }) {
+type VolumeName = 'musicVolume' | 'ambienceVolume' | 'touchVolume';
+
+function Volume({ label, name }: { label: string; name: VolumeName }) {
   return (
     <label>
       {label}
@@ -36,6 +38,7 @@ export function SceneSettingsDialog({
       <div className="fields">
         <Volume label="Music volume" name="musicVolume" />
         <Volume label="Ambience volume" name="ambienceVolume" />
+        {pond && <Volume label="Touch volume" name="touchVolume" />}
         {pond && (
           <label>
             Pause the pond with the timer

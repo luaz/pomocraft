@@ -21,7 +21,9 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
 - `src/components/Celebration.tsx`: the lotus after a focus, moved by CSS. It shows once per focus (`celebrated` in
   `src/settings.ts`), and waits until the tab is in front. Its petals blow on until the next focus.
 - `src/pond/engine.js`: the koi pond, from `luaz/ambientxp-stillwaterkoi`. Its header lists what was changed.
-  `src/pond/frogs.ts`: the frogs on its lily pads, which are our own.
+  `src/pond/frogs.ts`: the frogs on its lily pads, which are our own. `src/pond/plants.ts`: the painted plants of
+  `pond.jpg`, moved by the wind with WebGL; they are traced in pixels of that picture. `src/pond/sounds.ts`: what a click
+  on the pond sounds like.
 - `e2e/app.spec.ts`: what a person can do, tested in a real browser with a fake clock.
 
 ## Rules
