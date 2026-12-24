@@ -1,4 +1,4 @@
-/* Only the characters of src/quotes.ts and src/collection.ts, from LXGW WenKai. Others fall back to the system's KaiTi. */
+/* Only the characters of the quotes in src/quotes.ts, from LXGW WenKai. Others fall back to the system's KaiTi. */
 @font-face {
   font-family: 'Quote Chinese';
   /* It is upright, but goes with an italic. */
@@ -1603,6 +1603,9 @@ dialog .notes {
 }
 .new-quote button {
   grid-area: 1 / 2 / 3;
+}
+.new-quote + .actions {
+  margin-top: 10px;
 }
 /* In sight wherever in the list something was removed. */
 .dialog-body .removed {

@@ -1,7 +1,5 @@
 // The quotes and how one is chosen, without storage. People's own list is in settings.ts.
 
-import { COLLECTION } from './collection';
-
 export interface Quote {
   text: string;
   author?: string;
@@ -44,6 +42,7 @@ export const QUOTES: Quote[] = [
 ];
 
 export const MAX_LENGTH = 300;
+export const MAX_AUTHOR = 80;
 
 const isQuote = (q: unknown): q is Quote =>
   !!q &&
@@ -61,38 +60,16 @@ export interface QuoteTurn {
   shown: string[];
 }
 
-/** Those that were not shown yet. After the last one it starts over, but not with the one just shown. */
-function unseen(quotes: Quote[], shown: string[]): { left: Quote[]; shown: string[] } {
-  const left = quotes.filter((q) => !shown.includes(q.text));
-  if (left.length) return { left, shown };
-  const last = shown[shown.length - 1];
-  const others = quotes.filter((q) => q.text !== last);
-  return {
-    left: others.length ? others : quotes,
-    shown: shown.filter((text) => !quotes.some((q) => q.text === text)),
-  };
-}
-
-/**
- * Without the collection, the first quote in the list that was not shown yet. With it, what the person added takes turns
- * with a random one from the collection, which the originals are then part of.
- */
-export function nextQuote(
-  list: Quote[],
-  turn: QuoteTurn,
-  collection: Quote[] = [],
-  random = Math.random,
-): QuoteTurn {
+/** The first quote in the list that was not shown yet. After the last one it starts over. */
+export function nextQuote(list: Quote[], { shown }: QuoteTurn): QuoteTurn {
   const quotes = list.filter((q) => q.text.trim());
-  const isOriginal = (q: Quote) => QUOTES.some((original) => original.text === q.text);
-  const own = collection.length ? quotes.filter((q) => !isOriginal(q)) : quotes;
-  const others = collection.length ? [...quotes.filter(isOriginal), ...collection] : [];
-  const wasOwn = own.some((q) => q.text === turn.current?.text);
-  const useOwn = own.length > 0 && (!wasOwn || !others.length);
-  const { left, shown } = unseen(useOwn ? own : others, turn.shown);
-  if (!left.length) return { shown: [] };
-  const current = left[useOwn ? 0 : Math.floor(random() * left.length)];
-  return { current, shown: [...shown, current.text] };
+  const current = quotes.find((q) => !shown.includes(q.text));
+  if (current) return { current, shown: [...shown, current.text] };
+  if (!quotes.length) return { shown: [] };
+  // Not the same one twice in a row, unless there is no other.
+  const last = shown[shown.length - 1];
+  const first = quotes.find((q) => q.text !== last) ?? quotes[0];
+  return { current: first, shown: [first.text] };
 }
 
 /** One quote per line, as typed or pasted. "Text — Author" is taken apart when it ends like a name. */
@@ -118,13 +95,11 @@ export const missingOriginals = (list: Quote[]) =>
   QUOTES.filter((original) => !list.some((q) => q.text === original.text));
 
 const HAN = /\p{Script=Han}/gu;
-const FONT_HAN = new Set(
-  [...QUOTES, ...COLLECTION].flatMap(({ text, author = '' }) => (text + author).match(HAN) ?? []),
-);
+const ORIGINAL_HAN = new Set(QUOTES.flatMap((q) => q.text.match(HAN) ?? []));
 
-/** Our small Chinese font has only the characters of our own quotes. Others need the system's, for the whole quote. */
+/** Our small Chinese font has only the characters of the originals. Others need the system's, for the whole quote. */
 export const needsSystemFont = ({ text, author = '' }: Quote) =>
-  ((text + author).match(HAN) ?? []).some((character) => !FONT_HAN.has(character));
+  ((text + author).match(HAN) ?? []).some((character) => !ORIGINAL_HAN.has(character));
 
 /** Set smaller, to fit above the clock. A Chinese character is as wide as two or three letters. */
 export const isLong = ({ text }: Quote) => text.length + 1.5 * (text.match(HAN)?.length ?? 0) > 86;

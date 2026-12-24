@@ -952,8 +952,6 @@ test('people keep their own quotes', async ({ page }) => {
   await button(page, 'Settings').click();
   await button(page, 'Edit quotes').click();
   await expect(rows).toHaveCount(20);
-  // Only these, in the order of the list.
-  await page.getByLabel('Surprise me').uncheck();
 
   await page.getByLabel('New quote', { exact: true }).fill('Slow is smooth');
   await page.getByLabel('Author of the new quote').fill('Someone');
@@ -996,27 +994,45 @@ test('people keep their own quotes', async ({ page }) => {
   await expect(page.locator('.quote figcaption')).toHaveText('Someone');
 });
 
-test('a focus shows a random quote from the collection, in turn with the own ones', async ({
-  page,
-}) => {
-  await page.evaluate(() => localStorage.setItem('pomocraft.quotes', '[{"text":"Mine"}]'));
-  await page.reload();
-  await add(page, 'One');
-  const seen: string[] = [];
-  for (let i = 0; i < 6; i++) {
-    await button(page, 'Start focus').click();
-    seen.push((await page.locator('.quote blockquote').textContent())!);
-    await button(page, 'Stop').click();
-  }
-  expect(seen.map((text) => text === 'Mine')).toEqual([true, false, true, false, true, false]);
-  expect(new Set(seen).size).toBe(4);
+test('quotes go out to a CSV file and back in', async ({ page }) => {
+  const rows = page.locator('.quotes li');
+  const text = (i: number) => rows.nth(i).getByLabel('Quote', { exact: true });
+  const load = (content: string | Buffer) =>
+    page
+      .getByLabel('Import CSV')
+      .setInputFiles({ name: 'quotes.csv', mimeType: 'text/csv', buffer: Buffer.from(content) });
+  await button(page, 'Settings').click();
+  await button(page, 'Edit quotes').click();
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    button(page, 'Export CSV').click(),
+  ]);
+  expect(file.suggestedFilename()).toBe('pomocraft-quotes.csv');
+  const saved = await readFile(await file.path());
+
+  await load('quote,author\r\n"One, two",Ada\r\nKeep the progress flowing.,\r\n');
+  await expect(page.getByText('2 quotes in that file, 1 not in your list yet.')).toBeVisible();
+  await expect(rows).toHaveCount(20);
+  await button(page, 'Add the new ones').click();
+  await expect(rows).toHaveCount(21);
+  await expect(text(0)).toHaveValue('One, two');
+  await expect(rows.nth(0).getByLabel('Author')).toHaveValue('Ada');
+
+  await load('quote,author\r\nOnly this,\r\n');
+  await button(page, 'Replace my list').click();
+  await expect(rows).toHaveCount(1);
+  await expect(page.getByText('Your list now has 1 quote.')).toBeVisible();
+
+  await load('');
+  await expect(page.getByText('There are no quotes in that file.')).toBeVisible();
+  await load(saved);
+  await button(page, 'Replace my list').click();
+  await expect(rows).toHaveCount(20);
+  await expect(text(0)).toHaveValue('Procrastination is the thief of time.');
 });
 
 test('without quotes, a focus says so', async ({ page }) => {
-  await page.evaluate(() => {
-    localStorage.setItem('pomocraft.quotes', '[]');
-    localStorage.setItem('pomocraft.settings', '{"moreQuotes":false}');
-  });
+  await page.evaluate(() => localStorage.setItem('pomocraft.quotes', '[]'));
   await page.reload();
   await add(page, 'One');
   await button(page, 'Start focus').click();

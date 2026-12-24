@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { createBackup, parseBackup, restoreBackup, type Backup } from '../backup';
+import { download } from '../download';
 import { clampMinutes, currentTask, ownQuotes, settings, updateSettings } from '../settings';
 import { useStored } from '../stored';
 import { Dialog } from './Dialog';
@@ -38,14 +39,10 @@ export function SettingsDialog({
   const [backup, setBackup] = useState<Backup>();
   const [message, setMessage] = useState('');
 
-  const download = async () => {
+  const downloadBackup = async () => {
     const data = await createBackup(ownQuotes.get());
-    const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
-    const link = document.createElement('a');
-    link.href = url;
-    link.download = `pomocraft-${data.exportedAt.slice(0, 10)}.json`;
-    link.click();
-    setTimeout(() => URL.revokeObjectURL(url), 10_000);
+    const name = `pomocraft-${data.exportedAt.slice(0, 10)}.json`;
+    download(name, 'application/json', JSON.stringify(data));
   };
 
   const choose = async (file?: File) => {
@@ -86,14 +83,14 @@ export function SettingsDialog({
         </label>
       </div>
       <h3>Quotes</h3>
-      <p>One for each focus, from our collection and your own list.</p>
+      <p>One for each focus. Write your own, or change the ones that are there.</p>
       <div className="actions">
         <button onClick={onQuotes}>Edit quotes</button>
       </div>
       <h3>Your data</h3>
       <p>Everything is stored in this browser only. Download a backup now and then.</p>
       <div className="actions">
-        <button onClick={download}>Download backup</button>
+        <button onClick={downloadBackup}>Download backup</button>
         <label className="button">
           Restore backup
           <input

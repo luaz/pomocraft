@@ -1,18 +1,29 @@
 import { useState, type FormEvent } from 'react';
-import { COLLECTION } from '../collection';
-import { MAX_LENGTH, missingOriginals, needsSystemFont, parseQuotes, type Quote } from '../quotes';
-import { ownQuotes, settings, updateSettings, useQuotes } from '../settings';
-import { useStored } from '../stored';
+import { download } from '../download';
+import {
+  MAX_AUTHOR,
+  MAX_LENGTH,
+  missingOriginals,
+  needsSystemFont,
+  parseQuotes,
+  type Quote,
+} from '../quotes';
+import { quotesFromCsv, quotesToCsv } from '../quotes-csv';
+import { ownQuotes, useQuotes } from '../settings';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
 
+const count = (n: number) => `${n} ${n === 1 ? 'quote' : 'quotes'}`;
+
 export function QuotesDialog({ onClose }: { onClose: () => void }) {
   const quotes = useQuotes();
-  const { moreQuotes } = useStored(settings);
   const [text, setText] = useState('');
   const [author, setAuthor] = useState('');
   const [removed, setRemoved] = useState<{ quote: Quote; index: number }>();
+  const [imported, setImported] = useState<Quote[]>();
+  const [message, setMessage] = useState('');
   const missing = missingOriginals(quotes);
+  const added = imported?.filter((q) => !quotes.some(({ text }) => text === q.text)) ?? [];
 
   // New ones go first, where they can be seen, and are next to be shown.
   const add = (added: Quote[]) => ownQuotes.set([...added, ...quotes]);
@@ -26,6 +37,23 @@ export function QuotesDialog({ onClose }: { onClose: () => void }) {
   const undo = () => {
     if (removed) ownQuotes.set(quotes.toSpliced(removed.index, 0, removed.quote));
     setRemoved(undefined);
+  };
+
+  const choose = async (file?: File) => {
+    setImported(undefined);
+    setMessage('');
+    if (!file) return;
+    try {
+      setImported(quotesFromCsv(new Uint8Array(await file.arrayBuffer())));
+    } catch (error) {
+      setMessage((error as Error).message);
+    }
+  };
+  const finishImport = (list: Quote[], done: string) => {
+    ownQuotes.set(list);
+    setImported(undefined);
+    setRemoved(undefined);
+    setMessage(done);
   };
 
   const submit = (e: FormEvent) => {
@@ -42,21 +70,9 @@ export function QuotesDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog title="Quotes" className="quotes-dialog" onClose={onClose}>
-      <div className="fields">
-        <label>
-          Surprise me with quotes from the collection
-          <input
-            type="checkbox"
-            checked={moreQuotes}
-            onChange={(e) => updateSettings({ moreQuotes: e.target.checked })}
-          />
-        </label>
-      </div>
       <p>
-        {moreQuotes
-          ? `Each focus picks one of ${COLLECTION.length} good quotes from the internet at random. Those you add take turns with them.`
-          : 'Each focus shows the next one of this list.'}{' '}
-        To add several at once, paste them with one quote on each line.
+        Each focus shows the next one. To add several at once, paste them with one quote on each
+        line, or import a CSV file with the columns “quote” and “author”.
       </p>
       <form className="new-quote" onSubmit={submit}>
         <input
@@ -79,7 +95,7 @@ export function QuotesDialog({ onClose }: { onClose: () => void }) {
           aria-label="Author of the new quote"
           placeholder="Author, if you like"
           autoComplete="off"
-          maxLength={80}
+          maxLength={MAX_AUTHOR}
           value={author}
           onChange={(e) => setAuthor(e.target.value)}
         />
@@ -87,6 +103,49 @@ export function QuotesDialog({ onClose }: { onClose: () => void }) {
           <Icon name="plus" />
         </button>
       </form>
+      <div className="actions">
+        <label className="button">
+          Import CSV
+          <input
+            type="file"
+            accept=".csv,text/csv"
+            className="sr"
+            onChange={(e) => {
+              void choose(e.target.files?.[0]);
+              e.target.value = '';
+            }}
+          />
+        </label>
+        <button
+          disabled={!quotes.length}
+          onClick={() => download('pomocraft-quotes.csv', 'text/csv', quotesToCsv(quotes))}
+        >
+          Export CSV
+        </button>
+      </div>
+      {imported && (
+        <div className="confirm" role="alert">
+          <p>
+            {count(imported.length)} in that file, {added.length} not in your list yet.
+          </p>
+          <div className="actions">
+            <button
+              onClick={() => finishImport(imported, `Your list now has ${count(imported.length)}.`)}
+            >
+              Replace my list
+            </button>
+            {added.length > 0 && (
+              <button
+                onClick={() => finishImport([...added, ...quotes], `${count(added.length)} added.`)}
+              >
+                Add the new ones
+              </button>
+            )}
+            <button onClick={() => setImported(undefined)}>Cancel</button>
+          </div>
+        </div>
+      )}
+      {message && <p role="status">{message}</p>}
       <p className="removed" role="status">
         {removed && (
           <>
@@ -114,7 +173,7 @@ export function QuotesDialog({ onClose }: { onClose: () => void }) {
               aria-label="Author"
               placeholder="Author"
               autoComplete="off"
-              maxLength={80}
+              maxLength={MAX_AUTHOR}
               value={quote.author ?? ''}
               onChange={(e) => change(i, { ...quote, author: e.target.value || undefined })}
             />
@@ -129,7 +188,7 @@ export function QuotesDialog({ onClose }: { onClose: () => void }) {
           </li>
         ))}
       </ul>
-      {!quotes.length && !moreQuotes && <p>No quotes. A focus shows the word “Focus” instead.</p>}
+      {!quotes.length && <p>No quotes. A focus shows the word “Focus” instead.</p>}
       {missing.length > 0 && (
         <div className="actions">
           <button onClick={() => ownQuotes.set([...quotes, ...missing])}>
