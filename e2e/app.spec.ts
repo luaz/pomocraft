@@ -728,12 +728,40 @@ test('settings, backup and restore', async ({ page }) => {
   await expect(page.locator('.tasks li')).toHaveCount(1);
 });
 
+test('each focus has a quote of its own', async ({ page }) => {
+  const quote = page.locator('.quote blockquote');
+  await add(page, 'One');
+  await expect(quote).toBeHidden();
+  await button(page, 'Start focus').click();
+  await expect(quote).toBeVisible();
+  const first = (await quote.textContent())!;
+
+  // It stays for the whole focus: later on, after a reload, and after a look at the plan.
+  await page.clock.fastForward(10 * MIN);
+  await page.reload();
+  await expect(quote).toHaveText(first);
+  await page.keyboard.press('Escape');
+  await expect(quote).toBeHidden();
+  await button(page, 'Back to focus').click();
+  await expect(quote).toHaveText(first);
+
+  await page.clock.fastForward(16 * MIN);
+  await button(page, 'Take a 5 minute break').click();
+  await button(page, 'Go to the pond').click();
+  await expect(quote).toBeHidden();
+  await page.clock.fastForward(6 * MIN);
+  await button(page, 'Start next focus').click();
+  await expect(quote).toBeVisible();
+  await expect(quote).not.toHaveText(first);
+});
+
 test('the picture scene replaces the pond during a session', async ({ page }) => {
   await add(page, 'One');
   await button(page, 'Scene: Koi pond').click();
   await button(page, 'Start focus').click();
   await expect(page.locator('.miner')).toBeVisible();
   await expect(page.locator('.pond')).toBeHidden();
+  await expect(page.locator('.quote')).toBeHidden();
   await page.clock.fastForward(26 * MIN);
   await expect(status(page)).toHaveText('Focus done Good job!');
 });

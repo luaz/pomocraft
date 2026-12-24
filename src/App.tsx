@@ -7,6 +7,7 @@ import { PictureScene } from './components/PictureScene';
 import { Plan } from './components/Plan';
 import { PondScene } from './components/PondScene';
 import { ProjectsDialog } from './components/ProjectsDialog';
+import { QuoteLine } from './components/QuoteLine';
 import { SceneSettingsDialog } from './components/SceneSettingsDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SwitchTaskDialog } from './components/SwitchTaskDialog';
@@ -201,6 +202,8 @@ export function App() {
         onSwitch={() => setDialog('switch')}
         onNotes={setNotesId}
       />
+      {/* The pictures have words of their own. */}
+      {focusView && state.phase === 'focus' && !pictures && <QuoteLine />}
       {focusView && (
         <SceneControls
           settings={prefs}

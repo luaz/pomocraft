@@ -1,4 +1,5 @@
 import { clearNotification, notify, playChime, primeNotifications } from './alerts';
+import { nextTurn } from './quotes';
 import { recordSession } from './record';
 import { currentTask, NOTIFY_AFTER_MS, REMIND_AFTER_MS, settings } from './settings';
 import { stored } from './stored';
@@ -39,6 +40,7 @@ function update(state: TimerState) {
 export function startFocus() {
   primeNotifications();
   playChime('start');
+  nextTurn();
   update(timer.begin('focus', settings.get().focusMinutes, Date.now()));
 }
 
