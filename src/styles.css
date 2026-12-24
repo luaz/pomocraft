@@ -430,7 +430,7 @@ h3 {
 }
 /* In line with the name of the task. Its place in the list says what it is. */
 .tasks .notes {
-  padding: 6px 12px 8px 33px;
+  padding: 4px 12px 8px 33px;
 }
 .tasks .project:hover {
   text-decoration: underline;
@@ -1093,11 +1093,29 @@ dialog .notes {
 .notes .note {
   background: var(--well);
 }
-.notes .add {
-  margin: 4px 0;
+/* Close together, but on touch screens still easy to hit. */
+.notes,
+.copy {
+  --row: 38px;
 }
+@media (hover: hover) {
+  .notes,
+  .copy {
+    --row: 30px;
+    font-size: 15px;
+  }
+}
+.notes .add {
+  margin-top: 4px;
+  border-radius: 10px;
+}
+.notes .add :is(input, button) {
+  height: calc(var(--row) + 4px);
+  min-height: 0;
+}
+/* In line with the todos above it. */
 .notes .add input {
-  height: 44px;
+  padding-left: 17px;
 }
 .notes :is(.add:focus-within, textarea:focus) {
   outline: 1.5px solid var(--pink);
@@ -1107,20 +1125,21 @@ dialog .notes {
   display: block;
   width: 100%;
   border: 0;
-  border-radius: 12px;
+  border-radius: 10px;
   resize: none;
   field-sizing: content;
+  line-height: 20px;
 }
 .notes .note {
-  min-height: 72px;
-  margin: 2px 0 8px;
-  padding: 11px 14px;
+  min-height: 56px;
+  margin: 2px 0 4px;
+  padding: 8px 11px;
 }
 /* Its plus is in line with the boxes to tick. */
 .add-part {
   display: flex;
   align-items: center;
-  gap: 20px;
+  gap: 9px;
   color: var(--soft);
 }
 .notes > .add-part {
@@ -1131,7 +1150,7 @@ dialog .notes {
 }
 .todos {
   list-style: none;
-  margin: 0 -10px;
+  margin: 0 -7px;
   padding: 0;
 }
 .todos li {
@@ -1142,17 +1161,17 @@ dialog .notes {
   display: grid;
   place-items: center;
   flex: none;
-  width: 44px;
-  height: 44px;
+  width: 32px;
+  height: var(--row);
   cursor: pointer;
 }
 :is(.todos, .copy) [type='checkbox'] {
   appearance: none;
-  width: 20px;
-  height: 20px;
+  width: 18px;
+  height: 18px;
   margin: 0;
   border: 1.6px solid var(--soft);
-  border-radius: 6px;
+  border-radius: 5px;
   cursor: pointer;
 }
 :is(.todos, .copy) label:hover [type='checkbox'] {
@@ -1166,7 +1185,7 @@ dialog .notes {
   content: '';
   display: block;
   width: 5px;
-  height: 10px;
+  height: 9px;
   margin: 1px auto 0;
   border: solid #3b1220;
   border-width: 0 2px 2px 0;
@@ -1174,8 +1193,7 @@ dialog .notes {
 }
 .todos textarea {
   flex: 1;
-  margin: 3px 0;
-  padding: 8px;
+  padding: calc((var(--row) - 20px) / 2) 6px;
   border-radius: 8px;
   background: none;
 }
@@ -1190,6 +1208,9 @@ dialog .notes {
   text-decoration: line-through;
 }
 .todos li > .icon-button {
+  width: 36px;
+  height: var(--row);
+  min-height: 0;
   color: var(--soft);
 }
 .todos li > .icon-button:hover {
@@ -1207,8 +1228,9 @@ dialog .notes {
 .copy label {
   display: flex;
   align-items: flex-start;
-  gap: 22px;
-  padding: 10px 2px;
+  gap: 13px;
+  padding: calc((var(--row) - 20px) / 2) 0;
+  line-height: 20px;
   cursor: pointer;
 }
 .copy [type='checkbox'] {
