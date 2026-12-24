@@ -19,9 +19,8 @@ const PRAISE = [
   'Your effort is blooming',
   'Breathe, it is done',
   'Lovely work',
-  'Calmly carried through',
+  'You are getting better',
   'Rest, you earned it',
-  'A little further today',
   'Steady as water',
 ];
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
