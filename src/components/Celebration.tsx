@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { LAYERS, lotus, lotusColors } from '../lotus';
 import { focusTurn } from '../settings';
 import { useStored } from '../stored';
 
@@ -26,37 +27,13 @@ const PRAISE = [
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
 const KING = 9;
 
-/** Turns that never line up, so that petals and lights look scattered but are the same each time. */
+/** Turns that never line up, so that the petals in the wind look scattered but are the same each time. */
 const GOLDEN_ANGLE = 137.5;
-
-/** The lotus from outside to inside: petals, and their length in parts of the whole. */
-const LAYERS = [
-  { petals: 13, size: 1 },
-  { petals: 10, size: 0.76 },
-  { petals: 7, size: 0.5 },
-];
-const petals = LAYERS.flatMap(({ petals, size }, layer) =>
-  Array.from({ length: petals }, (_, i) => ({
-    layer,
-    '--angle': `${(i / petals) * 360 + layer * 17}deg`,
-    '--size': size,
-    '--opens': `${layer * 0.22}s`,
-    '--leaves': `${2.5 + ((i * 5) % petals) * 0.09}s`,
-    '--far': `${24 + ((i * 7 + layer * 11) % 26)}vmax`,
-    '--spin': `${(i % 2 ? 1 : -1) * (70 + ((i * 47) % 130))}deg`,
-  })),
-);
-const lights = Array.from({ length: 26 }, (_, i) => ({
-  '--angle': `${i * GOLDEN_ANGLE}deg`,
-  '--far': `${8 + ((i * 11) % 34)}vmax`,
-  '--size': `${4 + (i % 4) * 2}px`,
-  '--leaves': `${1.6 + (i % 7) * 0.3}s`,
-}));
 
 /** Blown in from the right, at a height, size and speed of their own. */
 const PETALS_IN_WIND = 16;
 const wind = Array.from({ length: PETALS_IN_WIND }, (_, i) => ({
-  layer: i % LAYERS.length,
+  layer: i % LAYERS,
   '--top': `${(i * 37) % 100}vh`,
   '--fall': `${((i * 23) % 40) - 12}vh`,
   '--size': `${26 + ((i * 7) % 22)}px`,
@@ -67,20 +44,24 @@ const wind = Array.from({ length: PETALS_IN_WIND }, (_, i) => ({
 /** The first arrives as the last petals of the lotus fade. */
 const FIRST_IN_WIND_S = 4;
 
-const PetalShape = ({ layer }: { layer: number }) => (
+/** The curve bulges to three quarters of where its handles are. */
+const PetalShape = ({ layer, width = 24 }: { layer: number; width?: number }) => (
   <svg viewBox="-30 -100 60 100">
-    <path className={`layer-${layer}`} d="M0 0C-32-30-32-68 0-100C32-68 32-30 0 0Z" />
+    <path
+      className={`layer-${layer}`}
+      d={`M0 0C${-width / 0.75}-30 ${-width / 0.75}-68 0-100C${width / 0.75}-68 ${width / 0.75}-30 0 0Z`}
+    />
     <path className="vein" d="M0-12V-84M0-14C-13-36-14-58-6-78M0-14C13-36 14-58 6-78" />
   </svg>
 );
 
 /** The colours that every petal on the page refers to. */
-export const PetalColors = () => (
+export const PetalColors = ({ turn }: { turn: number }) => (
   <svg className="petal-colors" aria-hidden="true">
-    {['#e58fae #ffd9e4', '#eea6bf #ffe6ec', '#f6cf9a #fff3e2'].map((colors, i) => (
+    {lotusColors(turn).map(([foot, tip], i) => (
       <linearGradient key={i} id={`petal-${i}`} x1="0" y1="1" x2="0" y2="0">
-        <stop stopColor={colors.split(' ')[0]} />
-        <stop offset="1" stopColor={colors.split(' ')[1]} />
+        <stop stopColor={foot} />
+        <stop offset="1" stopColor={tip} />
       </linearGradient>
     ))}
   </svg>
@@ -123,11 +104,13 @@ export function PetalsInWind({ blowing, fresh }: { blowing: boolean; fresh: bool
 
 /** A lotus that opens behind the clock, then lets its petals drift away over the scene. */
 export function Lotus({ onRipple }: { onRipple: (x: number, y: number) => void }) {
-  const lotus = useRef<HTMLDivElement>(null);
+  const middle = useRef<HTMLDivElement>(null);
+  const turn = useStored(focusTurn);
+  const { petals, width, lights } = useMemo(() => lotus(turn), [turn]);
   useEffect(() => {
     const timers = RIPPLES_AT_MS.map((ms) =>
       setTimeout(() => {
-        const { x, y } = lotus.current!.getBoundingClientRect();
+        const { x, y } = middle.current!.getBoundingClientRect();
         onRipple(x, y);
       }, ms),
     );
@@ -135,15 +118,39 @@ export function Lotus({ onRipple }: { onRipple: (x: number, y: number) => void }
   }, [onRipple]);
 
   return (
-    <div className="lotus" ref={lotus} aria-hidden="true">
+    <div className="lotus" ref={middle} aria-hidden="true">
       <div className="glow" />
-      {petals.map(({ layer, ...style }, i) => (
-        <div key={i} className="petal" style={style as CSSProperties}>
-          <PetalShape layer={layer} />
+      {petals.map((petal, i) => (
+        <div
+          key={i}
+          className="petal"
+          style={
+            {
+              '--angle': `${petal.angle}deg`,
+              '--size': petal.size,
+              '--opens': `${petal.opensAt}s`,
+              '--leaves': `${petal.leavesAt}s`,
+              '--far': `${petal.far * 100}vmax`,
+              '--spin': `${petal.spin}deg`,
+              '--bend': `${petal.bend}deg`,
+            } as CSSProperties
+          }
+        >
+          <PetalShape layer={petal.layer} width={width} />
         </div>
       ))}
-      {lights.map((style, i) => (
-        <i key={i} style={style as CSSProperties} />
+      {lights.map((light, i) => (
+        <i
+          key={i}
+          style={
+            {
+              '--angle': `${light.angle}deg`,
+              '--size': `${light.size}px`,
+              '--leaves': `${light.leavesAt}s`,
+              '--far': `${light.far * 100}vmax`,
+            } as CSSProperties
+          }
+        />
       ))}
     </div>
   );

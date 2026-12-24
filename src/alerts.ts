@@ -1,4 +1,7 @@
 import completeUrl from './assets/sounds/complete.mp3';
+import lotusUrl1 from './assets/sounds/lotus-1.mp3';
+import lotusUrl2 from './assets/sounds/lotus-2.mp3';
+import lotusUrl3 from './assets/sounds/lotus-3.mp3';
 import overUrl from './assets/sounds/over.mp3';
 import pingUrl from './assets/sounds/ping.mp3';
 import startUrl from './assets/sounds/start.mp3';
@@ -24,6 +27,32 @@ export function playChime(name: keyof typeof chimes, volume = 0.7) {
   audio.currentTime = 0;
   audio.volume = volume;
   audio.play().catch(() => {});
+}
+
+/** Each goes with the lotus on the screen, and leaves room for the finish sound at the start. */
+const lotuses = [lotusUrl1, lotusUrl2, lotusUrl3].map((url) => new Audio(url));
+for (const audio of lotuses) audio.preload = 'auto';
+const FADE_MS = 600;
+
+/** Plays one of the lotus sounds. Returns what fades it out, for when the lotus is cut short. */
+export function playLotus(turn: number): () => void {
+  if (!settings.get().chimes) return () => {};
+  const audio = lotuses[turn % lotuses.length];
+  const volume = 0.7;
+  audio.currentTime = 0;
+  audio.volume = volume;
+  audio.play().catch(() => {});
+  return () => {
+    const steps = 12;
+    let step = 0;
+    const timer = setInterval(() => {
+      step++;
+      audio.volume = volume * (1 - step / steps);
+      if (step < steps) return;
+      clearInterval(timer);
+      audio.pause();
+    }, FADE_MS / steps);
+  };
 }
 
 type Loop = 'music' | 'ambience' | 'frogs';

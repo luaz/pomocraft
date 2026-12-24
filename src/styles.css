@@ -1149,7 +1149,7 @@ h3 {
   }
   to {
     opacity: 0;
-    transform: translateY(calc(-1 * var(--far)));
+    transform: rotate(var(--bend)) translateY(calc(-1 * var(--far)));
   }
 }
 @keyframes turn {
