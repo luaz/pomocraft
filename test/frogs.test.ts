@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { createFrogs, type Pad } from '../src/pond/frogs';
 
 const pad = (x: number, y: number, radius = 30): Pad => ({
@@ -13,9 +13,10 @@ const pad = (x: number, y: number, radius = 30): Pad => ({
 const water = () => ({ distance: 100 });
 
 function pond(pads: Pad[], clearance: (x: number, y: number) => { distance: number } = water) {
-  const pondFrogs = createFrogs({ pads, clearance, ripple: () => {}, calm: false });
+  const splash = vi.fn();
+  const pondFrogs = createFrogs({ pads, clearance, ripple: () => {}, splash, calm: false });
   pondFrogs.show(true);
-  return pondFrogs;
+  return { ...pondFrogs, splash };
 }
 
 test('frogs hop and swim for an hour without ever sharing a pad', () => {
@@ -55,6 +56,20 @@ test('a frog leaves when the water beside it is touched, but never crosses land'
   split.disturb(split.frogs[0].x, split.frogs[0].y, 1);
   expect(split.frogs[0].state).toBe('sit');
   expect(split.frogs[0].pad).toBe(stays);
+});
+
+test('only a jump into the water splashes, once', () => {
+  const near = pond([pad(100, 100), pad(250, 100)]);
+  near.disturb(near.frogs[0].x, near.frogs[0].y, 1);
+  for (let i = 0; i < 32; i++) near.update(1 / 16);
+  expect(near.frogs[0].state).toBe('sit');
+  expect(near.splash).not.toHaveBeenCalled();
+
+  const far = pond([pad(100, 100), pad(700, 100)]);
+  far.disturb(far.frogs[0].x, far.frogs[0].y, 1);
+  for (let i = 0; i < 32; i++) far.update(1 / 16);
+  expect(far.frogs[0].state).toBe('swim');
+  expect(far.splash).toHaveBeenCalledOnce();
 });
 
 test('a pond without pads has no frogs, and hidden frogs are gone', () => {

@@ -25,7 +25,8 @@ export function createPond({
     last = 0,
     time = 0,
     bloom = 1,
-    effects = true;
+    effects = true,
+    splashVolume = 0.3;
   const ripples = [],
     food = [];
   let lastRippleClick = -Infinity,
@@ -346,6 +347,7 @@ export function createPond({
     pads: floatingPads,
     clearance,
     ripple: (x, y, strength) => ripples.push({ x, y, age: 0, strength }),
+    splash: () => playPondEffect('splash'),
     calm: reduce,
   });
   const padColors = {
@@ -1087,9 +1089,25 @@ export function createPond({
     return audio;
   });
   let foodDropVoice = 0;
+  const splashVoices = Array.from({ length: 2 }, () => {
+    const audio = new Audio(sounds.splash);
+    audio.preload = 'auto';
+    return audio;
+  });
+  let splashVoice = 0;
   function playPondEffect(kind, strength = 1) {
     if (!effects) return;
     try {
+      if (kind === 'splash') {
+        const voice = splashVoices[splashVoice++ % splashVoices.length];
+        voice.currentTime = 0;
+        voice.volume = splashVolume;
+        // No two jumps sound quite the same.
+        voice.preservesPitch = false;
+        voice.playbackRate = 0.9 + Math.random() * 0.25;
+        voice.play().catch(() => {});
+        return;
+      }
       if (kind === 'ripple') {
         const voice = rippleVoices[rippleVoice++ % rippleVoices.length];
         voice.currentTime = 0;
@@ -1175,6 +1193,9 @@ export function createPond({
     },
     setEffects(on) {
       effects = on;
+    },
+    setSplashVolume(volume) {
+      splashVolume = volume;
     },
     setFrogs(on) {
       frogs.show(on);

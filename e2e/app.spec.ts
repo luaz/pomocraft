@@ -339,7 +339,7 @@ test('reminds with five sounds, ever further apart and louder, and one notificat
     page.evaluate(() =>
       (window as unknown as { log: string[] }).log
         .splice(0)
-        .filter((name) => !['music', 'water', 'frogs'].includes(name)),
+        .filter((name) => !['music', 'water', 'frogs', 'splash'].includes(name)),
     );
   await add(page, 'One');
   await button(page, 'Start focus').click();

@@ -70,6 +70,8 @@ export function createFrogs(pond: {
   /** How far a point is from the shore. Negative on land. */
   clearance: (x: number, y: number) => { distance: number };
   ripple: (x: number, y: number, strength: number) => void;
+  /** A frog has jumped into the water. */
+  splash: () => void;
   /** For people who asked for less motion: frogs then move only when disturbed. */
   calm: boolean;
 }) {
@@ -204,6 +206,7 @@ export function createFrogs(pond: {
         f.y = mix(l.from.y, l.to.y, t);
         if (l.t < 1) continue;
         pond.ripple(f.x, f.y, l.dive ? 0.9 : 0.6);
+        if (l.dive) pond.splash();
         f.state = l.dive ? 'swim' : 'sit';
         f.leap = undefined;
         f.phase = 0;

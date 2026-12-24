@@ -7,6 +7,8 @@ export interface Pond {
   setFeeding(on: boolean): void;
   /** Splash and eating sounds. */
   setEffects(on: boolean): void;
+  /** For frogs jumping in, 0 to 1. Nobody asked for that sound with a click, so it follows the ambience. */
+  setSplashVolume(volume: number): void;
   setMode(mode: PondMode): void;
   /** How far the lotus flowers are open, 0 to 1. */
   setBloom(amount: number): void;
@@ -26,5 +28,5 @@ export function createPond(options: {
   frogs: HTMLCanvasElement;
   koi?: number;
   mode?: PondMode;
-  sounds: { ripple: string; feed: string; eat: string };
+  sounds: { ripple: string; feed: string; eat: string; splash: string };
 }): Pond;
