@@ -78,7 +78,10 @@ export function Plan(props: {
   return (
     <section className="plan" aria-label="Plan" inert={props.hidden}>
       <header>
-        <h1>PomoCraft</h1>
+        <h1>
+          <img src={`${import.meta.env.BASE_URL}logo.svg`} alt="" />
+          PomoCraft
+        </h1>
         <div>
           <button onClick={props.onScene}>
             Scene: {props.scene === 'pond' ? 'Koi pond' : 'Pictures'}

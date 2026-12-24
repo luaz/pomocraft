@@ -75,7 +75,7 @@ export function notify(title: string, body: string, onClick?: () => void) {
   try {
     const n = new Notification(title, {
       body,
-      icon: `${import.meta.env.BASE_URL}favicon.ico`,
+      icon: `${import.meta.env.BASE_URL}icon-192.png`,
     });
     shown = n;
     n.onclick = () => {

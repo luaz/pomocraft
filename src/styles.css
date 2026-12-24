@@ -240,6 +240,33 @@ h3 {
   align-items: center;
   justify-content: space-between;
 }
+.plan h1 {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.plan h1 img {
+  width: 32px;
+  height: 32px;
+}
+.plan header button {
+  white-space: nowrap;
+}
+@media (max-width: 420px) {
+  .plan h1 {
+    gap: 7px;
+    font-size: 21px;
+  }
+  .plan h1 img {
+    width: 26px;
+    height: 26px;
+  }
+}
+@media (max-width: 350px) {
+  .plan h1 img {
+    display: none;
+  }
+}
 .add {
   display: flex;
   align-items: center;
