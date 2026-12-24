@@ -10,6 +10,8 @@ export interface Pond {
   setMode(mode: PondMode): void;
   /** How far the lotus flowers are open, 0 to 1. */
   setBloom(amount: number): void;
+  /** Frogs on the lily pads. Off at first. */
+  setFrogs(on: boolean): void;
   setKoi(count: number): void;
   /** Adds one koi with a ripple. The ninth is the king. */
   welcomeKoi(): void;
@@ -20,6 +22,8 @@ export interface Pond {
 export function createPond(options: {
   canvas: HTMLCanvasElement;
   surface: HTMLCanvasElement;
+  /** For the frogs, above the surface. */
+  frogs: HTMLCanvasElement;
   koi?: number;
   mode?: PondMode;
   sounds: { ripple: string; feed: string; eat: string };

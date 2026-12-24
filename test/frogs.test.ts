@@ -1,0 +1,66 @@
+import { expect, test } from 'vitest';
+import { createFrogs, type Pad } from '../src/pond/frogs';
+
+const pad = (x: number, y: number, radius = 30): Pad => ({
+  x,
+  y,
+  radius,
+  drift: 0,
+  flower: false,
+  flowerX: 0,
+  flowerY: 0,
+});
+const water = () => ({ distance: 100 });
+
+function pond(pads: Pad[], clearance: (x: number, y: number) => { distance: number } = water) {
+  const pondFrogs = createFrogs({ pads, clearance, ripple: () => {}, calm: false });
+  pondFrogs.show(true);
+  return pondFrogs;
+}
+
+test('frogs hop and swim for an hour without ever sharing a pad', () => {
+  const pads = [
+    pad(100, 100),
+    pad(170, 120),
+    pad(240, 90),
+    pad(800, 500),
+    pad(870, 520),
+    pad(500, 300),
+  ];
+  const { frogs, update } = pond(pads);
+  expect(frogs).toHaveLength(3);
+  const states = new Set<string>();
+  for (let i = 0; i < 3600 * 16; i++) {
+    update(1 / 16);
+    expect(new Set(frogs.map((f) => f.pad)).size).toBe(3);
+    for (const f of frogs) {
+      states.add(f.state);
+      if (f.state === 'sit') expect(Math.hypot(f.x - f.pad.x, f.y - f.pad.y)).toBeLessThan(15);
+    }
+  }
+  expect([...states].sort()).toEqual(['leap', 'sit', 'swim']);
+});
+
+test('a frog leaves when the water beside it is touched, but never crosses land', () => {
+  const pads = [pad(100, 100), pad(250, 100)];
+  const reachable = pond(pads);
+  const [frog] = reachable.frogs;
+  const start = frog.pad;
+  reachable.disturb(frog.x + 20, frog.y, 1);
+  for (let i = 0; i < 32; i++) reachable.update(1 / 16);
+  expect(frog.pad).not.toBe(start);
+
+  const split = pond(pads, (x) => ({ distance: Math.abs(x - 175) - 20 }));
+  const stays = split.frogs[0].pad;
+  split.disturb(split.frogs[0].x, split.frogs[0].y, 1);
+  expect(split.frogs[0].state).toBe('sit');
+  expect(split.frogs[0].pad).toBe(stays);
+});
+
+test('a pond without pads has no frogs, and hidden frogs are gone', () => {
+  expect(pond([]).frogs).toHaveLength(0);
+  const { frogs, show } = pond([pad(100, 100)]);
+  expect(frogs).toHaveLength(1);
+  show(false);
+  expect(frogs).toHaveLength(0);
+});

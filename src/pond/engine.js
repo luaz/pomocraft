@@ -2,8 +2,18 @@
 // Fish, water and plant behaviour is unchanged. What differs from the original:
 // - it is one createPond() function with an API, in place of the page's own buttons and saved settings;
 // - setBloom() opens and closes the lotus flowers;
+// - setFrogs() shows the frogs of frogs.ts, which have a canvas of their own above the leaves;
 // - destroy() removes every listener.
-export function createPond({ canvas, surface: surfaceCanvas, koi = 3, mode = 'chill', sounds }) {
+import { createFrogs } from './frogs';
+
+export function createPond({
+  canvas,
+  surface: surfaceCanvas,
+  frogs: frogCanvas,
+  koi = 3,
+  mode = 'chill',
+  sounds,
+}) {
   const listeners = new AbortController(),
     signal = listeners.signal;
   let ctx = canvas.getContext('2d');
@@ -44,6 +54,8 @@ export function createPond({ canvas, surface: surfaceCanvas, koi = 3, mode = 'ch
     canvas.height = Math.round(h * dpr);
     surfaceCanvas.width = Math.round(w * surfaceDpr);
     surfaceCanvas.height = Math.round(h * surfaceDpr);
+    frogCanvas.width = surfaceCanvas.width;
+    frogCanvas.height = surfaceCanvas.height;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     surfaceDirty = true;
     surfacePaintTime = -Infinity;
@@ -330,6 +342,12 @@ export function createPond({ canvas, surface: surfaceCanvas, koi = 3, mode = 'ch
   );
   // Floating leaves are a surface layer, not obstacles in the water below.
   const floatingPads = [];
+  const frogs = createFrogs({
+    pads: floatingPads,
+    clearance,
+    ripple: (x, y, strength) => ripples.push({ x, y, age: 0, strength }),
+    calm: reduce,
+  });
   const padColors = {
     green: [
       ['#9fae68', '#5e804f'],
@@ -393,6 +411,7 @@ export function createPond({ canvas, surface: surfaceCanvas, koi = 3, mode = 'ch
         x,
         y,
         radius,
+        drift: 0,
         angle: Math.random() * Math.PI * 2,
         phase: Math.random() * Math.PI * 2,
         flower,
@@ -419,13 +438,14 @@ export function createPond({ canvas, surface: surfaceCanvas, koi = 3, mode = 'ch
         wear: family === 'green' ? Math.random() * 0.3 : 0.35 + Math.random() * 0.4,
       });
     }
+    frogs.settle();
   }
   addEventListener('resize', placeFloatingPads, { signal });
   function paintFloatingPads() {
     for (const p of floatingPads) {
-      const drift = reduce ? 0 : Math.sin(time * 0.28 + p.phase) * 1.8;
+      p.drift = reduce ? 0 : Math.sin(time * 0.28 + p.phase) * 1.8;
       ctx.save();
-      ctx.translate(p.x + drift, p.y);
+      ctx.translate(p.x + p.drift, p.y);
       ctx.rotate(p.angle + (reduce ? 0 : Math.sin(time * 0.18 + p.phase) * 0.025));
       ctx.scale(1, p.aspect);
       const r = p.radius,
@@ -508,10 +528,9 @@ export function createPond({ canvas, surface: surfaceCanvas, koi = 3, mode = 'ch
     // Blossoms are drawn after all leaves, including when floating beside a pad.
     for (const p of floatingPads) {
       if (p.flower) {
-        const r = p.radius,
-          drift = reduce ? 0 : Math.sin(time * 0.28 + p.phase) * 1.8;
+        const r = p.radius;
         ctx.save();
-        ctx.translate(p.x + p.flowerX + drift, p.y + p.flowerY);
+        ctx.translate(p.x + p.flowerX + p.drift, p.y + p.flowerY);
         ctx.rotate(p.angle);
         ctx.shadowColor = '#304f4b60';
         ctx.shadowBlur = 3;
@@ -572,6 +591,15 @@ export function createPond({ canvas, surface: surfaceCanvas, koi = 3, mode = 'ch
     } finally {
       ctx = mainContext;
     }
+  }
+  let frogsDrawn = false;
+  function drawFrogs() {
+    if (!frogsDrawn && !frogs.frogs.length) return;
+    const layer = frogCanvas.getContext('2d');
+    layer.setTransform(surfaceDpr, 0, 0, surfaceDpr, 0, 0);
+    layer.clearRect(0, 0, w, h);
+    frogs.draw(layer, false);
+    frogsDrawn = frogs.frogs.length > 0;
   }
   function clearance(x, y) {
     let bestDistance = Infinity,
@@ -1003,6 +1031,7 @@ export function createPond({ canvas, surface: surfaceCanvas, koi = 3, mode = 'ch
       // Draw after resolving contacts so both fish show their corrected positions.
     }
     resolveKoiContacts();
+    frogs.update(dt);
     renderPond(dt);
     scheduleFrame();
   }
@@ -1010,6 +1039,7 @@ export function createPond({ canvas, surface: surfaceCanvas, koi = 3, mode = 'ch
     ctx.clearRect(0, 0, w, h);
     for (let depth = 0; depth < 2; depth++)
       for (const f of fish) if (f.depth === depth) drawFish(f);
+    frogs.draw(ctx, true);
     for (let i = food.length - 1; i >= 0; i--) {
       const p = food[i];
       p.age += dt;
@@ -1032,6 +1062,7 @@ export function createPond({ canvas, surface: surfaceCanvas, koi = 3, mode = 'ch
       if (r.age > (r.feeding ? 1.8 : 4)) ripples.splice(i, 1);
     }
     drawFloatingPads();
+    drawFrogs();
   }
   placeFloatingPads();
   pondReady = true;
@@ -1105,6 +1136,7 @@ export function createPond({ canvas, surface: surfaceCanvas, koi = 3, mode = 'ch
     'pointerdown',
     (e) => {
       if (animationPaused) return;
+      if (!feed) frogs.disturb(e.clientX, e.clientY, 1);
       if (clearance(e.clientX, e.clientY).distance < 75) return;
       const now = performance.now() / 1000;
       const gap = now - lastRippleClick;
@@ -1143,6 +1175,10 @@ export function createPond({ canvas, surface: surfaceCanvas, koi = 3, mode = 'ch
     },
     setEffects(on) {
       effects = on;
+    },
+    setFrogs(on) {
+      frogs.show(on);
+      if (animationPaused) renderPond(0);
     },
     destroy() {
       animationPaused = true;

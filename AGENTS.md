@@ -17,6 +17,7 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
 - `src/settings.ts`: preferences in localStorage. `src/alerts.ts`: sounds and notifications.
 - `src/App.tsx` puts the screen together from `src/components/`. All styles are in `src/styles.css`.
 - `src/pond/engine.js`: the koi pond, from `luaz/ambientxp-stillwaterkoi`. Its header lists what was changed.
+  `src/pond/frogs.ts`: the frogs on its lily pads, which are our own.
 - `e2e/app.spec.ts`: what a person can do, tested in a real browser with a fake clock.
 
 ## Rules

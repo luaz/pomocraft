@@ -166,7 +166,14 @@ test('timer, plan and scene controls are apart, and hide together', async ({ pag
   const plan = page.getByRole('navigation', { name: 'Plan' });
   await expect(timer.getByRole('button')).toHaveText(['Pause', 'Stop']);
   await expect(plan.getByRole('button', { name: 'Back to plan' })).toHaveText('Plan');
-  await expect(scene.getByRole('button')).toHaveText(['Feed', 'Music', 'Ambience', '', '']);
+  await expect(scene.getByRole('button')).toHaveText([
+    'Feed',
+    'Frogs',
+    'Music',
+    'Ambience',
+    '',
+    '',
+  ]);
   for (const name of ['Settings', 'Fullscreen'])
     await expect(scene.getByRole('button', { name })).toBeVisible();
 
@@ -250,6 +257,32 @@ test('the pond pauses with the timer, or keeps moving', async ({ page }) => {
   expect(await moves()).toBe(true);
   await button(page, 'Stop').click();
   expect(await moves()).toBe(true);
+});
+
+test('the frogs can be switched off, and stay off', async ({ page }) => {
+  const visible = () =>
+    page
+      .locator('.pond canvas')
+      .last()
+      .evaluate((c: HTMLCanvasElement) =>
+        c
+          .getContext('2d')!
+          .getImageData(0, 0, c.width, c.height)
+          .data.some((value) => value > 0),
+      );
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await expect(button(page, 'Frogs')).toHaveAttribute('aria-pressed', 'true');
+  await expect.poll(visible).toBe(true);
+  // Also while the pond is asleep.
+  await button(page, 'Pause').click();
+  await button(page, 'Frogs').click();
+  await expect.poll(visible).toBe(false);
+  await page.reload();
+  await expect(button(page, 'Frogs')).toHaveAttribute('aria-pressed', 'false');
+  expect(await visible()).toBe(false);
+  await button(page, 'Frogs').click();
+  await expect.poll(visible).toBe(true);
 });
 
 test('reminds with five sounds, ever further apart and louder, and one notification', async ({

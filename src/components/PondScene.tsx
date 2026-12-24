@@ -16,16 +16,19 @@ export function PondScene(props: {
   feeding: boolean;
   effects: boolean;
   smooth: boolean;
+  frogs: boolean;
 }) {
   const water = useRef<HTMLCanvasElement>(null);
   const surface = useRef<HTMLCanvasElement>(null);
+  const above = useRef<HTMLCanvasElement>(null);
   const pond = useRef<Pond>(null);
-  const { moving, koi, ready, bloom, feeding, effects, smooth } = props;
+  const { moving, koi, ready, bloom, feeding, effects, smooth, frogs } = props;
 
   useEffect(() => {
     pond.current = createPond({
       canvas: water.current!,
       surface: surface.current!,
+      frogs: above.current!,
       koi: 0,
       sounds,
     });
@@ -43,11 +46,13 @@ export function PondScene(props: {
   useEffect(() => pond.current!.setBloom(bloom), [bloom]);
   useEffect(() => pond.current!.setFeeding(feeding), [feeding]);
   useEffect(() => pond.current!.setEffects(effects), [effects]);
+  useEffect(() => pond.current!.setFrogs(frogs), [frogs]);
 
   return (
     <div className="pond" hidden={props.hidden}>
       <canvas ref={water} aria-label="Koi pond" />
       <canvas ref={surface} className="surface" aria-hidden="true" />
+      <canvas ref={above} className="surface" aria-hidden="true" />
     </div>
   );
 }

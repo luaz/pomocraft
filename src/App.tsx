@@ -172,6 +172,7 @@ export function App() {
         feeding={feeding}
         effects={prefs.ambience}
         smooth={prefs.smoothPond}
+        frogs={prefs.frogs}
       />
       {showPicture && <PictureScene state={state} progress={progress(state, now)} />}
       <div className="shade" />

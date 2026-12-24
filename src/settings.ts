@@ -14,6 +14,8 @@ export interface Settings {
   smoothPond: boolean;
   /** The pond moves only while the timer does. Off, it never stops, not even between sessions. */
   syncPond: boolean;
+  /** Frogs on the lily pads. */
+  frogs: boolean;
 }
 
 export const DEFAULTS: Settings = {
@@ -27,6 +29,7 @@ export const DEFAULTS: Settings = {
   ambienceVolume: 30,
   smoothPond: false,
   syncPond: true,
+  frogs: true,
 };
 
 const FIVE_SECONDS = 5 / 60;
