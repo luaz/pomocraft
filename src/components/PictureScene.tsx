@@ -1,4 +1,4 @@
-import { focusTurn } from '../quotes';
+import { focusTurn } from '../settings';
 import { useStored } from '../stored';
 import type { TimerState } from '../timer';
 

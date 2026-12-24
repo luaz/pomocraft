@@ -1,6 +1,7 @@
 import type { Task } from '../db';
 import { backToPlan, togglePause } from '../session';
-import { PRESETS, updateSettings, type Settings } from '../settings';
+import { PRESETS, quoteTurn, updateSettings, type Settings } from '../settings';
+import { useStored } from '../stored';
 import { isPaused, isRunning, type TimerState } from '../timer';
 import { SessionControls } from './Controls';
 import { Icon } from './Icon';
@@ -50,8 +51,9 @@ export function Clock(props: {
     focus: props.planOpen && 'Back to focus',
     break: props.planOpen && (pond ? 'Go to the pond' : 'Full view'),
   }[state.phase];
-  /** A quote says it in place of the word "Focus", which stays for screen readers. */
-  const quoted = state.phase === 'focus' && !isPaused(state);
+  const quote = useStored(quoteTurn).current;
+  /** The quote, or the one in the picture, replaces the word "Focus", which stays for screen readers. */
+  const quoted = state.phase === 'focus' && !isPaused(state) && (!pond || !!quote);
   const isPreset = PRESETS.some(([f, b]) => f === focusMinutes && b === breakMinutes);
   const lengths = isPreset ? PRESETS : [...PRESETS, [focusMinutes, breakMinutes] as const];
 
@@ -62,7 +64,9 @@ export function Clock(props: {
           {headline && <strong>{headline}</strong>} {status}
         </p>
         {/* The pictures have words of their own. */}
-        {quoted && pond && <QuoteLine startedAt={state.startedAt} onSurface={props.onQuote} />}
+        {quoted && pond && quote && (
+          <QuoteLine quote={quote} startedAt={state.startedAt} onSurface={props.onQuote} />
+        )}
       </div>
       {!headline && (
         <div className="time" role="timer" aria-label="Time left">

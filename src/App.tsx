@@ -7,6 +7,7 @@ import { PictureScene } from './components/PictureScene';
 import { Plan } from './components/Plan';
 import { PondScene } from './components/PondScene';
 import { ProjectsDialog } from './components/ProjectsDialog';
+import { QuotesDialog } from './components/QuotesDialog';
 import { SceneSettingsDialog } from './components/SceneSettingsDialog';
 import { SettingsDialog } from './components/SettingsDialog';
 import { SwitchTaskDialog } from './components/SwitchTaskDialog';
@@ -22,7 +23,7 @@ import { formatClock, isPaused, isRunning, progress, remainingMs } from './timer
 const FIRST_KOI = 2;
 const MAX_KOI = 30;
 
-export type DialogName = 'settings' | 'scene' | 'projects' | 'switch';
+export type DialogName = 'settings' | 'scene' | 'projects' | 'switch' | 'quotes';
 
 export function App() {
   const state = useStored(session);
@@ -223,8 +224,16 @@ export function App() {
       )}
 
       {notesTask && <NotesDialog task={notesTask} onClose={() => setNotesId(undefined)} />}
-      {dialog === 'settings' && <SettingsDialog onClose={() => setDialog(undefined)} />}
-      {dialog === 'scene' && <SceneSettingsDialog onClose={() => setDialog(undefined)} />}
+      {dialog === 'settings' && (
+        <SettingsDialog onClose={() => setDialog(undefined)} onQuotes={() => setDialog('quotes')} />
+      )}
+      {dialog === 'scene' && (
+        <SceneSettingsDialog
+          onClose={() => setDialog(undefined)}
+          onQuotes={() => setDialog('quotes')}
+        />
+      )}
+      {dialog === 'quotes' && <QuotesDialog onClose={() => setDialog(undefined)} />}
       {dialog === 'projects' && (
         <ProjectsDialog projects={projects ?? []} onClose={() => setDialog(undefined)} />
       )}

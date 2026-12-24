@@ -22,6 +22,7 @@
   /* The clock and its button during a break. */
   --gold: #ffd27a;
   --on-ink: #12363a;
+  --quote-font: 'Cormorant Garamond', 'Quote Chinese', KaiTi, 'Kaiti SC', serif;
   --plan-width: min(520px, 50vw);
   --slide: 0.9s cubic-bezier(0.6, 0, 0.2, 1);
 }
@@ -797,15 +798,18 @@ h3 {
   inset: auto 0 0;
   margin: 0 auto 4px;
   max-width: 16em;
-  font:
-    italic 500 clamp(27px, 2.4vw, 38px) / 1.25 'Cormorant Garamond',
-    'Quote Chinese',
-    KaiTi,
-    'Kaiti SC',
-    serif;
+  font: italic 500 clamp(27px, 2.4vw, 38px) / 1.25 var(--quote-font);
   font-synthesis: none;
   text-wrap: balance;
   animation: appear 1.6s backwards;
+}
+.quote.long {
+  max-width: 28em;
+  font-size: clamp(20px, 1.8vw, 26px);
+}
+/* For Chinese characters that our font lacks: one brush for the whole quote. */
+.system-font {
+  --quote-font: 'Cormorant Garamond', KaiTi, 'Kaiti SC', serif;
 }
 .quote blockquote {
   margin: 0;
@@ -1389,6 +1393,97 @@ dialog .notes {
 .projects .deleted .dot {
   opacity: 0.4;
 }
+.quotes-dialog {
+  width: min(560px, calc(100% - 24px));
+}
+.new-quote {
+  display: grid;
+  grid-template-columns: 1fr 44px;
+  align-items: center;
+  padding: 4px 3px 4px 14px;
+  background: var(--raise);
+  border-radius: 12px;
+}
+.new-quote:focus-within {
+  outline: 2px solid var(--pink);
+}
+.new-quote input {
+  height: 38px;
+  background: none;
+  border: 0;
+  outline: 0;
+}
+.new-quote input + input {
+  grid-row: 2;
+  font-size: 15px;
+}
+.new-quote button {
+  grid-area: 1 / 2 / 3;
+}
+/* In sight wherever in the list something was removed. */
+.dialog-body .removed {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  margin: 4px 0;
+  background: var(--sheet);
+  font-size: 15px;
+}
+.removed button {
+  color: var(--pink);
+}
+.quotes {
+  list-style: none;
+  margin: 0 -10px 12px;
+  padding: 0;
+}
+.quotes li {
+  display: grid;
+  grid-template-columns: 1fr 44px;
+  align-items: center;
+  padding: 7px 0;
+  border-bottom: 1px solid var(--line);
+}
+.quotes li:last-child {
+  border: 0;
+}
+.quotes :is(textarea, input) {
+  width: 100%;
+  padding: 3px 10px;
+  border: 0;
+  border-radius: 8px;
+  background: none;
+  font: italic 500 21px / 1.25 var(--quote-font);
+  font-synthesis: none;
+}
+.quotes textarea {
+  display: block;
+  resize: none;
+  field-sizing: content;
+}
+.quotes input {
+  grid-row: 2;
+  font-size: 17px;
+  color: var(--soft);
+}
+/* An empty author is only offered where someone is about to edit. */
+@media (hover: hover) {
+  .quotes li:not(:hover, :focus-within) input::placeholder {
+    color: transparent;
+  }
+}
+.quotes :is(textarea, input):hover {
+  background: #ffffff0d;
+}
+.quotes :is(textarea, input):focus {
+  background: var(--well);
+  outline: 1.5px solid var(--pink);
+  outline-offset: -1.5px;
+}
+.quotes button {
+  grid-area: 1 / 2 / 3;
+  color: var(--soft);
+}
 .swatches {
   flex-basis: 100%;
   display: flex;
@@ -1590,10 +1685,24 @@ dialog .notes {
   }
 }
 
+/* In a low window, a long quote leaves out the line and is wider. */
+@media (max-height: 680px) {
+  .quote.long {
+    max-width: 38em;
+    font-size: 19px;
+  }
+  .quote.long :is(blockquote, figcaption) {
+    display: inline;
+  }
+  .quote.long blockquote::after {
+    display: none;
+  }
+}
 /* A phone on its side. */
 @media (max-height: 500px) {
-  .quote {
-    max-width: 26em;
+  .quote,
+  .quote.long {
+    max-width: 32em;
     font-size: 20px;
   }
   .quote :is(blockquote, figcaption) {

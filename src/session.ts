@@ -1,7 +1,6 @@
 import { clearNotification, notify, playChime, primeNotifications } from './alerts';
-import { nextTurn } from './quotes';
 import { recordSession } from './record';
-import { currentTask, NOTIFY_AFTER_MS, REMIND_AFTER_MS, settings } from './settings';
+import { currentTask, nextTurn, NOTIFY_AFTER_MS, REMIND_AFTER_MS, settings } from './settings';
 import { stored } from './stored';
 import * as timer from './timer';
 import type { TimerState } from './timer';

@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { createBackup, parseBackup, restoreBackup, type Backup } from '../backup';
-import { clampMinutes, currentTask, settings, updateSettings } from '../settings';
+import { clampMinutes, currentTask, ownQuotes, settings, updateSettings } from '../settings';
 import { useStored } from '../stored';
 import { Dialog } from './Dialog';
 
@@ -27,13 +27,19 @@ function Minutes({ label, name }: { label: string; name: 'focusMinutes' | 'break
   );
 }
 
-export function SettingsDialog({ onClose }: { onClose: () => void }) {
+export function SettingsDialog({
+  onClose,
+  onQuotes,
+}: {
+  onClose: () => void;
+  onQuotes: () => void;
+}) {
   const { chimes } = useStored(settings);
   const [backup, setBackup] = useState<Backup>();
   const [message, setMessage] = useState('');
 
   const download = async () => {
-    const data = await createBackup();
+    const data = await createBackup(ownQuotes.get());
     const url = URL.createObjectURL(new Blob([JSON.stringify(data)], { type: 'application/json' }));
     const link = document.createElement('a');
     link.href = url;
@@ -57,6 +63,7 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
     try {
       await restoreBackup(backup!);
       currentTask.set(null);
+      if (backup!.quotes !== undefined) ownQuotes.set(backup!.quotes);
       setMessage('Backup restored.');
     } catch {
       setMessage('The backup could not be restored. Nothing was changed.');
@@ -77,6 +84,11 @@ export function SettingsDialog({ onClose }: { onClose: () => void }) {
             onChange={(e) => updateSettings({ chimes: e.target.checked })}
           />
         </label>
+      </div>
+      <h3>Quotes</h3>
+      <p>One for each focus. Write your own, or change the ones that are there.</p>
+      <div className="actions">
+        <button onClick={onQuotes}>Edit quotes</button>
       </div>
       <h3>Your data</h3>
       <p>Everything is stored in this browser only. Download a backup now and then.</p>

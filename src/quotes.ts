@@ -1,11 +1,11 @@
-import { stored } from './stored';
+// The quotes and how one is chosen, without storage. People's own list is in settings.ts.
 
 export interface Quote {
   text: string;
   author?: string;
 }
 
-/** Shown in this order, one for each focus. Those without an author are from the pictures. */
+/** The quotes that everyone starts with. Those without an author are from the pictures. */
 export const QUOTES: Quote[] = [
   { text: 'Procrastination is the thief of time.', author: 'Edward Young' },
   { text: 'Focus is a skill. Train it like a muscle.' },
@@ -41,9 +41,64 @@ export const QUOTES: Quote[] = [
   { text: 'Keep the progress flowing.' },
 ];
 
-/** Goes up by one with each focus and picks its quote, or its picture. None returns before all were shown. */
-export const focusTurn = stored<number>('pomocraft.turn', (saved) =>
-  Number.isSafeInteger(saved) && (saved as number) >= 0 ? (saved as number) : 0,
-);
+export const MAX_LENGTH = 300;
 
-export const nextTurn = () => focusTurn.set(focusTurn.get() + 1);
+const isQuote = (q: unknown): q is Quote =>
+  !!q &&
+  typeof q === 'object' &&
+  typeof (q as Quote).text === 'string' &&
+  ['string', 'undefined'].includes(typeof (q as Quote).author);
+
+export const isQuoteList = (list: unknown): list is Quote[] =>
+  Array.isArray(list) && list.every(isQuote);
+
+export interface QuoteTurn {
+  /** The quote of this focus. A copy, so that it stays when the list is edited meanwhile. */
+  current?: Quote;
+  /** The texts that were shown since the last time that all had their turn. */
+  shown: string[];
+}
+
+/** The first quote in the list that was not shown yet. After the last one it starts over. */
+export function nextQuote(list: Quote[], { shown }: QuoteTurn): QuoteTurn {
+  const quotes = list.filter((q) => q.text.trim());
+  const current = quotes.find((q) => !shown.includes(q.text));
+  if (current) return { current, shown: [...shown, current.text] };
+  if (!quotes.length) return { shown: [] };
+  // Not the same one twice in a row, unless there is no other.
+  const last = shown[shown.length - 1];
+  const first = quotes.find((q) => q.text !== last) ?? quotes[0];
+  return { current: first, shown: [first.text] };
+}
+
+/** One quote per line, as typed or pasted. "Text — Author" is taken apart when it ends like a name. */
+export function parseQuotes(input: string): Quote[] {
+  return input
+    .split(/[\r\n]+/)
+    .map((line) => {
+      const [, text, author] =
+        /^(.*[^\s—–―-])\s*(?:[—–―]+|\s--?)\s*(\p{Lu}[^\s,;:!?]*(?: [^\s,;:!?]+){0,4}|\p{Script=Han}{2,6})$/u.exec(
+          line.trim(),
+        ) ?? [];
+      const quote = author && !author.endsWith('.') ? { text, author } : { text: line.trim() };
+      return {
+        ...quote,
+        text: quote.text.replace(/^["“「](.*)["”」]$/, '$1').slice(0, MAX_LENGTH),
+      };
+    })
+    .filter((q) => q.text);
+}
+
+/** The originals that are not in the list any more. */
+export const missingOriginals = (list: Quote[]) =>
+  QUOTES.filter((original) => !list.some((q) => q.text === original.text));
+
+const HAN = /\p{Script=Han}/gu;
+const ORIGINAL_HAN = new Set(QUOTES.flatMap((q) => q.text.match(HAN) ?? []));
+
+/** Our small Chinese font has only the characters of the originals. Others need the system's, for the whole quote. */
+export const needsSystemFont = ({ text, author = '' }: Quote) =>
+  ((text + author).match(HAN) ?? []).some((character) => !ORIGINAL_HAN.has(character));
+
+/** Set smaller, to fit above the clock. A Chinese character is as wide as two or three letters. */
+export const isLong = ({ text }: Quote) => text.length + 1.5 * (text.match(HAN)?.length ?? 0) > 110;
