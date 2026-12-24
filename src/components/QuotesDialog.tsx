@@ -71,8 +71,9 @@ export function QuotesDialog({ onClose }: { onClose: () => void }) {
   return (
     <Dialog title="Quotes" className="quotes-dialog" onClose={onClose}>
       <p>
-        Each focus shows the next one. To add several at once, paste them with one quote on each
-        line, or import a CSV file with the columns “quote” and “author”.
+        Each focus shows the next quote. To add many, import a CSV file with the columns “quote” and
+        “author”. Or copy a few lines of text and paste them into “Add a quote”: each line becomes a
+        quote.
       </p>
       <form className="new-quote" onSubmit={submit}>
         <input
