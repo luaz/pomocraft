@@ -129,6 +129,7 @@ export function Plan(props: {
         sortable={!finding && !short}
         roomy={short}
         empty={finding ? 'No task matches. Press Enter to add it.' : undefined}
+        hasTasks={tasks.length > 0}
         projects={projects}
         currentId={props.currentId}
         loading={!props.tasks || (short && !lastSessions)}

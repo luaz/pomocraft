@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://pomocraft.luasoftware.com/sitemap.xml

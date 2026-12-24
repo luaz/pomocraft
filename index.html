@@ -5,15 +5,60 @@
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <meta name="theme-color" content="#0e2f33" />
     <meta name="color-scheme" content="dark" />
+    <!-- The title is also what the app shows while no timer runs, see src/App.tsx. -->
+    <title>PomoCraft: Koi Pond Pomodoro Timer with Tasks</title>
     <meta
       name="description"
-      content="A pomodoro timer beside a quiet koi pond. Pick a task, press start, and every finished session adds a koi."
+      content="A free pomodoro timer beside a quiet koi pond, with tasks, music and water sounds. Every finished focus adds a koi. No account needed."
     />
-    <title>PomoCraft</title>
+    <link rel="canonical" href="https://pomocraft.luasoftware.com/" />
     <link rel="icon" href="/favicon.ico" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="PomoCraft" />
+    <meta property="og:url" content="https://pomocraft.luasoftware.com/" />
+    <meta property="og:title" content="PomoCraft: a pomodoro timer beside a koi pond" />
+    <meta
+      property="og:description"
+      content="Pick a task and press start. Lotus flowers open as you focus, and every finished session adds a koi. Free, no account."
+    />
+    <meta property="og:image" content="https://pomocraft.luasoftware.com/share.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="A countdown over a koi pond with lily pads" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@graph": [
+          {
+            "@type": "WebSite",
+            "name": "PomoCraft",
+            "url": "https://pomocraft.luasoftware.com/"
+          },
+          {
+            "@type": "WebApplication",
+            "name": "PomoCraft",
+            "url": "https://pomocraft.luasoftware.com/",
+            "description": "A pomodoro timer beside a koi pond, with tasks, music and water sounds.",
+            "image": "https://pomocraft.luasoftware.com/share.jpg",
+            "applicationCategory": "ProductivityApplication",
+            "operatingSystem": "Any",
+            "browserRequirements": "Requires JavaScript",
+            "offers": { "@type": "Offer", "price": 0, "priceCurrency": "USD" }
+          }
+        ]
+      }
+    </script>
   </head>
   <body>
     <div id="root"></div>
+    <noscript>
+      <h1>PomoCraft</h1>
+      <p>
+        A free pomodoro timer beside a quiet koi pond, with tasks, music and water sounds. It needs
+        JavaScript to run. <a href="/about">Read about PomoCraft</a>.
+      </p>
+    </noscript>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>

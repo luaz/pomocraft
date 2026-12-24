@@ -23,6 +23,8 @@ import { formatClock, isPaused, isRunning, progress, remainingMs } from './timer
 /** The pond opens each day with this many koi; every finished session adds one. */
 const FIRST_KOI = 2;
 const MAX_KOI = 30;
+/** While no timer runs. Search engines show it too, so it comes from index.html. */
+const PAGE_TITLE = document.title;
 
 export type DialogName = 'settings' | 'scene' | 'projects' | 'switch' | 'quotes';
 
@@ -173,7 +175,7 @@ export function App() {
   // The tab title counts down, then blinks for a while when a session or break ends.
   const over = state.phase === 'done' || state.phase === 'ready' ? state : undefined;
   const blink = over && now - over.at < 30_000 && Math.floor(now / 600) % 2 === 0;
-  let title = 'PomoCraft';
+  let title = PAGE_TITLE;
   if (running)
     title = `${state.phase === 'break' ? 'Break ' : ''}${clock}${task ? ` · ${task.name}` : ''}`;
   else if (over) title = blink ? '●' : over.phase === 'done' ? 'Break time' : 'Ready';

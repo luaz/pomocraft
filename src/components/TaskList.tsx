@@ -47,6 +47,8 @@ export function TaskList(props: {
   roomy: boolean;
   /** What to say when nothing is visible, in place of the section's own words. */
   empty?: string;
+  /** Whether there is any task, in any section. */
+  hasTasks: boolean;
   /** Shown below the last task. */
   footer?: ReactNode;
   projects: Project[];
@@ -107,7 +109,17 @@ export function TaskList(props: {
   };
 
   if (!visible.length) {
-    return <p className="tasks empty">{props.loading ? '' : (props.empty ?? EMPTY[section])}</p>;
+    return (
+      <div className="tasks empty">
+        {props.loading ? '' : (props.empty ?? EMPTY[section])}
+        {/* For someone new, and for search engines, which find the page through this link. */}
+        {!props.loading && !props.hasTasks && (
+          <p>
+            New here? <a href="/about">See how PomoCraft works</a>
+          </p>
+        )}
+      </div>
+    );
   }
 
   return (

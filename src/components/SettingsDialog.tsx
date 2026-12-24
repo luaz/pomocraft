@@ -117,7 +117,12 @@ export function SettingsDialog({
         </div>
       )}
       <p role="status">{message}</p>
-      <p className="version">PomoCraft {__APP_VERSION__}</p>
+      <p className="version">
+        PomoCraft {__APP_VERSION__} ·{' '}
+        <a href="/about" target="_blank">
+          About
+        </a>
+      </p>
     </Dialog>
   );
 }

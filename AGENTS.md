@@ -24,6 +24,10 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
   `src/pond/frogs.ts`: the frogs on its lily pads, which are our own. `src/pond/plants.ts`: the painted plants of
   `pond.jpg`, moved by the wind. `src/pond/water.ts`: draws them and the moving, sunlit water with WebGL. Plants and
   rocks are traced in pixels of that picture. `src/pond/sounds.ts`: what a click on the pond sounds like.
+- `index.html`: also what search engines and shared links show. `about.html` (with `src/about.css`) is the page at
+  `/about` that explains the app in words. Keep it true when a feature changes.
+- `public/404.html`: makes Cloudflare answer 404 for unknown addresses. Without it, every address shows the app.
+  `public/sitemap.xml` lists the pages. `public/share.jpg` is the picture of a shared link, 1200 by 630.
 - `e2e/app.spec.ts`: what a person can do, tested in a real browser with a fake clock.
 
 ## Rules
