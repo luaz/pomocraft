@@ -791,7 +791,7 @@ test('a finished focus is celebrated once, then the plan opens', async ({ page }
   await button(page, 'Start focus').click();
   await page.clock.fastForward(25 * MIN);
   await expect(praise).toHaveText(
-    'Well done Your first focus today. A new koi has joined the pond.',
+    'Beautifully done Your first focus today. A new koi has joined the pond.',
   );
   await expect(lotus).toBeAttached();
   await expect(plan).toBeHidden();
@@ -808,7 +808,7 @@ test('a finished focus is celebrated once, then the plan opens', async ({ page }
   await button(page, 'Not now').click();
   await button(page, 'Start focus').click();
   await page.clock.fastForward(25 * MIN);
-  await expect(praise).toContainText('Your second focus today.');
+  await expect(praise).toContainText('One step closer Your second focus today.');
   await page.keyboard.press('Space');
   await expect(status(page)).toContainText('Break');
   await expect(lotus).toHaveCount(0);
@@ -824,6 +824,32 @@ test('a finished focus is celebrated once, then the plan opens', async ({ page }
   await expect(praise).toHaveCount(0);
   await expect(plan).toBeFocused();
   await expect(plan).toHaveValue('Two');
+});
+
+test('petals blow over the pond until the next focus', async ({ page }) => {
+  const petals = page.locator('.wind');
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await expect(petals).toHaveCount(0);
+  await page.clock.fastForward(26 * MIN);
+  await expect(petals).toBeAttached();
+  // Also when the break cuts the celebration short.
+  await page.keyboard.press('Space');
+  await expect(status(page)).toContainText('Break');
+  await page.clock.fastForward(6 * MIN);
+  await expect(status(page)).toContainText('Break over');
+  await expect(petals).toBeAttached();
+  await page.reload();
+  await expect(petals).toBeAttached();
+  await button(page, 'Back to plan').click();
+  await expect(petals).toBeAttached();
+
+  await button(page, 'Start focus').click();
+  await expect(petals).toHaveCount(0);
+  // Stopping a focus is no reason for petals.
+  await button(page, 'Stop').click();
+  await expect(button(page, 'Start focus')).toBeVisible();
+  await expect(petals).toHaveCount(0);
 });
 
 test('a focus that ends in a background tab is celebrated on coming back', async ({ page }) => {

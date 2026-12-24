@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
 import { syncBackgroundSound } from './alerts';
-import { CELEBRATION_MS } from './components/Celebration';
+import { CELEBRATION_MS, PetalColors, PetalsInWind } from './components/Celebration';
 import { Clock } from './components/Clock';
 import { PlanControl, SceneControls } from './components/Controls';
 import { NotesDialog } from './components/NotesDialog';
@@ -56,6 +56,8 @@ export function App() {
   const uncelebrated = done && lastCelebrated !== state.at;
   const celebrating = useVisible() && uncelebrated;
   const focusView = active && !planOpen && (!done || uncelebrated);
+  // From the end of a focus to the start of the next, but not on another day.
+  const petals = done || (state.phase !== 'focus' && lastCelebrated >= today.getTime());
   const task = tasks?.find((t) => t.id === taskId);
   const notesTask = tasks?.find((t) => t.id === notesId);
   const days = useMemo(
@@ -208,6 +210,8 @@ export function App() {
         frogs={prefs.frogs}
         drop={drop}
       />
+      <PetalColors />
+      <PetalsInWind blowing={petals && !pictures} fresh={uncelebrated} />
       {showPicture && <PictureScene state={state} progress={progress(state, now)} />}
       <div className="shade" />
 

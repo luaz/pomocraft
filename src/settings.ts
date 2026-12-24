@@ -81,12 +81,15 @@ export const quoteTurn = stored<QuoteTurn>('pomocraft.quote', (saved) => {
   };
 });
 
-/** When the last focus ended that was celebrated, so that each is only once, in whichever tab. */
+/**
+ * When the last focus ended, once it was celebrated, so that each is only once, in whichever tab.
+ * Zero again from the start of the next focus.
+ */
 export const celebrated = stored<number>('pomocraft.celebrated', (saved) =>
   typeof saved === 'number' ? saved : 0,
 );
 
-/** Goes up by one with each focus and picks its picture. */
+/** Goes up by one with each focus and picks its picture, and the praise at its end. */
 export const focusTurn = stored<number>('pomocraft.turn', (saved) =>
   Number.isSafeInteger(saved) && (saved as number) >= 0 ? (saved as number) : 0,
 );

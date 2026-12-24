@@ -1,11 +1,27 @@
-import { useEffect, useRef, type CSSProperties } from 'react';
+import { useEffect, useRef, useState, type CSSProperties } from 'react';
+import { focusTurn } from '../settings';
+import { useStored } from '../stored';
 
 /** How long the scene stays before the plan opens. */
 export const CELEBRATION_MS = 9500;
 /** The first as the lotus opens, the last as it lets go of its petals. */
 const RIPPLES_AT_MS = [100, 1000, 1900, 2700];
 
-const PRAISE = ['Well done', 'Beautifully done', 'Time well spent', 'Lovely work'];
+/** One after the other, so that none returns before all were shown. */
+const PRAISE = [
+  'Time well spent',
+  'Beautifully done',
+  'One step closer',
+  'A quiet victory',
+  'Well done',
+  'Your effort is blooming',
+  'You showed up',
+  'Lovely work',
+  'Rest, you earned it',
+  'Another petal opens',
+  'Steady as water',
+  'Be proud of this one',
+];
 const ORDINALS = ['first', 'second', 'third', 'fourth', 'fifth', 'sixth', 'seventh', 'eighth'];
 const KING = 9;
 
@@ -36,6 +52,74 @@ const lights = Array.from({ length: 26 }, (_, i) => ({
   '--leaves': `${1.6 + (i % 7) * 0.3}s`,
 }));
 
+/** Blown in from the right, at a height, size and speed of their own. */
+const PETALS_IN_WIND = 16;
+const wind = Array.from({ length: PETALS_IN_WIND }, (_, i) => ({
+  layer: i % LAYERS.length,
+  '--top': `${(i * 37) % 100}vh`,
+  '--fall': `${((i * 23) % 40) - 12}vh`,
+  '--size': `${26 + ((i * 7) % 22)}px`,
+  '--lasts': `${26 + ((i * 5) % 17)}s`,
+  '--sway': `${5 + (i % 4)}s`,
+  '--turn': `${(i * GOLDEN_ANGLE) % 360}deg`,
+}));
+/** The first arrives as the last petals of the lotus fade. */
+const FIRST_IN_WIND_S = 4;
+
+const PetalShape = ({ layer }: { layer: number }) => (
+  <svg viewBox="-30 -100 60 100">
+    <path className={`layer-${layer}`} d="M0 0C-32-30-32-68 0-100C32-68 32-30 0 0Z" />
+    <path className="vein" d="M0-12V-84M0-14C-13-36-14-58-6-78M0-14C13-36 14-58 6-78" />
+  </svg>
+);
+
+/** The colours that every petal on the page refers to. */
+export const PetalColors = () => (
+  <svg className="petal-colors" aria-hidden="true">
+    {['#e58fae #ffd9e4', '#eea6bf #ffe6ec', '#f6cf9a #fff3e2'].map((colors, i) => (
+      <linearGradient key={i} id={`petal-${i}`} x1="0" y1="1" x2="0" y2="0">
+        <stop stopColor={colors.split(' ')[0]} />
+        <stop offset="1" stopColor={colors.split(' ')[1]} />
+      </linearGradient>
+    ))}
+  </svg>
+);
+
+/** Petals that blow over the pond from the end of a focus to the start of the next. */
+export function PetalsInWind({ blowing, fresh }: { blowing: boolean; fresh: boolean }) {
+  const [shown, setShown] = useState(false);
+  /** They arrive one by one after a lotus. After a reload they are simply there. */
+  const [arriving, setArriving] = useState(false);
+  if (blowing && !shown) {
+    setShown(true);
+    setArriving(fresh);
+  }
+  if (!shown) return null;
+  return (
+    <div
+      className={blowing ? 'wind' : 'wind over'}
+      aria-hidden="true"
+      onTransitionEnd={() => !blowing && setShown(false)}
+    >
+      {wind.map(({ layer, ...style }, i) => (
+        <div
+          key={i}
+          style={
+            {
+              ...style,
+              '--starts': arriving
+                ? `${FIRST_IN_WIND_S + i * 1.7}s`
+                : `calc(var(--lasts) * ${-i / PETALS_IN_WIND})`,
+            } as CSSProperties
+          }
+        >
+          <PetalShape layer={layer} />
+        </div>
+      ))}
+    </div>
+  );
+}
+
 /** A lotus that opens behind the clock, then lets its petals drift away over the scene. */
 export function Lotus({ onRipple }: { onRipple: (x: number, y: number) => void }) {
   const lotus = useRef<HTMLDivElement>(null);
@@ -54,23 +138,12 @@ export function Lotus({ onRipple }: { onRipple: (x: number, y: number) => void }
       <div className="glow" />
       {petals.map(({ layer, ...style }, i) => (
         <div key={i} className="petal" style={style as CSSProperties}>
-          <svg viewBox="-30 -100 60 100">
-            <path className={`layer-${layer}`} d="M0 0C-32-30-32-68 0-100C32-68 32-30 0 0Z" />
-            <path className="vein" d="M0-12V-84M0-14C-13-36-14-58-6-78M0-14C13-36 14-58 6-78" />
-          </svg>
+          <PetalShape layer={layer} />
         </div>
       ))}
       {lights.map((style, i) => (
         <i key={i} style={style as CSSProperties} />
       ))}
-      <svg width="0" height="0">
-        {['#e58fae #ffd9e4', '#eea6bf #ffe6ec', '#f6cf9a #fff3e2'].map((colors, i) => (
-          <linearGradient key={i} id={`petal-${i}`} x1="0" y1="1" x2="0" y2="0">
-            <stop stopColor={colors.split(' ')[0]} />
-            <stop offset="1" stopColor={colors.split(' ')[1]} />
-          </linearGradient>
-        ))}
-      </svg>
     </div>
   );
 }
@@ -83,7 +156,7 @@ const todayInWords = (count: number) => {
 
 /** What surfaces where the lotus was. */
 export function Praise({ count, koi }: { count: number; koi?: number }) {
-  const words = PRAISE[Math.max(0, count - 1) % PRAISE.length].split(' ');
+  const words = PRAISE[useStored(focusTurn) % PRAISE.length].split(' ');
   return (
     // The status says the same to screen readers.
     <div className="praise" aria-hidden="true">
