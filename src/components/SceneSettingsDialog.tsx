@@ -1,6 +1,7 @@
 import { settings, updateSettings } from '../settings';
 import { useStored } from '../stored';
 import { Dialog } from './Dialog';
+import { Icon } from './Icon';
 
 type VolumeName = 'musicVolume' | 'ambienceVolume' | 'touchVolume';
 
@@ -63,9 +64,10 @@ export function SceneSettingsDialog({
           </div>
         )}
         {pond && (
-          <div className="actions">
-            <button onClick={onQuotes}>Edit quotes</button>
-          </div>
+          <button className="to-quotes" onClick={onQuotes}>
+            Edit quotes
+            <Icon name="next" />
+          </button>
         )}
       </div>
     </Dialog>

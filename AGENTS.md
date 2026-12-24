@@ -15,9 +15,8 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
 - `src/timer.ts`: the timer as pure functions. `src/session.ts` runs it; `src/record.ts` saves finished sessions.
 - `src/tasks.ts`, `src/stats.ts`, `src/backup.ts`: logic without UI, covered by `test/`.
 - `src/settings.ts`: preferences in localStorage. `src/alerts.ts`: sounds and notifications.
-- `src/quotes.ts`: the original quotes, and which one is next. A person's own list is in localStorage (`src/settings.ts`)
-  and in their backup. The font in `src/assets/fonts` has only the Chinese characters of our own quotes.
-- `src/collection.ts`: chosen quotes from the internet, shown at random. They are in the app, not fetched.
+- `src/quotes.ts`: the original quotes, which one is next, and the "quote — author" lines for adding and exporting. A person's own list is in localStorage (`src/settings.ts`)
+  and in their backup. The font in `src/assets/fonts` has only the Chinese characters of the originals.
 - `src/App.tsx` puts the screen together from `src/components/`. All styles are in `src/styles.css`.
 - `src/components/Celebration.tsx`: the lotus after a focus, moved by CSS. `src/lotus.ts` makes each a little
   different, and `lotus-*.mp3` follow the same timing. It shows once per focus (`celebrated` in
