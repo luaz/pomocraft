@@ -33,6 +33,9 @@ header {
   justify-content: space-between;
 }
 header a:first-child {
+  display: flex;
+  align-items: center;
+  gap: 10px;
   color: var(--ink);
   font-weight: 600;
   text-decoration: none;
@@ -82,7 +85,7 @@ p {
 .lead {
   font-size: 20px;
 }
-img {
+main img {
   display: block;
   width: 100%;
   height: auto;

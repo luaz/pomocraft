@@ -29,6 +29,8 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
   `/about` that explains the app in words. Keep it true when a feature changes.
 - `public/404.html`: makes Cloudflare answer 404 for unknown addresses. Without it, every address shows the app.
   `public/sitemap.xml` lists the pages. `public/share.jpg` is the picture of a shared link, 1200 by 630.
+- `public/logo.svg`: the logo, a lily pad whose notch is a slice of the clock. `favicon.ico`, `apple-touch-icon.png`,
+  `icon-192.png`, `icon-512.png` and `share.jpg` are pictures of it, so make them again if it changes.
 - `e2e/app.spec.ts`: what a person can do, tested in a real browser with a fake clock.
 
 ## Rules

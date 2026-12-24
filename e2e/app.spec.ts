@@ -1167,6 +1167,13 @@ test('search engines and new people can read what it is', async ({ page, request
   }
   expect(await (await request.get('/robots.txt')).text()).toContain('/sitemap.xml');
   expect((await request.get('/share.jpg')).headers()['content-type']).toBe('image/jpeg');
+
+  // An unknown address can answer with a page, so check that each icon is a picture.
+  const manifest = await (await request.get('/site.webmanifest')).json();
+  const icons = manifest.icons.map((icon: { src: string }) => icon.src);
+  for (const icon of ['/favicon.ico', '/logo.svg', '/apple-touch-icon.png', ...icons]) {
+    expect((await request.get(icon)).headers()['content-type']).toMatch(/^image\//);
+  }
 });
 
 test('fits a phone', async ({ page }) => {
