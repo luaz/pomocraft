@@ -61,9 +61,9 @@ test('a frog leaves when the water beside it is touched, but never crosses land'
 test('a click on a frog always makes it jump, also while feeding or with nowhere to go', () => {
   const { frogs, disturb, update } = pond([pad(100, 100)]);
   const [frog] = frogs;
-  disturb(frog.x + 50, frog.y, true);
+  expect(disturb(frog.x + 50, frog.y, true)).toBe(false);
   expect(frog.state).toBe('sit');
-  disturb(frog.x + 10, frog.y, true);
+  expect(disturb(frog.x + 10, frog.y, true)).toBe(true);
   expect(frog.state).toBe('leap');
   for (let i = 0; i < 32; i++) update(1 / 16);
   expect(frog.state).toBe('sit');

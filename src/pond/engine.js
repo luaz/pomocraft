@@ -1,6 +1,7 @@
 // The Stillwater koi pond, taken from luaz/ambientxp-stillwaterkoi (dist/pond.js at 54921cd).
 // Fish, water and plant behaviour is unchanged. What differs from the original:
 // - it is one createPond() function with an API, in place of the page's own buttons and saved settings;
+// - a click on a leaf or a frog leaves the water still;
 // - setBloom() opens and closes the lotus flowers;
 // - setFrogs() shows the frogs of frogs.ts, which have a canvas of their own above the leaves;
 // - destroy() removes every listener.
@@ -1135,6 +1136,19 @@ export function createPond({
       /* Audio support is optional; pond interactions continue. */
     }
   }
+  /** The leaf here, or the leaf whose flower is here. */
+  function padAt(x, y) {
+    return floatingPads.findLast((p) => {
+      const dx = x - p.x - p.drift,
+        dy = y - p.y;
+      const along = dx * Math.cos(p.angle) + dy * Math.sin(p.angle),
+        across = dy * Math.cos(p.angle) - dx * Math.sin(p.angle);
+      return (
+        Math.hypot(along, across / p.aspect) < p.radius ||
+        (p.flower && Math.hypot(dx - p.flowerX, dy - p.flowerY) < p.radius * 0.5 * bloom)
+      );
+    });
+  }
   function disturbKoi(x, y, strength = 1) {
     const radius = 190 * Math.sqrt(strength);
     for (const f of fish) {
@@ -1154,7 +1168,9 @@ export function createPond({
     'pointerdown',
     (e) => {
       if (animationPaused) return;
-      frogs.disturb(e.clientX, e.clientY, feed);
+      const pad = padAt(e.clientX, e.clientY);
+      // Nothing reaches the water through a leaf or a frog.
+      if (frogs.disturb(e.clientX, e.clientY, feed || !!pad, pad) || pad) return;
       if (clearance(e.clientX, e.clientY).distance < 75) return;
       const now = performance.now() / 1000;
       const gap = now - lastRippleClick;

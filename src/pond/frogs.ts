@@ -214,8 +214,10 @@ export function createFrogs(pond: {
         f.x = mix(l.from.x, l.to.x, t);
         f.y = mix(l.from.y, l.to.y, t);
         if (l.t < 1) continue;
-        pond.ripple(f.x, f.y, l.dive ? 0.9 : 0.6);
-        if (l.dive) pond.splash();
+        if (l.dive) {
+          pond.ripple(f.x, f.y, 0.9);
+          pond.splash();
+        }
         f.state = l.dive ? 'swim' : 'sit';
         f.leap = undefined;
         f.phase = 0;
@@ -241,14 +243,19 @@ export function createFrogs(pond: {
       shown = on;
       settle();
     },
-    /** A click here: a frog under it jumps, and so do those nearby unless it is `gentle`. */
-    disturb(x: number, y: number, gentle: boolean) {
+    /** A click here, maybe on a pad: a frog under it or on that pad jumps, and so do those nearby
+     *  unless it is `gentle`. Returns whether it touched a frog. */
+    disturb(x: number, y: number, gentle: boolean, pad?: Pad) {
+      let any = false;
       for (const f of frogs) {
         if (f.state !== 'sit') continue;
         const away = Math.hypot(f.x - x, f.y - y);
         const touched = away < f.size * REACH;
-        if (touched || (!gentle && away < 85)) moveOn(f, { x, y }, touched);
+        const shaken = touched || f.pad === pad;
+        if (shaken || (!gentle && away < 85)) moveOn(f, { x, y }, shaken);
+        any ||= touched;
       }
+      return any;
     },
     /** The frogs under the pads or above them, which are separate canvases. */
     draw(ctx: CanvasRenderingContext2D, swimming: boolean) {
