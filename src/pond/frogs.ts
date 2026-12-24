@@ -58,6 +58,10 @@ const MIN_PAD = 22;
 /** Farther than this, a frog swims. */
 const MAX_LEAP = 190;
 const CROUCH = 0.35;
+/** A startled frog hardly crouches. */
+const STARTLED_CROUCH = 0.06;
+/** A click this close, in frog sizes, is on the frog itself. */
+const REACH = 1.9;
 
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 const mix = (a: number, b: number, t: number) => a + (b - a) * t;
@@ -147,34 +151,39 @@ export function createFrogs(pond: {
     }
   }
 
-  function leap(f: Frog, to: Point, dive: boolean) {
+  function leap(f: Frog, to: Point, dive: boolean, crouch = CROUCH) {
     const seconds = 0.35 + distance(f, to) / 550;
-    f.leap = { from: { x: f.x, y: f.y }, to, t: -CROUCH / seconds, seconds, dive };
+    f.leap = { from: { x: f.x, y: f.y }, to, t: -crouch / seconds, seconds, dive };
     f.state = 'leap';
-    f.heading = angleTo(f, to);
+    if (distance(f, to) > 1) f.heading = angleTo(f, to);
   }
 
-  /** Sends a frog to another pad, away from whatever scared it. Without a free pad it stays. */
-  function moveOn(f: Frog, threat?: Point) {
+  /** Sends a frog to another pad, away from whatever scared it. Without a free pad it stays,
+   *  and hops on the spot if it was touched. */
+  function moveOn(f: Frog, threat?: Point, touched = false) {
+    const crouch = threat ? STARTLED_CROUCH : CROUCH;
     const free = perches()
       .filter((p) => frogs.every((other) => other.pad !== p) && open(f, p))
       .sort((a, b) =>
         threat ? distance(b, threat) - distance(a, threat) : distance(a, f) - distance(b, f),
       );
-    if (!free.length) return;
+    if (!free.length) {
+      if (touched) leap(f, seat(f.pad), false, crouch);
+      return;
+    }
     // Mostly a short hop, now and then a longer journey.
     const choice = threat ? 1 : Math.random() < 0.25 ? free.length : Math.min(3, free.length);
     const from = f.pad;
     f.pad = free[Math.floor(Math.random() * choice)];
     const goal = seat(f.pad);
-    if (distance(f, goal) <= MAX_LEAP) return leap(f, goal, false);
+    if (distance(f, goal) <= MAX_LEAP) return leap(f, goal, false, crouch);
     // Into the first open water on the way.
     const a = angleTo(f, goal);
     let reach = from.radius + f.size * 2;
     const water = () => ({ x: f.x + Math.cos(a) * reach, y: f.y + Math.sin(a) * reach });
     while (reach < MAX_LEAP && pads.some((p) => distance(p, water()) < p.radius + f.size))
       reach += 8;
-    leap(f, water(), true);
+    leap(f, water(), true, crouch);
   }
 
   function update(dt: number) {
@@ -232,11 +241,14 @@ export function createFrogs(pond: {
       shown = on;
       settle();
     },
-    /** Something touched the water here: frogs nearby leave. */
-    disturb(x: number, y: number, strength: number) {
-      for (const f of frogs)
-        if (f.state === 'sit' && Math.hypot(f.x - x, f.y - y) < 85 * Math.sqrt(strength))
-          moveOn(f, { x, y });
+    /** A click here: a frog under it jumps, and so do those nearby unless it is `gentle`. */
+    disturb(x: number, y: number, gentle: boolean) {
+      for (const f of frogs) {
+        if (f.state !== 'sit') continue;
+        const away = Math.hypot(f.x - x, f.y - y);
+        const touched = away < f.size * REACH;
+        if (touched || (!gentle && away < 85)) moveOn(f, { x, y }, touched);
+      }
     },
     /** The frogs under the pads or above them, which are separate canvases. */
     draw(ctx: CanvasRenderingContext2D, swimming: boolean) {

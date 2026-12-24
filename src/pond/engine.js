@@ -1154,7 +1154,7 @@ export function createPond({
     'pointerdown',
     (e) => {
       if (animationPaused) return;
-      if (!feed) frogs.disturb(e.clientX, e.clientY, 1);
+      frogs.disturb(e.clientX, e.clientY, feed);
       if (clearance(e.clientX, e.clientY).distance < 75) return;
       const now = performance.now() / 1000;
       const gap = now - lastRippleClick;

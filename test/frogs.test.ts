@@ -47,26 +47,37 @@ test('a frog leaves when the water beside it is touched, but never crosses land'
   const reachable = pond(pads);
   const [frog] = reachable.frogs;
   const start = frog.pad;
-  reachable.disturb(frog.x + 20, frog.y, 1);
+  reachable.disturb(frog.x + 20, frog.y, false);
   for (let i = 0; i < 32; i++) reachable.update(1 / 16);
   expect(frog.pad).not.toBe(start);
 
   const split = pond(pads, (x) => ({ distance: Math.abs(x - 175) - 20 }));
   const stays = split.frogs[0].pad;
-  split.disturb(split.frogs[0].x, split.frogs[0].y, 1);
+  split.disturb(split.frogs[0].x + 50, split.frogs[0].y, false);
   expect(split.frogs[0].state).toBe('sit');
   expect(split.frogs[0].pad).toBe(stays);
 });
 
+test('a click on a frog always makes it jump, also while feeding or with nowhere to go', () => {
+  const { frogs, disturb, update } = pond([pad(100, 100)]);
+  const [frog] = frogs;
+  disturb(frog.x + 50, frog.y, true);
+  expect(frog.state).toBe('sit');
+  disturb(frog.x + 10, frog.y, true);
+  expect(frog.state).toBe('leap');
+  for (let i = 0; i < 32; i++) update(1 / 16);
+  expect(frog.state).toBe('sit');
+});
+
 test('only a jump into the water splashes, once', () => {
   const near = pond([pad(100, 100), pad(250, 100)]);
-  near.disturb(near.frogs[0].x, near.frogs[0].y, 1);
+  near.disturb(near.frogs[0].x, near.frogs[0].y, false);
   for (let i = 0; i < 32; i++) near.update(1 / 16);
   expect(near.frogs[0].state).toBe('sit');
   expect(near.splash).not.toHaveBeenCalled();
 
   const far = pond([pad(100, 100), pad(700, 100)]);
-  far.disturb(far.frogs[0].x, far.frogs[0].y, 1);
+  far.disturb(far.frogs[0].x, far.frogs[0].y, false);
   for (let i = 0; i < 32; i++) far.update(1 / 16);
   expect(far.frogs[0].state).toBe('swim');
   expect(far.splash).toHaveBeenCalledOnce();
