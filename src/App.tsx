@@ -3,6 +3,7 @@ import { playLotus, syncBackgroundSound } from './alerts';
 import { CELEBRATION_MS, PetalColors, PetalsInWind } from './components/Celebration';
 import { Clock } from './components/Clock';
 import { PlanControl, SceneControls } from './components/Controls';
+import { Fairies } from './components/Fairies';
 import { NotesDialog } from './components/NotesDialog';
 import { PictureScene } from './components/PictureScene';
 import { Plan } from './components/Plan';
@@ -47,6 +48,11 @@ export function App() {
   /** Where a quote surfaces, or a lotus opens. */
   const [drop, setDrop] = useState<{ x: number; y: number }>();
   const dropAt = useCallback((x: number, y: number) => setDrop({ x, y }), []);
+
+  /** A fairy has kicked the clock, and its digits are not straight again yet. */
+  const [kicked, setKicked] = useState(false);
+  const kick = useCallback(() => setKicked(true), []);
+  if (kicked && state.phase !== 'idle') setKicked(false);
 
   const turn = useStored(focusTurn);
 
@@ -245,11 +251,22 @@ export function App() {
         onPrimary={primary}
         planOpen={active && !focusView}
         celebrating={celebrating}
+        kicked={kicked}
+        onKickOver={() => setKicked(false)}
         todayCount={todayCount}
         onSwitch={() => setDialog('switch')}
         onNotes={setNotesId}
         onRipple={dropAt}
       />
+      {prefs.fairies && !pictures && (
+        <Fairies
+          state={state}
+          celebrating={celebrating}
+          playing={!prefs.syncPond || moving}
+          smooth={prefs.smoothPond}
+          onKick={kick}
+        />
+      )}
       {focusView && !done && (
         <SceneControls
           settings={prefs}

@@ -292,6 +292,43 @@ test('the frogs can be switched off, and stay off', async ({ page }) => {
   await expect.poll(visible).toBe(true);
 });
 
+test('fairies wonder about a pause, mind a stop and celebrate the end', async ({ page }) => {
+  const fairies = page.locator('.fairies');
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  // They play now and then, also without being called.
+  await page.clock.fastForward(2 * MIN);
+  await expect(fairies).toHaveAttribute('data-act', 'chase chase');
+
+  await button(page, 'Pause').click();
+  await expect(fairies).toHaveAttribute('data-act', /ask/);
+  await button(page, 'Resume').click();
+  await expect(fairies).toHaveAttribute('data-act', /^leave/);
+  await expect(fairies).toHaveAttribute('data-act', '');
+
+  await button(page, 'Stop').click();
+  await expect(fairies).toHaveAttribute('data-act', /^(sulk|splash|kick)$/);
+  // Whatever she does, the clock and its button stay in reach.
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(26 * MIN);
+  await expect(fairies).toHaveAttribute('data-act', 'cheer cheer cheer');
+  await finished(page);
+  await expect(fairies).toHaveAttribute('data-act', '');
+});
+
+test('the fairies can be switched off, and stay off', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await page.locator('.scene-bar').getByRole('button', { name: 'Settings' }).click();
+  await page.getByLabel('Fairies').uncheck();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.fairies')).toHaveCount(0);
+  await page.reload();
+  await button(page, 'Pause').click();
+  await expect(status(page)).toHaveText('Paused');
+  await expect(page.locator('.fairies')).toHaveCount(0);
+});
+
 test('the frogs croak only with the ambience on and the frogs in sight', async ({ page }) => {
   await page.addInitScript(() => {
     const playing: Set<string> = ((window as unknown as { playing: Set<string> }).playing =

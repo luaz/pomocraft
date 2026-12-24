@@ -19,6 +19,8 @@ export interface Settings {
   syncPond: boolean;
   /** Frogs on the lily pads. */
   frogs: boolean;
+  /** Fairies that play over the pond and react to the timer. */
+  fairies: boolean;
 }
 
 export const DEFAULTS: Settings = {
@@ -34,6 +36,7 @@ export const DEFAULTS: Settings = {
   smoothPond: false,
   syncPond: true,
   frogs: true,
+  fairies: true,
 };
 
 const SECOND = 1 / 60;
@@ -53,6 +56,11 @@ if (TESTING) PRESETS.push([10 * SECOND, 5 * SECOND]);
 export const REMIND_AFTER_MS = TESTING ? 12_000 : 60_000;
 /** ...and one notification after this. */
 export const NOTIFY_AFTER_MS = TESTING ? 25_000 : 5 * 60_000;
+
+/** Fairies come out to play this long after the pond wakes up, at least and at most... */
+export const FAIRIES_FIRST_MS = TESTING ? ([4000, 6000] as const) : ([60_000, 120_000] as const);
+/** ...and then again and again after this. */
+export const FAIRIES_GAP_MS = TESTING ? ([25_000, 30_000] as const) : ([150_000, 330_000] as const);
 
 export const clampMinutes = (n: number) => Math.min(180, Math.max(1, Math.round(n) || 1));
 

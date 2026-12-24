@@ -8,6 +8,7 @@ A lotus opens to celebrate it, with a soft sound, and lets its petals go before 
 No two in a row look the same.
 Petals keep blowing over the pond until the next focus. Breaks are for feeding them.
 Frogs sit on the lily pads, and hop or swim to another now and then.
+Fairies come out to play. They wonder why you paused, sulk or play a trick when you stop early, and dance when you finish.
 
 - Tasks in four lists (Active, Keep, Completed, Deleted), with projects, colours and drag to reorder
 - A note and a checklist of todos on each task, which open in the list and beside the running clock
@@ -20,6 +21,7 @@ Frogs sit on the lily pads, and hop or swim to another now and then.
 - Music, water sounds and chimes, each with its own switch
 - A pond that saves power (chill) or moves more smoothly (performance), and can pause with the timer or keep going
 - Frogs that can be switched off with one button, and croak softly and splash when the ambience is on
+- Fairies that can be switched off in the pond settings
 - Water that moves with the sun on it, plants that sway in the wind, and a sound for whatever you touch: frogs, leaves, plants, water and food
 - A quote for every focus that surfaces from the water, a different one each time until all were shown.
   Write your own, change them, paste a whole list as “quote — author” lines, or export it in the same format

@@ -22,7 +22,9 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
   different, and `lotus-*.mp3` follow the same timing. It shows once per focus (`celebrated` in
   `src/settings.ts`), and waits until the tab is in front. Its petals blow on until the next focus.
 - `src/pond/engine.js`: the koi pond, from `luaz/ambientxp-stillwaterkoi`. Its header lists what was changed.
-  `src/pond/frogs.ts`: the frogs on its lily pads, which are our own. `src/pond/plants.ts`: the painted plants of
+  `src/pond/frogs.ts`: the frogs on its lily pads, which are our own. `src/pond/fairies.ts`: when the fairies come
+  and what they do; `src/pond/fairy.ts` draws one. They are not part of the engine but on a canvas above the clock
+  (`src/components/Fairies.tsx`), because the pond stands still during a pause. `src/pond/plants.ts`: the painted plants of
   `pond.jpg`, moved by the wind. `src/pond/water.ts`: draws them and the moving, sunlit water with WebGL. Plants and
   rocks are traced in pixels of that picture. `src/pond/sounds.ts`: what a click on the pond sounds like.
 - `index.html`: also what search engines and shared links show. `about.html` (with `src/about.css`) is the page at
