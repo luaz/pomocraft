@@ -8,7 +8,7 @@ export interface Settings {
   scene: 'pond' | 'pictures';
   music: boolean;
   ambience: boolean;
-  /** Start, finish and progress sounds. */
+  /** Start, stop, finish and reminder sounds. */
   chimes: boolean;
   musicVolume: number;
   ambienceVolume: number;

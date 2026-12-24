@@ -390,6 +390,11 @@ test('reminds with five sounds, ever further apart and louder, and one notificat
   await page.clock.fastForward(2 * MIN);
   await page.waitForTimeout(600);
   expect(await heard()).toEqual([]);
+  await page.clock.fastForward(3 * MIN);
+  await expect.poll(heard).toContain('over');
+  await button(page, 'Start next focus').click();
+  await button(page, 'Stop').click();
+  expect(await heard()).toEqual(['start', 'stop']);
 });
 
 test('a long list shows recent tasks first, and typing finds the others', async ({ page }) => {
