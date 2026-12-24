@@ -1,7 +1,5 @@
 // The quotes and how one is chosen, without storage. People's own list is in settings.ts.
 
-import { COLLECTION } from './collection';
-
 export interface Quote {
   text: string;
   author?: string;
@@ -44,6 +42,7 @@ export const QUOTES: Quote[] = [
 ];
 
 export const MAX_LENGTH = 300;
+export const MAX_AUTHOR = 80;
 
 const isQuote = (q: unknown): q is Quote =>
   !!q &&
@@ -61,56 +60,111 @@ export interface QuoteTurn {
   shown: string[];
 }
 
-/** Those that were not shown yet. After the last one it starts over, but not with the one just shown. */
-function unseen(quotes: Quote[], shown: string[]): { left: Quote[]; shown: string[] } {
-  const left = quotes.filter((q) => !shown.includes(q.text));
-  if (left.length) return { left, shown };
-  const last = shown[shown.length - 1];
-  const others = quotes.filter((q) => q.text !== last);
-  return {
-    left: others.length ? others : quotes,
-    shown: shown.filter((text) => !quotes.some((q) => q.text === text)),
-  };
-}
-
-/**
- * Without the collection, the first quote in the list that was not shown yet. With it, what the person added takes turns
- * with a random one from the collection, which the originals are then part of.
- */
-export function nextQuote(
-  list: Quote[],
-  turn: QuoteTurn,
-  collection: Quote[] = [],
-  random = Math.random,
-): QuoteTurn {
+/** The first quote in the list that was not shown yet. After the last one it starts over. */
+export function nextQuote(list: Quote[], { shown }: QuoteTurn): QuoteTurn {
   const quotes = list.filter((q) => q.text.trim());
-  const isOriginal = (q: Quote) => QUOTES.some((original) => original.text === q.text);
-  const own = collection.length ? quotes.filter((q) => !isOriginal(q)) : quotes;
-  const others = collection.length ? [...quotes.filter(isOriginal), ...collection] : [];
-  const wasOwn = own.some((q) => q.text === turn.current?.text);
-  const useOwn = own.length > 0 && (!wasOwn || !others.length);
-  const { left, shown } = unseen(useOwn ? own : others, turn.shown);
-  if (!left.length) return { shown: [] };
-  const current = left[useOwn ? 0 : Math.floor(random() * left.length)];
-  return { current, shown: [...shown, current.text] };
+  const current = quotes.find((q) => !shown.includes(q.text));
+  if (current) return { current, shown: [...shown, current.text] };
+  if (!quotes.length) return { shown: [] };
+  // Not the same one twice in a row, unless there is no other.
+  const last = shown[shown.length - 1];
+  const first = quotes.find((q) => q.text !== last) ?? quotes[0];
+  return { current: first, shown: [first.text] };
 }
 
-/** One quote per line, as typed or pasted. "Text — Author" is taken apart when it ends like a name. */
+const LONG_DASH = '[‒–—―─－]+';
+/** What stands between a quote and its author. Short dashes need a space before them, unlike the one in "well-known". */
+const DASH = `(?:\\s*${LONG_DASH}|\\s(?:--?|[‐‑−~～]))\\s*`;
+const NAME =
+  '\\p{Lu}[^\\s,;:!?]*(?: [^\\s,;:!?]+){0,4}?(?:,? [JS]r\\.)?|\\p{Script=Han}{2,6}|\\p{Script=Han}+(?:[·・•‧]\\p{Script=Han}+)+|《[^》]+》';
+const AFTER_MARKS = new RegExp(`^${DASH}(.+)$`, 'u');
+const AFTER_SENTENCE = new RegExp(`^(.*[.!?…。！？])${DASH}([\\p{Lu}\\p{Lo}《].*)$`, 'u');
+const BEFORE_NAME = new RegExp(`^(.*[^\\s‒–—―─－-])${DASH}(${NAME})$`, 'u');
+const AUTHOR_LINE = new RegExp(`^${LONG_DASH}\\s*(.+)$`, 'u');
+/** The last words of a sentence, and not of a name like "Martin Luther King Jr." */
+const isSentence = (text: string) =>
+  /[.!?。！？]$/.test(text) && !/\b(?:[JS]r|\p{Lu})\.$/u.test(text);
+
+const MARKS: Record<string, string> = { '“': '”', '"': '"', '「': '」', '『': '』' };
+
+/** Where the quotation mark at the start of the line is closed again, or -1. */
+function closingMark(line: string): number {
+  const open = line[0];
+  const close = MARKS[open];
+  if (!close) return -1;
+  if (open === close) return line.split(open).length === 3 ? line.indexOf(open, 1) : -1;
+  let depth = 0;
+  for (let i = 0; i < line.length; i++) {
+    if (line[i] === open) depth++;
+    else if (line[i] === close && --depth === 0) return i;
+  }
+  return -1;
+}
+
+function parseLine(line: string): Quote {
+  // Quotation marks around the quote leave no doubt about what is its author.
+  const end = closingMark(line);
+  if (end > 0) {
+    const text = line.slice(1, end).trim();
+    const rest = line.slice(end + 1);
+    if (!rest) return { text };
+    const [, author] = AFTER_MARKS.exec(rest) ?? [];
+    if (author) return { text, author };
+  }
+  for (const pattern of [AFTER_SENTENCE, BEFORE_NAME]) {
+    const [, text, author] = pattern.exec(line) ?? [];
+    if (author && author.length <= MAX_AUTHOR && !isSentence(author)) return { text, author };
+  }
+  return { text: line };
+}
+
+/** One quote on each line, as "Quote — Author" with any dash, or without an author. The author may have its own line. */
 export function parseQuotes(input: string): Quote[] {
-  return input
-    .split(/[\r\n]+/)
-    .map((line) => {
-      const [, text, author] =
-        /^(.*[^\s—–―-])\s*(?:[—–―]+|\s--?)\s*(\p{Lu}[^\s,;:!?]*(?: [^\s,;:!?]+){0,4}|\p{Script=Han}{2,6})$/u.exec(
-          line.trim(),
-        ) ?? [];
-      const quote = author && !author.endsWith('.') ? { text, author } : { text: line.trim() };
-      return {
-        ...quote,
-        text: quote.text.replace(/^["“「](.*)["”」]$/, '$1').slice(0, MAX_LENGTH),
-      };
+  const quotes: Quote[] = [];
+  for (const line of input.split(/[\r\n]+/).map((l) => l.trim())) {
+    if (!line) continue;
+    const last = quotes[quotes.length - 1];
+    const [, author] = AUTHOR_LINE.exec(line) ?? [];
+    if (author && last && !last.author) last.author = author.slice(0, MAX_AUTHOR);
+    else {
+      const quote = parseLine(line);
+      quote.text = quote.text.slice(0, MAX_LENGTH);
+      if (quote.author) quote.author = quote.author.slice(0, MAX_AUTHOR);
+      if (quote.text) quotes.push(quote);
+    }
+  }
+  return quotes;
+}
+
+/** The same format again, for parseQuotes. Only a quote that would be misread gets quotation marks. */
+export const formatQuotes = (quotes: Quote[]) =>
+  quotes
+    .map((q) => {
+      const text = q.text.replace(/\s+/g, ' ').trim();
+      const ending = q.author?.trim() ? ` — ${q.author.trim()}` : '';
+      const read = parseLine(text + ending);
+      const isClear =
+        read.text === text &&
+        ` — ${read.author}` === (ending || ' — undefined') &&
+        !AUTHOR_LINE.test(text);
+      return text && `${isClear ? text : `“${text}”`}${ending}\n`;
     })
-    .filter((q) => q.text);
+    .join('');
+
+/** New ones go first, where they can be seen, and are next to be shown. Those already there only get a new author. */
+export function addQuotes(list: Quote[], typed: Quote[]) {
+  const authors = new Map(typed.map((q) => [q.text, q.author]));
+  const added = [...authors]
+    .filter(([text]) => !list.some((q) => q.text === text))
+    .map(([text, author]) => (author ? { text, author } : { text }));
+  let updated = 0;
+  const rest = list.map((q) => {
+    const author = authors.get(q.text);
+    if (!author || author === q.author) return q;
+    updated++;
+    return { ...q, author };
+  });
+  return { list: [...added, ...rest], added: added.length, updated };
 }
 
 /** The originals that are not in the list any more. */
@@ -118,13 +172,11 @@ export const missingOriginals = (list: Quote[]) =>
   QUOTES.filter((original) => !list.some((q) => q.text === original.text));
 
 const HAN = /\p{Script=Han}/gu;
-const FONT_HAN = new Set(
-  [...QUOTES, ...COLLECTION].flatMap(({ text, author = '' }) => (text + author).match(HAN) ?? []),
-);
+const ORIGINAL_HAN = new Set(QUOTES.flatMap((q) => q.text.match(HAN) ?? []));
 
-/** Our small Chinese font has only the characters of our own quotes. Others need the system's, for the whole quote. */
+/** Our small Chinese font has only the characters of the originals. Others need the system's, for the whole quote. */
 export const needsSystemFont = ({ text, author = '' }: Quote) =>
-  ((text + author).match(HAN) ?? []).some((character) => !FONT_HAN.has(character));
+  ((text + author).match(HAN) ?? []).some((character) => !ORIGINAL_HAN.has(character));
 
 /** Set smaller, to fit above the clock. A Chinese character is as wide as two or three letters. */
 export const isLong = ({ text }: Quote) => text.length + 1.5 * (text.match(HAN)?.length ?? 0) > 86;

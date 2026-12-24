@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
-import { COLLECTION } from '../src/collection';
 import {
+  addQuotes,
+  formatQuotes,
   isLong,
   missingOriginals,
   needsSystemFont,
@@ -29,30 +30,6 @@ test('a new quote is next, and an empty one or an empty list shows nothing', () 
   expect(nextQuote([], turn)).toEqual({ shown: [] });
 });
 
-test('with the collection, quotes are random, and take turns with the own ones', () => {
-  const collection = list('x', 'y', 'z');
-  let turn: ReturnType<typeof nextQuote> = { shown: [] };
-  const show = (quotes: { text: string }[], count: number) =>
-    Array.from({ length: count }, () => {
-      turn = nextQuote(quotes, turn, collection, () => 0.99);
-      return turn.current!.text;
-    });
-  expect(show(list('a', 'b'), 7).join('')).toBe('azbyaxb');
-  // All of the collection was shown, so it starts over.
-  expect(show(list('a', 'b'), 1)).toEqual(['z']);
-  // The originals are not the person's own, so they are among the random ones.
-  const rest = show(QUOTES, 23);
-  expect(new Set(rest).size).toBe(23);
-  expect(show([], 6).filter((text) => 'xyz'.includes(text))).toHaveLength(6);
-});
-
-test('the collection has no doubles, and nothing too long', () => {
-  const texts = [...QUOTES, ...COLLECTION].map((q) => q.text);
-  expect(new Set(texts).size).toBe(texts.length);
-  expect(COLLECTION.filter((q) => q.text.length > 110)).toEqual([]);
-  expect(COLLECTION.some(needsSystemFont)).toBe(false);
-});
-
 test('reads quotes and authors from pasted lines', () => {
   expect(
     parseQuotes(
@@ -72,7 +49,53 @@ test('reads quotes and authors from pasted lines', () => {
 test('knows the missing originals, and what our Chinese font can show', () => {
   expect(missingOriginals(QUOTES.slice(2))).toEqual(QUOTES.slice(0, 2));
   expect(QUOTES.some(needsSystemFont)).toBe(false);
-  expect(needsSystemFont({ text: '龟虽寿' })).toBe(true);
+  expect(needsSystemFont({ text: '千里之行' })).toBe(true);
   expect(needsSystemFont({ text: 'Slow is smooth' })).toBe(false);
   expect(QUOTES.some(isLong)).toBe(false);
+});
+
+test('takes any dash, and an author on a line of its own', () => {
+  for (const dash of [' — ', ' – ', ' - ', ' -- ', '—', ' ― ', ' ~ ', '——', ' −'])
+    expect(parseQuotes(`Well begun is half done.${dash}Aristotle`)).toEqual([
+      { text: 'Well begun is half done.', author: 'Aristotle' },
+    ]);
+  expect(
+    parseQuotes(
+      'Don’t wait.\n— Napoleon Hill\n\nGo far – Martin Luther King Jr.\nTurn up. — Lao Tzu, Tao Te Ching\n' +
+        '“Stay — Always” — al-Ghazali\n“Yes” is not “No”\n学而时习之 —— 《论语》\nOnly a well-known rule - really',
+    ),
+  ).toEqual([
+    { text: 'Don’t wait.', author: 'Napoleon Hill' },
+    { text: 'Go far', author: 'Martin Luther King Jr.' },
+    { text: 'Turn up.', author: 'Lao Tzu, Tao Te Ching' },
+    { text: 'Stay — Always', author: 'al-Ghazali' },
+    { text: '“Yes” is not “No”' },
+    { text: '学而时习之', author: '《论语》' },
+    { text: 'Only a well-known rule - really' },
+  ]);
+});
+
+test('an exported list comes back as it was', () => {
+  const quotes = [
+    ...QUOTES,
+    { text: 'Wait — Act Now' },
+    { text: 'Wait — Act Now', author: 'someone I know, at work.' },
+    { text: '— Dashes first' },
+    { text: 'He said “go — Bob”', author: 'Ann' },
+    { text: '“All of it”' },
+  ];
+  expect(parseQuotes(formatQuotes(quotes))).toEqual(quotes);
+  expect(formatQuotes(quotes.slice(0, 2))).toBe(
+    'Procrastination is the thief of time. — Edward Young\nFocus is a skill. Train it like a muscle.\n',
+  );
+});
+
+test('adds only new quotes, and changes the author of the others', () => {
+  const now = [{ text: 'a', author: 'Ann' }, { text: 'b' }];
+  const typed = [{ text: 'c' }, { text: 'a' }, { text: 'b', author: 'Bob' }, { text: 'c' }];
+  expect(addQuotes(now, typed)).toEqual({
+    list: [{ text: 'c' }, { text: 'a', author: 'Ann' }, { text: 'b', author: 'Bob' }],
+    added: 1,
+    updated: 1,
+  });
 });

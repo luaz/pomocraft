@@ -1,4 +1,4 @@
-/* Only the characters of src/quotes.ts and src/collection.ts, from LXGW WenKai. Others fall back to the system's KaiTi. */
+/* Only the characters of the quotes in src/quotes.ts, from LXGW WenKai. Others fall back to the system's KaiTi. */
 @font-face {
   font-family: 'Quote Chinese';
   /* It is upright, but goes with an italic. */
@@ -1354,6 +1354,18 @@ dialog::backdrop {
   display: block;
   font-size: 14px;
 }
+/* A row like the others, but it leads to another dialog. */
+.to-quotes {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  width: calc(100% + 24px);
+  min-height: 48px;
+  margin: 12px -12px -10px;
+}
+.to-quotes .icon {
+  color: var(--soft);
+}
 .dialog-body {
   padding: 16px 20px 20px;
 }
@@ -1615,31 +1627,31 @@ dialog .notes {
   width: min(560px, calc(100% - 24px));
 }
 .new-quote {
-  display: grid;
-  grid-template-columns: 1fr 44px;
-  align-items: center;
-  padding: 4px 3px 4px 14px;
+  display: block;
+  width: 100%;
+  max-height: 40dvh;
+  padding: 11px 14px;
   background: var(--raise);
+  border: 0;
   border-radius: 12px;
+  line-height: 1.4;
+  resize: none;
+  field-sizing: content;
 }
-.new-quote:focus-within {
+.new-quote:focus {
   outline: 2px solid var(--pink);
 }
-.new-quote input {
-  height: 38px;
-  background: none;
-  border: 0;
-  outline: 0;
+.new-quote + .actions {
+  margin-top: 10px;
 }
-.new-quote input + input {
-  grid-row: 2;
-  font-size: 15px;
+.new-quote + .actions button:disabled {
+  opacity: 0.4;
 }
-.new-quote button {
-  grid-area: 1 / 2 / 3;
+.actions .export {
+  margin-left: auto;
 }
-/* In sight wherever in the list something was removed. */
-.dialog-body .removed {
+/* In sight wherever in the list something changed. */
+.dialog-body .notice {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -1647,7 +1659,7 @@ dialog .notes {
   background: var(--sheet);
   font-size: 15px;
 }
-.removed button {
+.notice button {
   color: var(--pink);
 }
 .quotes {
