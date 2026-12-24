@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { syncBackgroundSound } from './alerts';
+import { playLotus, syncBackgroundSound } from './alerts';
 import { CELEBRATION_MS, PetalColors, PetalsInWind } from './components/Celebration';
 import { Clock } from './components/Clock';
 import { PlanControl, SceneControls } from './components/Controls';
@@ -14,7 +14,7 @@ import { SettingsDialog } from './components/SettingsDialog';
 import { SwitchTaskDialog } from './components/SwitchTaskDialog';
 import { useIdle, useProjects, useRecentPomos, useTasks, useToday, useVisible } from './hooks';
 import { backToPlan, isMine, session, startBreak, startFocus, tick, togglePause } from './session';
-import { celebrated, currentTask, settings, updateSettings } from './settings';
+import { celebrated, currentTask, focusTurn, settings, updateSettings } from './settings';
 import { AVERAGE_DAYS, averageDay, dailyTotals } from './stats';
 import { useStored } from './stored';
 import { sectionOf } from './tasks';
@@ -47,6 +47,8 @@ export function App() {
   /** Where a quote surfaces, or a lotus opens. */
   const [drop, setDrop] = useState<{ x: number; y: number }>();
   const dropAt = useCallback((x: number, y: number) => setDrop({ x, y }), []);
+
+  const turn = useStored(focusTurn);
 
   const running = isRunning(state);
   const moving = running && !isPaused(state);
@@ -87,11 +89,15 @@ export function App() {
 
   const endCelebration = () => state.phase === 'done' && celebrated.set(state.at);
   const doneAt = celebrating ? state.at : undefined;
+  const lotusSounds = celebrating && isMine(state);
   useEffect(() => {
     if (doneAt === undefined) return;
     const timer = setTimeout(() => celebrated.set(doneAt), CELEBRATION_MS);
     return () => clearTimeout(timer);
   }, [doneAt]);
+  useEffect(() => {
+    if (lotusSounds) return playLotus(focusTurn.get());
+  }, [lotusSounds]);
 
   // The plan that a finished focus shows stays open through the break, also when the break cuts the
   // celebration short.
@@ -212,7 +218,8 @@ export function App() {
         frogs={prefs.frogs}
         drop={drop}
       />
-      <PetalColors />
+      {/* The last petals of a lotus keep its colours as the next focus blows them away. */}
+      <PetalColors turn={state.phase === 'focus' ? Math.max(0, turn - 1) : turn} />
       <PetalsInWind blowing={petals && !pictures} fresh={uncelebrated} />
       {showPicture && <PictureScene state={state} progress={progress(state, now)} />}
       <div className="shade" />

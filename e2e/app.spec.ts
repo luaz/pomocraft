@@ -898,6 +898,51 @@ test('a finished focus is celebrated once, then the plan opens', async ({ page }
   await expect(plan).toHaveValue('Two');
 });
 
+test('each lotus sounds and looks a little different, unless the chimes are off', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const log: string[] = ((window as unknown as { log: string[] }).log = []);
+    HTMLMediaElement.prototype.play = async function () {
+      log.push(this.src.match(/([\w-]+?)-[^/]{8}\.mp3$/)![1]);
+    };
+  });
+  await page.reload();
+  const heard = () =>
+    page.evaluate(() =>
+      (window as unknown as { log: string[] }).log
+        .splice(0)
+        .filter((name) => /complete|lotus/.test(name)),
+    );
+  const look = () =>
+    page.locator('.petal-colors, .lotus').evaluateAll((e) => e.map((x) => x.innerHTML));
+  await add(page, 'One');
+  const focus = async () => {
+    await button(page, 'Start focus').click();
+    await page.clock.fastForward(26 * MIN);
+    await expect(page.locator('.lotus')).toBeAttached();
+    const seen = await look();
+    await finished(page);
+    await button(page, 'Not now').click();
+    return seen;
+  };
+  const first = await focus();
+  expect(await heard()).toEqual(['complete', 'lotus-2']);
+  const second = await focus();
+  expect(await heard()).toEqual(['complete', 'lotus-3']);
+  expect(second[0]).not.toEqual(first[0]);
+  expect(second[1]).not.toEqual(first[1]);
+
+  await button(page, 'Settings').click();
+  await page
+    .getByRole('dialog')
+    .getByLabel(/chime|sounds/i)
+    .uncheck();
+  await page.keyboard.press('Escape');
+  await focus();
+  expect(await heard()).toEqual([]);
+});
+
 test('petals blow over the pond until the next focus', async ({ page }) => {
   const petals = page.locator('.wind');
   await add(page, 'One');

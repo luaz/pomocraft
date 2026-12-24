@@ -4,7 +4,8 @@ A pomodoro timer beside a quiet koi pond: https://pomocraft.luasoftware.com/
 
 Pick a task and press start. The plan slides away, the pond wakes up, and lotus flowers open as the session goes on.
 Every finished session adds a koi, and the ninth is the king.
-A lotus opens to celebrate it and lets its petals go before the plan returns.
+A lotus opens to celebrate it, with a soft sound, and lets its petals go before the plan returns.
+No two in a row look the same.
 Petals keep blowing over the pond until the next focus. Breaks are for feeding them.
 Frogs sit on the lily pads, and hop or swim to another now and then.
 
