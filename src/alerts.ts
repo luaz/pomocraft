@@ -1,16 +1,27 @@
 import completeUrl from './assets/sounds/complete.mp3';
+import overUrl from './assets/sounds/over.mp3';
 import pingUrl from './assets/sounds/ping.mp3';
 import startUrl from './assets/sounds/start.mp3';
+import stopUrl from './assets/sounds/stop.mp3';
 import frogsUrl from './assets/pond/frogs.mp3';
 import musicUrl from './assets/pond/music.mp3';
 import ambienceUrl from './assets/pond/water-ambience.mp3';
 import { settings } from './settings';
 
-const chimes = { start: startUrl, complete: completeUrl, remind: pingUrl };
+// Loaded with the page, so that each one sounds at the moment of the click.
+const chimes = {
+  start: new Audio(startUrl),
+  stop: new Audio(stopUrl),
+  complete: new Audio(completeUrl),
+  breakOver: new Audio(overUrl),
+  remind: new Audio(pingUrl),
+};
+for (const audio of Object.values(chimes)) audio.preload = 'auto';
 
 export function playChime(name: keyof typeof chimes, volume = 0.7) {
   if (!settings.get().chimes) return;
-  const audio = new Audio(chimes[name]);
+  const audio = chimes[name];
+  audio.currentTime = 0;
   audio.volume = volume;
   audio.play().catch(() => {});
 }

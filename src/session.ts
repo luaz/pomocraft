@@ -61,7 +61,10 @@ export function togglePause() {
   update(timer.isPaused(s) ? timer.resume(s, Date.now()) : timer.pause(s, Date.now()));
 }
 
-export const backToPlan = () => update({ phase: 'idle' });
+export function backToPlan() {
+  if (timer.isRunning(session.get())) playChime('stop');
+  update({ phase: 'idle' });
+}
 
 const breakFromNotification = () => {
   if (session.get().phase === 'done') startBreak();
@@ -110,7 +113,7 @@ export async function tick() {
     session.set({ ...next, tab: s.tab });
     if (next.phase === 'done' || next.phase === 'ready') remind(next, now);
     if (!isMine(s) || next.phase === 'idle') return;
-    playChime(next.phase === 'done' ? 'complete' : 'start');
+    playChime(next.phase === 'done' ? 'complete' : 'breakOver');
     if (next.phase === 'done') {
       notify('Focus session finished', 'Click to start your break.', breakFromNotification);
     } else notify('Break over', 'Ready for the next one?');
