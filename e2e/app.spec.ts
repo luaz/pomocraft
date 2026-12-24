@@ -885,6 +885,8 @@ test('people keep their own quotes', async ({ page }) => {
   await button(page, 'Settings').click();
   await button(page, 'Edit quotes').click();
   await expect(rows).toHaveCount(20);
+  // Only these, in the order of the list.
+  await page.getByLabel('Surprise me').uncheck();
 
   await page.getByLabel('New quote', { exact: true }).fill('Slow is smooth');
   await page.getByLabel('Author of the new quote').fill('Someone');
@@ -927,8 +929,27 @@ test('people keep their own quotes', async ({ page }) => {
   await expect(page.locator('.quote figcaption')).toHaveText('Someone');
 });
 
+test('a focus shows a random quote from the collection, in turn with the own ones', async ({
+  page,
+}) => {
+  await page.evaluate(() => localStorage.setItem('pomocraft.quotes', '[{"text":"Mine"}]'));
+  await page.reload();
+  await add(page, 'One');
+  const seen: string[] = [];
+  for (let i = 0; i < 6; i++) {
+    await button(page, 'Start focus').click();
+    seen.push((await page.locator('.quote blockquote').textContent())!);
+    await button(page, 'Stop').click();
+  }
+  expect(seen.map((text) => text === 'Mine')).toEqual([true, false, true, false, true, false]);
+  expect(new Set(seen).size).toBe(4);
+});
+
 test('without quotes, a focus says so', async ({ page }) => {
-  await page.evaluate(() => localStorage.setItem('pomocraft.quotes', '[]'));
+  await page.evaluate(() => {
+    localStorage.setItem('pomocraft.quotes', '[]');
+    localStorage.setItem('pomocraft.settings', '{"moreQuotes":false}');
+  });
   await page.reload();
   await add(page, 'One');
   await button(page, 'Start focus').click();

@@ -1,11 +1,14 @@
 import { useState, type FormEvent } from 'react';
+import { COLLECTION } from '../collection';
 import { MAX_LENGTH, missingOriginals, needsSystemFont, parseQuotes, type Quote } from '../quotes';
-import { ownQuotes, useQuotes } from '../settings';
+import { ownQuotes, settings, updateSettings, useQuotes } from '../settings';
+import { useStored } from '../stored';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
 
 export function QuotesDialog({ onClose }: { onClose: () => void }) {
   const quotes = useQuotes();
+  const { moreQuotes } = useStored(settings);
   const [text, setText] = useState('');
   const [author, setAuthor] = useState('');
   const [removed, setRemoved] = useState<{ quote: Quote; index: number }>();
@@ -39,9 +42,21 @@ export function QuotesDialog({ onClose }: { onClose: () => void }) {
 
   return (
     <Dialog title="Quotes" className="quotes-dialog" onClose={onClose}>
+      <div className="fields">
+        <label>
+          Surprise me with quotes from the collection
+          <input
+            type="checkbox"
+            checked={moreQuotes}
+            onChange={(e) => updateSettings({ moreQuotes: e.target.checked })}
+          />
+        </label>
+      </div>
       <p>
-        Each focus shows the next one. To add several at once, paste them with one quote on each
-        line.
+        {moreQuotes
+          ? `Each focus picks one of ${COLLECTION.length} good quotes from the internet at random. Those you add take turns with them.`
+          : 'Each focus shows the next one of this list.'}{' '}
+        To add several at once, paste them with one quote on each line.
       </p>
       <form className="new-quote" onSubmit={submit}>
         <input
@@ -114,7 +129,7 @@ export function QuotesDialog({ onClose }: { onClose: () => void }) {
           </li>
         ))}
       </ul>
-      {!quotes.length && <p>No quotes. A focus shows the word “Focus” instead.</p>}
+      {!quotes.length && !moreQuotes && <p>No quotes. A focus shows the word “Focus” instead.</p>}
       {missing.length > 0 && (
         <div className="actions">
           <button onClick={() => ownQuotes.set([...quotes, ...missing])}>

@@ -19,7 +19,7 @@ Frogs sit on the lily pads, and hop or swim to another now and then.
 - Music, water sounds and chimes, each with its own switch
 - A pond that saves power (chill) or moves more smoothly (performance), and can pause with the timer or keep going
 - Frogs that can be switched off with one button, and croak softly and splash when the ambience is on
-- A quote for every focus that surfaces from the water, a different one each time until all were shown.
+- A quote for every focus that surfaces from the water, picked at random from a collection chosen by hand.
   Write your own, change them, or paste a whole list
 - A second scene with motivational pictures and a miner
 - Backup to a file and restore

@@ -1,3 +1,4 @@
+import { COLLECTION } from './collection';
 import { isQuoteList, nextQuote, QUOTES, type Quote, type QuoteTurn } from './quotes';
 import { stored, useStored } from './stored';
 
@@ -17,6 +18,8 @@ export interface Settings {
   syncPond: boolean;
   /** Frogs on the lily pads. */
   frogs: boolean;
+  /** Random quotes from our collection, beside the person's own list. */
+  moreQuotes: boolean;
 }
 
 export const DEFAULTS: Settings = {
@@ -31,6 +34,7 @@ export const DEFAULTS: Settings = {
   smoothPond: false,
   syncPond: true,
   frogs: true,
+  moreQuotes: true,
 };
 
 const SECOND = 1 / 60;
@@ -97,5 +101,6 @@ export const focusTurn = stored<number>('pomocraft.turn', (saved) =>
 /** Each focus has another quote and picture. */
 export function nextTurn() {
   focusTurn.set(focusTurn.get() + 1);
-  quoteTurn.set(nextQuote(ownQuotes.get() ?? QUOTES, quoteTurn.get()));
+  const collection = settings.get().moreQuotes ? COLLECTION : [];
+  quoteTurn.set(nextQuote(ownQuotes.get() ?? QUOTES, quoteTurn.get(), collection));
 }

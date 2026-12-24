@@ -86,7 +86,7 @@ export function SettingsDialog({
         </label>
       </div>
       <h3>Quotes</h3>
-      <p>One for each focus. Write your own, or change the ones that are there.</p>
+      <p>One for each focus, from our collection and your own list.</p>
       <div className="actions">
         <button onClick={onQuotes}>Edit quotes</button>
       </div>
