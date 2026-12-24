@@ -1,5 +1,7 @@
 import { expect, test } from 'vitest';
 import {
+  addQuotes,
+  formatQuotes,
   isLong,
   missingOriginals,
   needsSystemFont,
@@ -50,4 +52,50 @@ test('knows the missing originals, and what our Chinese font can show', () => {
   expect(needsSystemFont({ text: '千里之行' })).toBe(true);
   expect(needsSystemFont({ text: 'Slow is smooth' })).toBe(false);
   expect(QUOTES.some(isLong)).toBe(false);
+});
+
+test('takes any dash, and an author on a line of its own', () => {
+  for (const dash of [' — ', ' – ', ' - ', ' -- ', '—', ' ― ', ' ~ ', '——', ' −'])
+    expect(parseQuotes(`Well begun is half done.${dash}Aristotle`)).toEqual([
+      { text: 'Well begun is half done.', author: 'Aristotle' },
+    ]);
+  expect(
+    parseQuotes(
+      'Don’t wait.\n— Napoleon Hill\n\nGo far – Martin Luther King Jr.\nTurn up. — Lao Tzu, Tao Te Ching\n' +
+        '“Stay — Always” — al-Ghazali\n“Yes” is not “No”\n学而时习之 —— 《论语》\nOnly a well-known rule - really',
+    ),
+  ).toEqual([
+    { text: 'Don’t wait.', author: 'Napoleon Hill' },
+    { text: 'Go far', author: 'Martin Luther King Jr.' },
+    { text: 'Turn up.', author: 'Lao Tzu, Tao Te Ching' },
+    { text: 'Stay — Always', author: 'al-Ghazali' },
+    { text: '“Yes” is not “No”' },
+    { text: '学而时习之', author: '《论语》' },
+    { text: 'Only a well-known rule - really' },
+  ]);
+});
+
+test('an exported list comes back as it was', () => {
+  const quotes = [
+    ...QUOTES,
+    { text: 'Wait — Act Now' },
+    { text: 'Wait — Act Now', author: 'someone I know, at work.' },
+    { text: '— Dashes first' },
+    { text: 'He said “go — Bob”', author: 'Ann' },
+    { text: '“All of it”' },
+  ];
+  expect(parseQuotes(formatQuotes(quotes))).toEqual(quotes);
+  expect(formatQuotes(quotes.slice(0, 2))).toBe(
+    'Procrastination is the thief of time. — Edward Young\nFocus is a skill. Train it like a muscle.\n',
+  );
+});
+
+test('adds only new quotes, and changes the author of the others', () => {
+  const now = [{ text: 'a', author: 'Ann' }, { text: 'b' }];
+  const typed = [{ text: 'c' }, { text: 'a' }, { text: 'b', author: 'Bob' }, { text: 'c' }];
+  expect(addQuotes(now, typed)).toEqual({
+    list: [{ text: 'c' }, { text: 'a', author: 'Ann' }, { text: 'b', author: 'Bob' }],
+    added: 1,
+    updated: 1,
+  });
 });

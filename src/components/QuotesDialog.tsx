@@ -1,6 +1,8 @@
 import { useState, type FormEvent } from 'react';
 import { download } from '../download';
 import {
+  addQuotes,
+  formatQuotes,
   MAX_AUTHOR,
   MAX_LENGTH,
   missingOriginals,
@@ -8,7 +10,6 @@ import {
   parseQuotes,
   type Quote,
 } from '../quotes';
-import { quotesFromCsv, quotesToCsv } from '../quotes-csv';
 import { ownQuotes, useQuotes } from '../settings';
 import { Dialog } from './Dialog';
 import { Icon } from './Icon';
@@ -18,139 +19,84 @@ const count = (n: number) => `${n} ${n === 1 ? 'quote' : 'quotes'}`;
 export function QuotesDialog({ onClose }: { onClose: () => void }) {
   const quotes = useQuotes();
   const [text, setText] = useState('');
-  const [author, setAuthor] = useState('');
-  const [removed, setRemoved] = useState<{ quote: Quote; index: number }>();
-  const [imported, setImported] = useState<Quote[]>();
-  const [message, setMessage] = useState('');
+  const [notice, setNotice] = useState<{ message: string; before?: Quote[] }>();
   const missing = missingOriginals(quotes);
-  const added = imported?.filter((q) => !quotes.some(({ text }) => text === q.text)) ?? [];
+  const typed = parseQuotes(text);
 
-  // New ones go first, where they can be seen, and are next to be shown.
-  const add = (added: Quote[]) => ownQuotes.set([...added, ...quotes]);
-  const change = (index: number, quote: Quote) =>
+  const change = (index: number, quote: Quote) => {
     ownQuotes.set(quotes.map((q, i) => (i === index ? quote : q)));
+    setNotice(undefined);
+  };
   const remove = (index: number) => {
-    const quote = quotes[index];
     ownQuotes.set(quotes.filter((_, i) => i !== index));
-    setRemoved(quote.text.trim() ? { quote, index } : undefined);
-  };
-  const undo = () => {
-    if (removed) ownQuotes.set(quotes.toSpliced(removed.index, 0, removed.quote));
-    setRemoved(undefined);
+    setNotice(
+      quotes[index].text.trim() ? { message: 'Quote removed.', before: quotes } : undefined,
+    );
   };
 
-  const choose = async (file?: File) => {
-    setImported(undefined);
-    setMessage('');
-    if (!file) return;
-    try {
-      setImported(quotesFromCsv(new Uint8Array(await file.arrayBuffer())));
-    } catch (error) {
-      setMessage((error as Error).message);
-    }
-  };
-  const finishImport = (list: Quote[], done: string) => {
-    ownQuotes.set(list);
-    setImported(undefined);
-    setRemoved(undefined);
-    setMessage(done);
-  };
-
-  const submit = (e: FormEvent) => {
-    e.preventDefault();
-    const typed = author.trim()
-      ? [{ text: text.trim(), author: author.trim() }].filter((q) => q.text)
-      : parseQuotes(text);
+  const submit = (e?: FormEvent) => {
+    e?.preventDefault();
     if (!typed.length) return;
-    add(typed);
+    const { list, added, updated } = addQuotes(quotes, typed);
+    const parts = [added && `${count(added)} added`, updated && `${count(updated)} updated`];
+    const message = parts.filter(Boolean).join(', ');
+    if (message) {
+      ownQuotes.set(list);
+      setNotice({ message: `${message}.`, before: quotes });
+    } else setNotice({ message: 'Already in your list.' });
     setText('');
-    setAuthor('');
     document.getElementById('new-quote')?.focus();
   };
 
   return (
     <Dialog title="Quotes" className="quotes-dialog" onClose={onClose}>
       <p>
-        Each focus shows the next quote. To add many, import a CSV file with the columns “quote” and
-        “author”. Or copy a few lines of text and paste them into “Add a quote”: each line becomes a
-        quote.
+        Each focus shows the next quote. Write or paste one on each line, with its author after a
+        dash if you like.
       </p>
-      <form className="new-quote" onSubmit={submit}>
-        <input
+      <form onSubmit={submit}>
+        <textarea
           id="new-quote"
-          aria-label="New quote"
-          placeholder="Add a quote"
-          autoComplete="off"
-          maxLength={MAX_LENGTH}
+          className="new-quote"
+          aria-label="New quotes"
+          placeholder="Well begun is half done. — Aristotle"
+          rows={Math.min(8, text.split('\n').length)}
           value={text}
           onChange={(e) => setText(e.target.value)}
-          onPaste={(e) => {
-            const pasted = e.clipboardData.getData('text').trim();
-            // One line is pasted as usual, to be looked at before it is added.
-            if (!/[\r\n]/.test(pasted)) return;
+          onKeyDown={(e) => {
+            if (e.key !== 'Enter' || e.shiftKey || e.nativeEvent.isComposing) return;
             e.preventDefault();
-            add(parseQuotes(pasted));
+            submit();
           }}
         />
-        <input
-          aria-label="Author of the new quote"
-          placeholder="Author, if you like"
-          autoComplete="off"
-          maxLength={MAX_AUTHOR}
-          value={author}
-          onChange={(e) => setAuthor(e.target.value)}
-        />
-        <button className="icon-button" aria-label="Add quote">
-          <Icon name="plus" />
-        </button>
+        <div className="actions">
+          <button disabled={!typed.length}>
+            {typed.length > 1 ? `Add ${count(typed.length)}` : 'Add quote'}
+          </button>
+          <button
+            type="button"
+            className="export"
+            disabled={!quotes.length}
+            onClick={() => download('pomocraft-quotes.txt', 'text/plain', formatQuotes(quotes))}
+          >
+            Export
+          </button>
+        </div>
       </form>
-      <div className="actions">
-        <label className="button">
-          Import CSV
-          <input
-            type="file"
-            accept=".csv,text/csv"
-            className="sr"
-            onChange={(e) => {
-              void choose(e.target.files?.[0]);
-              e.target.value = '';
-            }}
-          />
-        </label>
-        <button
-          disabled={!quotes.length}
-          onClick={() => download('pomocraft-quotes.csv', 'text/csv', quotesToCsv(quotes))}
-        >
-          Export CSV
-        </button>
-      </div>
-      {imported && (
-        <div className="confirm" role="alert">
-          <p>
-            {count(imported.length)} in that file, {added.length} not in your list yet.
-          </p>
-          <div className="actions">
-            <button
-              onClick={() => finishImport(imported, `Your list now has ${count(imported.length)}.`)}
-            >
-              Replace my list
-            </button>
-            {added.length > 0 && (
+      <p className="notice" role="status">
+        {notice && (
+          <>
+            {notice.message}{' '}
+            {notice.before && (
               <button
-                onClick={() => finishImport([...added, ...quotes], `${count(added.length)} added.`)}
+                onClick={() => {
+                  ownQuotes.set(notice.before!);
+                  setNotice(undefined);
+                }}
               >
-                Add the new ones
+                Undo
               </button>
             )}
-            <button onClick={() => setImported(undefined)}>Cancel</button>
-          </div>
-        </div>
-      )}
-      {message && <p role="status">{message}</p>}
-      <p className="removed" role="status">
-        {removed && (
-          <>
-            Quote removed. <button onClick={undo}>Undo</button>
           </>
         )}
       </p>

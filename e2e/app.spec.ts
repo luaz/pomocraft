@@ -953,20 +953,17 @@ test('people keep their own quotes', async ({ page }) => {
   await button(page, 'Edit quotes').click();
   await expect(rows).toHaveCount(20);
 
-  await page.getByLabel('New quote', { exact: true }).fill('Slow is smooth');
-  await page.getByLabel('Author of the new quote').fill('Someone');
-  await page.getByLabel('Author of the new quote').press('Enter');
+  const box = page.getByLabel('New quotes');
+  await box.fill('Slow is smooth - Someone');
+  await box.press('Enter');
   await expect(rows).toHaveCount(21);
   await expect(text(0)).toHaveValue('Slow is smooth');
+  await expect(rows.nth(0).getByLabel('Author')).toHaveValue('Someone');
   await text(0).fill('Slow is smooth, smooth is fast');
 
-  await page.getByLabel('New quote', { exact: true }).evaluate((input) => {
-    const clipboardData = new DataTransfer();
-    clipboardData.setData('text', 'First — Ada\nSecond');
-    input.dispatchEvent(
-      new ClipboardEvent('paste', { clipboardData, bubbles: true, cancelable: true }),
-    );
-  });
+  await box.fill('First — Ada\nSecond');
+  await button(page, 'Add 2 quotes').click();
+  await expect(page.getByText('2 quotes added.')).toBeVisible();
   await expect(rows).toHaveCount(23);
   await button(page, 'Remove “First”').click();
   await expect(rows).toHaveCount(22);
@@ -994,41 +991,28 @@ test('people keep their own quotes', async ({ page }) => {
   await expect(page.locator('.quote figcaption')).toHaveText('Someone');
 });
 
-test('quotes go out to a CSV file and back in', async ({ page }) => {
+test('an exported list can be pasted back', async ({ page }) => {
   const rows = page.locator('.quotes li');
-  const text = (i: number) => rows.nth(i).getByLabel('Quote', { exact: true });
-  const load = (content: string | Buffer) =>
-    page
-      .getByLabel('Import CSV')
-      .setInputFiles({ name: 'quotes.csv', mimeType: 'text/csv', buffer: Buffer.from(content) });
+  const box = page.getByLabel('New quotes');
   await button(page, 'Settings').click();
   await button(page, 'Edit quotes').click();
-  const [file] = await Promise.all([
-    page.waitForEvent('download'),
-    button(page, 'Export CSV').click(),
-  ]);
-  expect(file.suggestedFilename()).toBe('pomocraft-quotes.csv');
-  const saved = await readFile(await file.path());
+  const [file] = await Promise.all([page.waitForEvent('download'), button(page, 'Export').click()]);
+  expect(file.suggestedFilename()).toBe('pomocraft-quotes.txt');
+  const saved = await readFile(await file.path(), 'utf8');
 
-  await load('quote,author\r\n"One, two",Ada\r\nKeep the progress flowing.,\r\n');
-  await expect(page.getByText('2 quotes in that file, 1 not in your list yet.')).toBeVisible();
+  await box.fill(saved);
+  await button(page, 'Add 20 quotes').click();
+  await expect(page.getByText('Already in your list.')).toBeVisible();
   await expect(rows).toHaveCount(20);
-  await button(page, 'Add the new ones').click();
+
+  await box.fill(saved.replace('Edward Young', 'E. Young') + 'One more\n');
+  await button(page, 'Add 21 quotes').click();
+  await expect(page.getByText('1 quote added, 1 quote updated.')).toBeVisible();
   await expect(rows).toHaveCount(21);
-  await expect(text(0)).toHaveValue('One, two');
-  await expect(rows.nth(0).getByLabel('Author')).toHaveValue('Ada');
-
-  await load('quote,author\r\nOnly this,\r\n');
-  await button(page, 'Replace my list').click();
-  await expect(rows).toHaveCount(1);
-  await expect(page.getByText('Your list now has 1 quote.')).toBeVisible();
-
-  await load('');
-  await expect(page.getByText('There are no quotes in that file.')).toBeVisible();
-  await load(saved);
-  await button(page, 'Replace my list').click();
+  await expect(rows.nth(1).getByLabel('Author')).toHaveValue('E. Young');
+  await button(page, 'Undo').click();
   await expect(rows).toHaveCount(20);
-  await expect(text(0)).toHaveValue('Procrastination is the thief of time.');
+  await expect(rows.nth(0).getByLabel('Author')).toHaveValue('Edward Young');
 });
 
 test('without quotes, a focus says so', async ({ page }) => {

@@ -1581,34 +1581,31 @@ dialog .notes {
   width: min(560px, calc(100% - 24px));
 }
 .new-quote {
-  display: grid;
-  grid-template-columns: 1fr 44px;
-  align-items: center;
-  padding: 4px 3px 4px 14px;
+  display: block;
+  width: 100%;
+  max-height: 40dvh;
+  padding: 11px 14px;
   background: var(--raise);
-  border-radius: 12px;
-}
-.new-quote:focus-within {
-  outline: 2px solid var(--pink);
-}
-.new-quote input {
-  height: 38px;
-  background: none;
   border: 0;
-  outline: 0;
+  border-radius: 12px;
+  line-height: 1.4;
+  resize: none;
+  field-sizing: content;
 }
-.new-quote input + input {
-  grid-row: 2;
-  font-size: 15px;
-}
-.new-quote button {
-  grid-area: 1 / 2 / 3;
+.new-quote:focus {
+  outline: 2px solid var(--pink);
 }
 .new-quote + .actions {
   margin-top: 10px;
 }
-/* In sight wherever in the list something was removed. */
-.dialog-body .removed {
+.new-quote + .actions button:disabled {
+  opacity: 0.4;
+}
+.actions .export {
+  margin-left: auto;
+}
+/* In sight wherever in the list something changed. */
+.dialog-body .notice {
   position: sticky;
   top: 0;
   z-index: 1;
@@ -1616,7 +1613,7 @@ dialog .notes {
   background: var(--sheet);
   font-size: 15px;
 }
-.removed button {
+.notice button {
   color: var(--pink);
 }
 .quotes {

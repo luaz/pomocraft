@@ -21,7 +21,7 @@ Frogs sit on the lily pads, and hop or swim to another now and then.
 - Frogs that can be switched off with one button, and croak softly and splash when the ambience is on
 - Water that moves with the sun on it, plants that sway in the wind, and a sound for whatever you touch: frogs, leaves, plants, water and food
 - A quote for every focus that surfaces from the water, a different one each time until all were shown.
-  Write your own, change them, paste a whole list, or edit them in a spreadsheet with CSV import and export
+  Write your own, change them, paste a whole list as “quote — author” lines, or export it in the same format
 - A second scene with motivational pictures and a miner
 - Backup to a file and restore
 
