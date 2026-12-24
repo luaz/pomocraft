@@ -5,6 +5,7 @@ import { isPaused, isRunning, type TimerState } from '../timer';
 import { SessionControls } from './Controls';
 import { Icon } from './Icon';
 import { NotesMark } from './NotesMark';
+import { QuoteLine } from './QuoteLine';
 
 /** Whole minutes, except for the 5 second session for testing. */
 const inWords = (minutes: number) =>
@@ -48,14 +49,20 @@ export function Clock(props: {
     focus: props.planOpen && 'Back to focus',
     break: props.planOpen && (pond ? 'Go to the pond' : 'Full view'),
   }[state.phase];
+  /** A quote says it in place of the word "Focus", which stays for screen readers. */
+  const quoted = state.phase === 'focus' && !isPaused(state);
   const isPreset = PRESETS.some(([f, b]) => f === focusMinutes && b === breakMinutes);
   const lengths = isPreset ? PRESETS : [...PRESETS, [focusMinutes, breakMinutes] as const];
 
   return (
     <main className="clock">
-      <p role="status">
-        {headline && <strong>{headline}</strong>} {status}
-      </p>
+      <div className={quoted ? 'status quoted' : 'status'}>
+        <p role="status">
+          {headline && <strong>{headline}</strong>} {status}
+        </p>
+        {/* The pictures have words of their own. */}
+        {quoted && pond && <QuoteLine />}
+      </div>
       {!headline && (
         <div className="time" role="timer" aria-label="Time left">
           {[...props.clock].map((character, i) => (

@@ -775,6 +775,36 @@ h3 {
   line-height: 1.15;
   letter-spacing: -0.02em;
 }
+.status {
+  position: relative;
+  width: 100%;
+}
+.quoted p {
+  opacity: 0;
+}
+/* Grows upwards from the line it replaces, so that the clock is in the same place for every quote. */
+.quote {
+  position: absolute;
+  inset: auto 0 0;
+  margin: 0 auto 6px;
+  max-width: 44ch;
+  font-size: 20px;
+  line-height: 1.4;
+  text-wrap: balance;
+  animation: appear 1.6s 0.6s backwards;
+}
+.quote blockquote {
+  margin: 0;
+}
+.quote figcaption {
+  margin-top: 4px;
+  font-size: 15px;
+}
+@keyframes appear {
+  from {
+    opacity: 0;
+  }
+}
 .time {
   margin: 4px 0;
   font-size: clamp(84px, 13vw, 176px);
@@ -904,53 +934,6 @@ h3 {
 }
 .pictures.focus .time {
   font-size: clamp(76px, 9vw, 120px);
-}
-
-/* Between the clock and the scene controls. Clicks reach the water. */
-.quote {
-  position: fixed;
-  inset: auto 0 112px;
-  margin: 0 auto;
-  width: min(44ch, 100% - 48px);
-  font-size: 20px;
-  line-height: 1.4;
-  text-align: center;
-  text-wrap: balance;
-  text-shadow:
-    0 1px 22px #08282dd0,
-    0 0 4px #08282d80;
-  pointer-events: none;
-  animation: appear 1.6s 0.6s backwards;
-}
-.quote blockquote {
-  margin: 0;
-}
-.quote figcaption {
-  margin-top: 4px;
-  font-size: 15px;
-}
-@keyframes appear {
-  from {
-    opacity: 0;
-  }
-}
-/* In a low window it takes less room, and gives way when there is none. */
-@media (max-height: 680px) {
-  .quote {
-    bottom: 88px;
-    font-size: 17px;
-  }
-  .quote :is(blockquote, figcaption) {
-    display: inline;
-  }
-  .quote figcaption::before {
-    content: '· ';
-  }
-}
-@media (max-height: 500px) {
-  .quote {
-    display: none;
-  }
 }
 
 /* Timer controls under the clock, scene controls at the bottom */
@@ -1441,6 +1424,13 @@ dialog .notes {
   .focus .clock {
     inset: 0;
   }
+  /* No room for it above the plan. */
+  .app:not(.focus) .quote {
+    display: none;
+  }
+  .app:not(.focus) .quoted p {
+    opacity: 1;
+  }
   .time {
     font-size: 72px;
   }
@@ -1544,6 +1534,16 @@ dialog .notes {
   .focus .clock p,
   .waiting .clock p {
     display: block;
+  }
+}
+
+/* A phone on its side. */
+@media (max-height: 500px) {
+  .quote {
+    font-size: 16px;
+  }
+  .quote :is(blockquote, figcaption) {
+    display: inline;
   }
 }
 

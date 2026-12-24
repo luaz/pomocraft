@@ -736,12 +736,22 @@ test('each focus has a quote of its own', async ({ page }) => {
   await expect(quote).toBeVisible();
   const first = (await quote.textContent())!;
 
-  // It stays for the whole focus: later on, after a reload, and after a look at the plan.
+  // It takes the place of the word above the clock, and gives it back when paused.
+  await expect(page.locator('.clock p')).toHaveCSS('opacity', '0');
+  const place = async () => (await time(page).boundingBox())!.y;
+  const before = await place();
+  await button(page, 'Pause').click();
+  await expect(quote).toBeHidden();
+  await expect(page.locator('.clock p')).toHaveCSS('opacity', '1');
+  expect(await place()).toBe(before);
+  await button(page, 'Resume').click();
+
+  // It stays for the whole focus: later on, after a reload, and beside the plan.
   await page.clock.fastForward(10 * MIN);
   await page.reload();
   await expect(quote).toHaveText(first);
   await page.keyboard.press('Escape');
-  await expect(quote).toBeHidden();
+  await expect(quote).toHaveText(first);
   await button(page, 'Back to focus').click();
   await expect(quote).toHaveText(first);
 

@@ -1,7 +1,7 @@
 import { focusTurn, QUOTES } from '../quotes';
 import { useStored } from '../stored';
 
-/** A quote over the pond, the same one for the whole focus. */
+/** A quote above the clock, the same one for the whole focus. */
 export function QuoteLine() {
   const { text, author } = QUOTES[useStored(focusTurn) % QUOTES.length];
   return (
