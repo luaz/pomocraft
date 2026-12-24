@@ -12,6 +12,8 @@ export interface Settings {
   chimes: boolean;
   musicVolume: number;
   ambienceVolume: number;
+  /** For what a click on the pond touches. Not part of the ambience, which can be off. */
+  touchVolume: number;
   /** Up to 60 fps with soft shadows, in place of the low-power 16 fps. */
   smoothPond: boolean;
   /** The pond moves only while the timer does. Off, it never stops, not even between sessions. */
@@ -31,6 +33,7 @@ export const DEFAULTS: Settings = {
   chimes: true,
   musicVolume: 40,
   ambienceVolume: 30,
+  touchVolume: 50,
   smoothPond: false,
   syncPond: true,
   frogs: true,

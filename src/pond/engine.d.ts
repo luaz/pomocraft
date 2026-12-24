@@ -5,9 +5,9 @@ export interface Pond {
   pause(): void;
   /** While on, a click drops food; otherwise it makes a ripple. */
   setFeeding(on: boolean): void;
-  /** Splash and eating sounds. */
-  setEffects(on: boolean): void;
-  /** For frogs jumping in, 0 to 1. Nobody asked for that sound with a click, so it follows the ambience. */
+  /** For what a click touches, and the koi eating, 0 to 1. */
+  setTouchVolume(volume: number): void;
+  /** For frogs that jump in by themselves, 0 to 1. Nobody clicked, so it follows the ambience. */
   setSplashVolume(volume: number): void;
   setMode(mode: PondMode): void;
   /** How far the lotus flowers are open, 0 to 1. */
@@ -28,7 +28,10 @@ export function createPond(options: {
   surface: HTMLCanvasElement;
   /** For the frogs, above the surface. */
   frogs: HTMLCanvasElement;
+  /** For the moving water and plants, below everything else. */
+  water: HTMLCanvasElement;
+  /** The address of the background picture, which the water and plants are taken from. */
+  picture: string;
   koi?: number;
   mode?: PondMode;
-  sounds: { ripple: string; feed: string; eat: string; splash: string };
 }): Pond;

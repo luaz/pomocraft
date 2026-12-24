@@ -13,10 +13,11 @@ const pad = (x: number, y: number, radius = 30): Pad => ({
 const water = () => ({ distance: 100 });
 
 function pond(pads: Pad[], clearance: (x: number, y: number) => { distance: number } = water) {
-  const splash = vi.fn();
-  const pondFrogs = createFrogs({ pads, clearance, ripple: () => {}, splash, calm: false });
+  const splash = vi.fn(),
+    land = vi.fn();
+  const pondFrogs = createFrogs({ pads, clearance, ripple: () => {}, splash, land, calm: false });
   pondFrogs.show(true);
-  return { ...pondFrogs, splash };
+  return { ...pondFrogs, splash, land };
 }
 
 test('frogs hop and swim for an hour without ever sharing a pad', () => {
@@ -61,9 +62,9 @@ test('a frog leaves when the water beside it is touched, but never crosses land'
 test('a click on a frog always makes it jump, also while feeding or with nowhere to go', () => {
   const { frogs, disturb, update } = pond([pad(100, 100)]);
   const [frog] = frogs;
-  expect(disturb(frog.x + 50, frog.y, true)).toBe(false);
+  expect(disturb(frog.x + 50, frog.y, true)).toBeUndefined();
   expect(frog.state).toBe('sit');
-  expect(disturb(frog.x + 10, frog.y, true)).toBe(true);
+  expect(disturb(frog.x + 10, frog.y, true)).toBe(frog);
   expect(frog.state).toBe('leap');
   for (let i = 0; i < 32; i++) update(1 / 16);
   expect(frog.state).toBe('sit');
@@ -75,12 +76,14 @@ test('only a jump into the water splashes, once', () => {
   for (let i = 0; i < 32; i++) near.update(1 / 16);
   expect(near.frogs[0].state).toBe('sit');
   expect(near.splash).not.toHaveBeenCalled();
+  // It knows that a click caused this, because that is heard also without the ambience.
+  expect(near.land).toHaveBeenCalledExactlyOnceWith(true);
 
   const far = pond([pad(100, 100), pad(700, 100)]);
   far.disturb(far.frogs[0].x, far.frogs[0].y, false);
   for (let i = 0; i < 32; i++) far.update(1 / 16);
   expect(far.frogs[0].state).toBe('swim');
-  expect(far.splash).toHaveBeenCalledOnce();
+  expect(far.splash).toHaveBeenCalledExactlyOnceWith(true);
 });
 
 test('a pond without pads has no frogs, and hidden frogs are gone', () => {

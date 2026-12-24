@@ -25,6 +25,8 @@ interface Leap {
   seconds: number;
   /** Whether it ends in the water, on the way to `pad`. */
   dive: boolean;
+  /** Whether someone's click caused it. */
+  startled: boolean;
 }
 
 export interface Frog extends Point {
@@ -37,6 +39,8 @@ export interface Frog extends Point {
   heading: number;
   size: number;
   skin: (typeof SKINS)[number];
+  /** What it says when it is touched. */
+  voice: (typeof VOICES)[number];
   spots: { x: number; y: number; r: number }[];
   /** Seconds until it moves on, looks around and blinks. */
   rest: number;
@@ -51,6 +55,8 @@ const SKINS = [
   { light: '#d9b36a', body: '#a97b3f', dark: '#6f4d28', spot: '#53371d99', line: '#f0d9a0' },
   { light: '#8fd6a0', body: '#3f9f78', dark: '#23694f', spot: '#1c574299', line: '#d3f2c4' },
 ];
+
+const VOICES = ['ribbit', 'croak', 'knock'] as const;
 
 const MAX_FROGS = 3;
 /** Smaller pads would disappear under a frog. */
@@ -74,8 +80,9 @@ export function createFrogs(pond: {
   /** How far a point is from the shore. Negative on land. */
   clearance: (x: number, y: number) => { distance: number };
   ripple: (x: number, y: number, strength: number) => void;
-  /** A frog has jumped into the water. */
-  splash: () => void;
+  /** A frog has jumped into the water, or onto a pad. `startled`: because of a click. */
+  splash: (startled: boolean) => void;
+  land: (startled: boolean) => void;
   /** For people who asked for less motion: frogs then move only when disturbed. */
   calm: boolean;
 }) {
@@ -138,6 +145,7 @@ export function createFrogs(pond: {
         heading: a,
         size: between(13, 16),
         skin: SKINS[i % SKINS.length],
+        voice: VOICES[i % VOICES.length],
         spots: Array.from({ length: 7 }, () => ({
           x: between(-0.7, 0.25),
           y: between(-0.36, 0.36),
@@ -153,7 +161,8 @@ export function createFrogs(pond: {
 
   function leap(f: Frog, to: Point, dive: boolean, crouch = CROUCH) {
     const seconds = 0.35 + distance(f, to) / 550;
-    f.leap = { from: { x: f.x, y: f.y }, to, t: -crouch / seconds, seconds, dive };
+    const startled = crouch === STARTLED_CROUCH;
+    f.leap = { from: { x: f.x, y: f.y }, to, t: -crouch / seconds, seconds, dive, startled };
     f.state = 'leap';
     if (distance(f, to) > 1) f.heading = angleTo(f, to);
   }
@@ -216,8 +225,8 @@ export function createFrogs(pond: {
         if (l.t < 1) continue;
         if (l.dive) {
           pond.ripple(f.x, f.y, 0.9);
-          pond.splash();
-        }
+          pond.splash(l.startled);
+        } else pond.land(l.startled);
         f.state = l.dive ? 'swim' : 'sit';
         f.leap = undefined;
         f.phase = 0;
@@ -244,18 +253,18 @@ export function createFrogs(pond: {
       settle();
     },
     /** A click here, maybe on a pad: a frog under it or on that pad jumps, and so do those nearby
-     *  unless it is `gentle`. Returns whether it touched a frog. */
+     *  unless it is `gentle`. Returns the frog it touched. */
     disturb(x: number, y: number, gentle: boolean, pad?: Pad) {
-      let any = false;
+      let hit: Frog | undefined;
       for (const f of frogs) {
         if (f.state !== 'sit') continue;
         const away = Math.hypot(f.x - x, f.y - y);
         const touched = away < f.size * REACH;
         const shaken = touched || f.pad === pad;
         if (shaken || (!gentle && away < 85)) moveOn(f, { x, y }, shaken);
-        any ||= touched;
+        if (touched) hit ??= f;
       }
-      return any;
+      return hit;
     },
     /** The frogs under the pads or above them, which are separate canvases. */
     draw(ctx: CanvasRenderingContext2D, swimming: boolean) {

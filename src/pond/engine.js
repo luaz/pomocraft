@@ -5,16 +5,23 @@
 // - setBloom() opens and closes the lotus flowers;
 // - setFrogs() shows the frogs of frogs.ts, which have a canvas of their own above the leaves;
 // - ripple() makes one without a click or a sound;
+// - the painted water moves with sunlight on it, and the plants sway: water.ts, on a canvas below the fish;
+// - everything a click touches has a sound of sounds.ts, also a frog, a leaf and the plants;
+// - close to the shore a click makes a small ripple, where it did nothing before;
 // - destroy() removes every listener.
 import { createFrogs } from './frogs';
+import { PICTURE } from './plants';
+import { createPondSounds } from './sounds';
+import { createWater } from './water';
 
 export function createPond({
   canvas,
   surface: surfaceCanvas,
   frogs: frogCanvas,
+  water: waterCanvas,
+  picture,
   koi = 3,
   mode = 'chill',
-  sounds,
 }) {
   const listeners = new AbortController(),
     signal = listeners.signal;
@@ -27,8 +34,9 @@ export function createPond({
     last = 0,
     time = 0,
     bloom = 1,
-    effects = true,
+    touchVolume = 0.5,
     splashVolume = 0.3;
+  const play = createPondSounds();
   const ripples = [],
     food = [];
   let lastRippleClick = -Infinity,
@@ -38,6 +46,9 @@ export function createPond({
     chill: { fps: 16, pixelRatio: 1, renderScale: 0.75, planningInterval: 0.25 },
     performance: { fps: 60, pixelRatio: 1.5, renderScale: 1, planningInterval: 0.15 },
   };
+  const water = createWater(waterCanvas, picture, reduce);
+  /** Pixels on the screen for each pixel of the background, which covers the window. */
+  const pictureScale = () => Math.max(w / PICTURE.width, h / PICTURE.height);
   let animationMode = mode;
   let quality = animationModes[animationMode],
     frameTimer = 0,
@@ -59,6 +70,7 @@ export function createPond({
     surfaceCanvas.height = Math.round(h * surfaceDpr);
     frogCanvas.width = surfaceCanvas.width;
     frogCanvas.height = surfaceCanvas.height;
+    water.resize(w, h, pictureScale(), quality.pixelRatio);
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     surfaceDirty = true;
     surfacePaintTime = -Infinity;
@@ -328,11 +340,12 @@ export function createPond({
     ],
   ];
   function obstaclePolygons() {
-    const scale = Math.max(w / 1672, h / 941),
-      ox = (w - 1672 * scale) / 2,
-      oy = (h - 941 * scale) / 2;
+    const { width, height } = PICTURE,
+      scale = pictureScale(),
+      ox = (w - width * scale) / 2,
+      oy = (h - height * scale) / 2;
     return scenery.map((poly) =>
-      poly.map(([x, y]) => ({ x: ox + x * 1672 * scale, y: oy + y * 941 * scale })),
+      poly.map(([x, y]) => ({ x: ox + x * width * scale, y: oy + y * height * scale })),
     );
   }
   let obstacles = obstaclePolygons();
@@ -349,7 +362,9 @@ export function createPond({
     pads: floatingPads,
     clearance,
     ripple: (x, y, strength) => ripples.push({ x, y, age: 0, strength }),
-    splash: () => playPondEffect('splash'),
+    // Of its own accord it is part of the ambience.
+    splash: (startled) => play('splash', startled ? touchVolume * 1.6 : splashVolume),
+    land: (startled) => startled && play('leaf', touchVolume * 0.6),
     calm: reduce,
   });
   const padColors = {
@@ -924,7 +939,7 @@ export function createPond({
         desired = Math.atan2(target.y - f.y, target.x - f.x);
         if (Math.hypot(target.x - f.x, target.y - f.y) < f.size * 0.6) {
           food.splice(targetIndex, 1);
-          playPondEffect('eat');
+          play('eat', touchVolume);
           ripples.push({ x: target.x, y: target.y, age: 0, strength: 0.5, feeding: true });
         }
       } else if (f.returnPoint) {
@@ -1036,10 +1051,12 @@ export function createPond({
     }
     resolveKoiContacts();
     frogs.update(dt);
+    water.update(dt);
     renderPond(dt);
     scheduleFrame();
   }
   function renderPond(dt = 0) {
+    water.draw();
     ctx.clearRect(0, 0, w, h);
     for (let depth = 0; depth < 2; depth++)
       for (const f of fish) if (f.depth === depth) drawFish(f);
@@ -1072,71 +1089,6 @@ export function createPond({
   pondReady = true;
   for (const f of fish) keepInWater(f);
   renderPond(0);
-  const foodEatenVoices = Array.from({ length: 4 }, () => {
-    const audio = new Audio(sounds.eat);
-    audio.preload = 'auto';
-    return audio;
-  });
-  let foodEatenVoice = 0,
-    nextEatingSound = 0;
-  const rippleVoices = Array.from({ length: 6 }, () => {
-    const audio = new Audio(sounds.ripple);
-    audio.preload = 'auto';
-    return audio;
-  });
-  let rippleVoice = 0;
-  const foodDropVoices = Array.from({ length: 6 }, () => {
-    const audio = new Audio(sounds.feed);
-    audio.preload = 'auto';
-    return audio;
-  });
-  let foodDropVoice = 0;
-  const splashVoices = Array.from({ length: 2 }, () => {
-    const audio = new Audio(sounds.splash);
-    audio.preload = 'auto';
-    return audio;
-  });
-  let splashVoice = 0;
-  function playPondEffect(kind, strength = 1) {
-    if (!effects) return;
-    try {
-      if (kind === 'splash') {
-        const voice = splashVoices[splashVoice++ % splashVoices.length];
-        voice.currentTime = 0;
-        voice.volume = splashVolume;
-        // No two jumps sound quite the same.
-        voice.preservesPitch = false;
-        voice.playbackRate = 0.9 + Math.random() * 0.25;
-        voice.play().catch(() => {});
-        return;
-      }
-      if (kind === 'ripple') {
-        const voice = rippleVoices[rippleVoice++ % rippleVoices.length];
-        voice.currentTime = 0;
-        voice.volume = Math.min(0.65, 0.4 * Math.sqrt(strength));
-        voice.play().catch(() => {});
-        return;
-      }
-      if (kind === 'feed') {
-        const voice = foodDropVoices[foodDropVoice++ % foodDropVoices.length];
-        voice.currentTime = 0;
-        voice.volume = 0.4;
-        voice.play().catch(() => {});
-        return;
-      }
-      if (kind === 'eat') {
-        const now = performance.now() / 1000;
-        if (now < nextEatingSound) return;
-        nextEatingSound = now + 0.15;
-        const voice = foodEatenVoices[foodEatenVoice++ % foodEatenVoices.length];
-        voice.currentTime = 0;
-        voice.volume = 0.35;
-        voice.play().catch(() => {});
-      }
-    } catch {
-      /* Audio support is optional; pond interactions continue. */
-    }
-  }
   /** The leaf here, or the leaf whose flower is here. */
   function padAt(x, y) {
     return floatingPads.findLast((p) => {
@@ -1169,25 +1121,43 @@ export function createPond({
     'pointerdown',
     (e) => {
       if (animationPaused) return;
-      const pad = padAt(e.clientX, e.clientY);
+      const x = e.clientX,
+        y = e.clientY,
+        pad = padAt(x, y);
       // Nothing reaches the water through a leaf or a frog.
-      if (frogs.disturb(e.clientX, e.clientY, feed || !!pad, pad) || pad) return;
-      if (clearance(e.clientX, e.clientY).distance < 75) return;
+      const frog = frogs.disturb(x, y, feed || !!pad, pad);
+      if (frog) return play(frog.voice, touchVolume);
+      if (pad) return play('leaf', touchVolume);
+      const scale = pictureScale();
+      const touched = water.plantAt(
+        (x - w / 2) / scale + PICTURE.width / 2,
+        (y - h / 2) / scale + PICTURE.height / 2,
+      );
+      if (touched) return play(touched === 'pad' ? 'leaf' : 'rustle', touchVolume);
+      const shore = clearance(x, y).distance;
+      if (shore < 20) return;
+      if (shore < 75) {
+        // Small enough to stay off the land. Koi do not come here, so there is no feeding either.
+        ripples.push({ x, y, age: 0, strength: shore / 75 });
+        play('ripple', touchVolume * 0.7);
+        return;
+      }
       const now = performance.now() / 1000;
       const gap = now - lastRippleClick;
       rippleCharge =
         gap < 0.8 ? Math.min(5, rippleCharge + 1) : Math.max(0, rippleCharge - gap * 2);
       lastRippleClick = now;
       const strength = 1 + rippleCharge * 0.3;
-      ripples.push({ x: e.clientX, y: e.clientY, age: 0, strength });
+      ripples.push({ x, y, age: 0, strength });
       if (ripples.length > 50) ripples.shift();
-      disturbKoi(e.clientX, e.clientY, strength);
-      playPondEffect(feed ? 'feed' : 'ripple', strength);
+      disturbKoi(x, y, strength);
+      if (feed) play('feed', touchVolume);
+      else play('ripple', touchVolume * Math.sqrt(strength));
       if (feed && food.length < 24)
         for (let i = 0; i < 4; i++)
           food.push({
-            x: e.clientX + (Math.random() - 0.5) * 30,
-            y: e.clientY + (Math.random() - 0.5) * 30,
+            x: x + (Math.random() - 0.5) * 30,
+            y: y + (Math.random() - 0.5) * 30,
             age: 0,
           });
     },
@@ -1208,8 +1178,8 @@ export function createPond({
     setFeeding(on) {
       feed = on;
     },
-    setEffects(on) {
-      effects = on;
+    setTouchVolume(volume) {
+      touchVolume = volume;
     },
     setSplashVolume(volume) {
       splashVolume = volume;
@@ -1222,6 +1192,7 @@ export function createPond({
       animationPaused = true;
       stopFrames();
       listeners.abort();
+      water.destroy();
     },
     setMode(m) {
       if (m === animationMode) return;
