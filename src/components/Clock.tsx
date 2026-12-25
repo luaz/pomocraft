@@ -9,7 +9,7 @@ import { Icon } from './Icon';
 import { NotesMark } from './NotesMark';
 import { QuoteLine } from './QuoteLine';
 
-/** Whole minutes, except for the 10 second session for testing. */
+/** Whole minutes, except for the sessions of seconds for testing. */
 const inWords = (minutes: number) =>
   minutes < 1 ? `${Math.round(minutes * 60)} second` : `${minutes} minute`;
 const inShort = (minutes: number) =>

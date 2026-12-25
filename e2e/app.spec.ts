@@ -47,7 +47,7 @@ test.afterEach(() => expect(errors).toEqual([]));
 test('a full session: focus, saved, break, next', async ({ page }) => {
   await add(page, 'Write the intro #Vlog');
   await expect(status(page)).toHaveText('2 koi in the pond today');
-  // The 10 second session is only for development.
+  // The sessions of 30 and 10 seconds are only for development.
   await expect(page.locator('.lengths button')).toHaveText(['25 / 5', '50 / 10', '15 / 3']);
   await button(page, 'Start focus').click();
   await expect(status(page)).toHaveText('Focus');
