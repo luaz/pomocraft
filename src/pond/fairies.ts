@@ -16,6 +16,8 @@ export interface Places {
   stage: Box;
   /** The time, or the words in its place. */
   clock: Box;
+  /** The button that calls the fairies and sends them away, while it can be seen. */
+  button?: Box;
 }
 
 export type Act =
@@ -34,7 +36,11 @@ export type Act =
   /** A focus is done. */
   | 'cheer'
   /** A break is over. */
-  | 'wave';
+  | 'wave'
+  /** They were switched on: one pops up behind the button, waves and flies off. */
+  | 'hello'
+  /** They were switched off: whoever is here waves and leaves, or one looks out once more. */
+  | 'bye';
 
 export const GAMES = ['chase', 'skip', 'peek'] as const satisfies Act[];
 export const PRANKS = ['sulk', 'splash', 'kick'] as const satisfies Act[];
@@ -51,6 +57,8 @@ const CAST: Record<Act, { count: number; seconds: number }> = {
   kick: { count: 1, seconds: 7.5 },
   cheer: { count: 3, seconds: 20 },
   wave: { count: 1, seconds: 7 },
+  hello: { count: 1, seconds: 3.4 },
+  bye: { count: 1, seconds: 2.4 },
 };
 
 const SPLASH_AT = 2.6;
@@ -92,6 +100,10 @@ export interface Fairy extends Look {
   done: number;
   /** Where she leaves the window, and how she feels about it. */
   exit?: Point;
+  /** Where she waves hello or goodbye. */
+  spot?: Point;
+  /** She came from behind the button, and goes back there. */
+  hidden?: boolean;
   farewell: Mood;
 }
 
@@ -183,6 +195,13 @@ export function createFairies(world: {
       x: c.x + Math.cos(a + dance) * rx,
       y: Math.max(stage.top + size * 0.6, c.y + Math.sin(a + dance) * ry),
     };
+  }
+
+  /** Above the button, or above the lower edge where that cannot be seen. */
+  function aboveButton({ stage, button }: Places, size: number): Point {
+    const c = middle(button ?? stage);
+    const x = clamp(c.x, stage.left + size * 0.6, stage.right - size * 0.6);
+    return { x, y: (button?.top ?? stage.bottom) - size * 0.42 };
   }
 
   /** Runs `event` once per act, when its moment has come. */
@@ -395,9 +414,26 @@ export function createFairies(world: {
           haste: f.act === 'start' ? 5 : undefined,
         };
       }
+      case 'hello':
+      case 'bye': {
+        once(f, 0.45, () => f.hidden && sparkle(f, 12, f.size));
+        return {
+          x: f.spot!.x,
+          y: f.spot!.y + bob * 0.6,
+          mood: f.act === 'hello' ? 'joy' : 'smile',
+          pose: {
+            leftX: 14,
+            leftY: 8,
+            rightX: 20 + Math.sin(t * 11) * 4,
+            rightY: -28,
+            lean: f.act === 'hello' ? 0.06 : -0.12,
+          },
+          haste: 6,
+        };
+      }
       case 'leave': {
         const { x, y } = f.exit!;
-        return { x, y, mood: f.farewell, haste: 1.6 };
+        return { x, y, mood: f.farewell, haste: f.hidden && y > f.y ? 2.4 : 1.6 };
       }
     }
   }
@@ -428,8 +464,13 @@ export function createFairies(world: {
   function leave(f: Fairy, farewell: Mood) {
     if (f.act === 'leave') return;
     const { stage } = world.places();
+    const back = f.act === 'bye' && f.hidden;
     begin(f, 'leave');
     f.farewell = farewell;
+    if (back) {
+      f.exit = { x: f.x, y: stage.bottom + f.size * 2.5 };
+      return;
+    }
     // Up and away over the nearer side.
     const right = f.x > middle(stage).x;
     f.exit = {
@@ -467,6 +508,12 @@ export function createFairies(world: {
       side,
       farewell: 'smile',
     };
+    if (act === 'hello' || act === 'bye') {
+      f.spot = aboveButton(places, size);
+      f.hidden = true;
+      // Behind the button, and small enough for it.
+      Object.assign(f, { x: f.spot.x, y: f.spot.y + size, size: size * 0.6 });
+    }
     // From below, or already there.
     if (act === 'peek' || calm) {
       const { x, y } = wish(f, places);
@@ -545,7 +592,8 @@ export function createFairies(world: {
       const f = fairies[i];
       if (f.act !== 'leave') continue;
       const { stage } = places;
-      const gone = f.x > stage.right + f.size || f.x < stage.left - f.size;
+      const gone =
+        f.x > stage.right + f.size || f.x < stage.left - f.size || f.y > stage.bottom + f.size;
       if (calm ? f.alpha <= 0 : gone) fairies.splice(i, 1);
     }
     for (let i = bits.length - 1; i >= 0; i--) {
@@ -718,7 +766,8 @@ export function createFairies(world: {
     /** Those who are here take part first, others join them, and who is not needed leaves. */
     perform(act: Act) {
       const here = fairies.filter((f) => f.act !== 'leave');
-      const { count } = CAST[act];
+      // Everyone who is here says goodbye.
+      const count = act === 'bye' ? Math.max(1, here.length) : CAST[act].count;
       here.slice(count).forEach((f) => leave(f, 'smile'));
       const from = Math.random() < 0.5 ? -1 : 1;
       const full = tall(world.places());
@@ -727,6 +776,8 @@ export function createFairies(world: {
         if (!f) fairies.push(arrive(act, i, from));
         else {
           begin(f, act, i);
+          f.hidden = false;
+          f.spot = { x: f.x, y: f.y };
           // One who was playing far off comes closer.
           f.fullSize = full * (act === 'cheer' ? 0.85 : 1);
         }

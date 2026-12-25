@@ -1,4 +1,5 @@
 import completeUrl from './assets/sounds/complete.mp3';
+import fairyByeUrl from './assets/sounds/fairy-bye.mp3';
 import fairyCompleteUrl from './assets/sounds/fairy-complete.mp3';
 import fairyKickUrl from './assets/sounds/fairy-kick.mp3';
 import fairyPauseUrl from './assets/sounds/fairy-pause.mp3';
@@ -60,10 +61,12 @@ const fairies = {
   splash: new Audio(fairySplashUrl),
   kick: new Audio(fairyKickUrl),
   cheer: new Audio(fairyCompleteUrl),
+  hello: new Audio(fairyStartUrl),
+  bye: new Audio(fairyByeUrl),
 };
 for (const audio of Object.values(fairies)) audio.preload = 'auto';
 
-/** Plays what a fairy says to a change of the timer. Returns what fades it out, for the next change. */
+/** Plays what a fairy says to a change of the timer, or to being switched on or off. Returns what fades it out, for the next change. */
 export function playFairy(name: keyof typeof fairies): () => void {
   if (!settings.get().chimes) return () => {};
   return playUntilStopped(fairies[name]);

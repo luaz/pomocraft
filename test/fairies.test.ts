@@ -97,3 +97,29 @@ test('with less motion she appears in place and stays there', () => {
   run(2);
   expect(busy()).toBe(false);
 });
+
+test('switched on, one says hello and flies off; switched off, one says goodbye', () => {
+  const button = { left: 700, top: 730, right: 790, bottom: 770 };
+  for (const act of ['hello', 'bye'] as const) {
+    const { fairies, perform, run, busy } = pond({ ...wide, button });
+    perform(act);
+    expect(fairies).toHaveLength(1);
+    // From behind the button to above it.
+    expect(fairies[0].y).toBeGreaterThan(button.top);
+    run(1.5);
+    expect(Math.abs(fairies[0].x - 745)).toBeLessThan(10);
+    expect(fairies[0].y).toBeLessThan(button.top);
+    run(12);
+    expect(busy()).toBe(false);
+  }
+});
+
+test('whoever is there when they are switched off leaves', () => {
+  const { fairies, perform, run, busy } = pond();
+  perform('chase');
+  run(3);
+  perform('bye');
+  expect(fairies.map((f) => f.act)).toEqual(['bye', 'bye']);
+  run(12);
+  expect(busy()).toBe(false);
+});

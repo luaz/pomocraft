@@ -79,6 +79,14 @@ export function SceneControls(props: {
           onClick={() => updateSettings({ frogs: !settings.frogs })}
         />
       )}
+      {settings.scene === 'pond' && (
+        <Control
+          icon="fairy"
+          label="Fairies"
+          pressed={settings.fairies}
+          onClick={() => updateSettings({ fairies: !settings.fairies })}
+        />
+      )}
       <Control
         icon="music"
         label="Music"

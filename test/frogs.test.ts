@@ -15,9 +15,18 @@ const water = () => ({ distance: 100 });
 function pond(pads: Pad[], clearance: (x: number, y: number) => { distance: number } = water) {
   const splash = vi.fn(),
     land = vi.fn();
-  const pondFrogs = createFrogs({ pads, clearance, ripple: () => {}, splash, land, calm: false });
+  const greet = vi.fn();
+  const pondFrogs = createFrogs({
+    pads,
+    clearance,
+    ripple: () => {},
+    splash,
+    land,
+    greet,
+    calm: false,
+  });
   pondFrogs.show(true);
-  return { ...pondFrogs, splash, land };
+  return { ...pondFrogs, passing: () => pondFrogs.passing, splash, land, greet };
 }
 
 test('frogs hop and swim for an hour without ever sharing a pad', () => {
@@ -92,4 +101,41 @@ test('a pond without pads has no frogs, and hidden frogs are gone', () => {
   expect(frogs).toHaveLength(1);
   show(false);
   expect(frogs).toHaveLength(0);
+});
+
+test('switched off, the frogs dive away one by one, and climb out again when switched on', () => {
+  const pads = [
+    pad(100, 100),
+    pad(300, 100),
+    pad(500, 100),
+    pad(100, 300),
+    pad(300, 300),
+    pad(500, 300),
+  ];
+  const { frogs, show, update, passing, splash, greet } = pond(pads);
+  const run = (seconds: number) => {
+    for (let i = 0; i < seconds * 16; i++) update(1 / 16);
+  };
+  expect(greet).not.toHaveBeenCalled();
+  show(false, true);
+  expect(frogs).toHaveLength(3);
+  run(4);
+  expect(frogs).toHaveLength(0);
+  expect(splash).toHaveBeenCalledTimes(3);
+
+  show(true, true);
+  expect(frogs.every((f) => f.state === 'swim' && !f.shown)).toBe(true);
+  run(5);
+  expect(passing()).toBe(false);
+  expect(greet).toHaveBeenCalledTimes(3);
+  expect(frogs).toHaveLength(3);
+
+  // A change of mind while they leave: all three are there in the end.
+  show(false, true);
+  run(1.2);
+  show(true, true);
+  run(8);
+  expect(passing()).toBe(false);
+  expect(frogs).toHaveLength(3);
+  expect(new Set(frogs.map((f) => f.pad)).size).toBe(3);
 });

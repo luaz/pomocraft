@@ -3,7 +3,8 @@
 // - it is one createPond() function with an API, in place of the page's own buttons and saved settings;
 // - a click on a leaf or a frog leaves the water still;
 // - setBloom() opens and closes the lotus flowers;
-// - setFrogs() shows the frogs of frogs.ts, which have a canvas of their own above the leaves;
+// - setFrogs() shows the frogs of frogs.ts, which have a canvas of their own above the leaves. They come and
+//   go also while the pond is paused;
 // - ripple() makes one without a click or a sound;
 // - the painted water moves with sunlight on it, and the plants sway: water.ts, on a canvas below the fish;
 // - everything a click touches has a sound of sounds.ts, also a frog, a leaf and the plants;
@@ -365,6 +366,7 @@ export function createPond({
     // Of its own accord it is part of the ambience.
     splash: (startled) => play('splash', startled ? touchVolume * 1.6 : splashVolume),
     land: (startled) => startled && play('leaf', touchVolume * 0.6),
+    greet: (voice) => play(voice, touchVolume),
     calm: reduce,
   });
   const padColors = {
@@ -610,6 +612,23 @@ export function createPond({
     } finally {
       ctx = mainContext;
     }
+  }
+  let frogsSet = false,
+    passRequest = 0;
+  /** Moves only the frogs and the rings they make, until all have come or gone. */
+  function passInPause() {
+    cancelAnimationFrame(passRequest);
+    let before = 0;
+    const step = (now) => {
+      if (!animationPaused || signal.aborted || !(frogs.passing || ripples.length)) return;
+      passRequest = requestAnimationFrame(step);
+      if (before && now - before < 28) return;
+      const dt = before ? Math.min(0.1, (now - before) / 1000) : 0;
+      before = now;
+      if (frogs.passing) frogs.update(dt);
+      renderPond(dt);
+    };
+    if (frogs.passing) passRequest = requestAnimationFrame(step);
   }
   let frogsDrawn = false;
   function drawFrogs() {
@@ -1185,8 +1204,12 @@ export function createPond({
       splashVolume = volume;
     },
     setFrogs(on) {
-      frogs.show(on);
-      if (animationPaused) renderPond(0);
+      // The first time they are simply there, as the page opens.
+      frogs.show(on, frogsSet);
+      frogsSet = true;
+      if (!animationPaused) return;
+      renderPond(0);
+      passInPause();
     },
     destroy() {
       animationPaused = true;

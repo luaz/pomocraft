@@ -1946,6 +1946,13 @@ dialog .notes {
   .scene-bar span {
     display: none;
   }
+  .scene-bar {
+    gap: 4px;
+  }
+  /* So that all seven fit on the narrowest phones. */
+  .scene-bar button {
+    padding: 0 12px;
+  }
   .plan-bar {
     left: 12px;
     top: 12px;

@@ -15,7 +15,8 @@ function places() {
   const app = box('.clock')!;
   // The time, or "Focus done" in its place, or only the lotus while it is celebrated.
   const clock = box('.clock .time') ?? box('.clock strong') ?? app;
-  return { stage: app, clock: clock.width ? clock : app };
+  const button = box('.scene-bar [aria-label="Fairies"]');
+  return { stage: app, clock: clock.width ? clock : app, button };
 }
 
 /** What the fairies make of a change of the timer. */
@@ -31,6 +32,8 @@ function reaction(before: TimerState, now: TimerState, celebrating: boolean) {
 
 /** Fairies over the pond. They have a canvas of their own, because they also move while it rests. */
 export function Fairies(props: {
+  /** They are switched on. */
+  on: boolean;
   state: TimerState;
   /** A focus is done, and someone sees it. */
   celebrating: boolean;
@@ -40,7 +43,7 @@ export function Fairies(props: {
   /** One of them has kicked the clock. */
   onKick: () => void;
 }) {
-  const { state, celebrating, playing, smooth, onKick } = props;
+  const { on, state, celebrating, playing, smooth, onKick } = props;
   const canvas = useRef<HTMLCanvasElement>(null);
   const troupe = useRef<{
     perform: (act: Act) => void;
@@ -49,6 +52,7 @@ export function Fairies(props: {
     dismiss: () => void;
   }>(null);
   const before = useRef(state);
+  const wasOn = useRef(on);
   /** Each game and prank has its turn. */
   const turn = useRef({ game: 0, prank: Math.floor(Math.random() * PRANKS.length) });
   const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -113,6 +117,7 @@ export function Fairies(props: {
     const was = before.current;
     before.current = state;
     const change = reaction(was, state, celebrating);
+    if (!on) return;
     if (!change) return troupe.current!.dismiss();
     const act =
       change !== 'prank' ? change : calm ? 'sulk' : PRANKS[turn.current.prank++ % PRANKS.length];
@@ -125,7 +130,15 @@ export function Fairies(props: {
   }, [state.phase, paused, celebrating]);
 
   useEffect(() => {
-    if (!playing || calm) return;
+    if (on === wasOn.current) return;
+    wasOn.current = on;
+    const act = on ? 'hello' : 'bye';
+    troupe.current!.perform(act);
+    return playFairy(act);
+  }, [on]);
+
+  useEffect(() => {
+    if (!on || !playing || calm) return;
     let timer: ReturnType<typeof setTimeout>;
     const wait = ([min, max]: readonly [number, number]) => {
       timer = setTimeout(
@@ -138,7 +151,7 @@ export function Fairies(props: {
     };
     wait(FAIRIES_FIRST_MS);
     return () => clearTimeout(timer);
-  }, [playing, calm]);
+  }, [on, playing, calm]);
 
   return <canvas ref={canvas} className="fairies" aria-hidden="true" />;
 }

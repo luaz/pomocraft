@@ -48,6 +48,12 @@ export interface Frog extends Point {
   blink: number;
   /** Sets the rhythm of its breath and of its strokes. */
   phase: number;
+  /** Under water it can fade: 0 when it comes up from the deep or is gone, 1 when it is all there. */
+  shown: number;
+  /** Just switched on, and on its way to its pad, or switched off, and on its way out. */
+  passing?: 'in' | 'out';
+  /** Seconds until it does so, as they take turns. */
+  wait: number;
 }
 
 const SKINS = [
@@ -66,6 +72,11 @@ const MAX_LEAP = 190;
 const CROUCH = 0.35;
 /** A startled frog hardly crouches. */
 const STARTLED_CROUCH = 0.06;
+/** How far from its pad a frog comes up, in frog sizes. */
+const SURFACE_AT = 3.4;
+const FADE_SECONDS = 0.6;
+/** Between one frog that comes or goes and the next. */
+const TURN_SECONDS = 0.35;
 /** A click this close, in frog sizes, is on the frog itself. */
 const REACH = 1.9;
 
@@ -83,6 +94,8 @@ export function createFrogs(pond: {
   /** A frog has jumped into the water, or onto a pad. `startled`: because of a click. */
   splash: (startled: boolean) => void;
   land: (startled: boolean) => void;
+  /** A frog that was switched on has reached its pad, and says so. */
+  greet: (voice: Frog['voice']) => void;
   /** For people who asked for less motion: frogs then move only when disturbed. */
   calm: boolean;
 }) {
@@ -130,11 +143,17 @@ export function createFrogs(pond: {
   /** Puts the frogs on their pads. Call this again when the pads have been laid out anew. */
   function settle() {
     frogs.length = 0;
-    if (!shown) return;
-    const free = perches();
+    if (shown) populate();
+  }
+
+  /** Adds the frogs that are missing. */
+  function populate() {
+    const all = perches();
+    const free = all.filter((p) => frogs.every((f) => f.pad !== p));
     // At least half of the pads stay free, so there is always somewhere to go.
-    const count = Math.min(MAX_FROGS, Math.max(1, Math.floor(free.length / 2)), free.length);
-    for (let i = 0; i < count; i++) {
+    const count = Math.min(MAX_FROGS, Math.max(1, Math.floor(all.length / 2)), all.length);
+    while (frogs.length < count && free.length) {
+      const i = SKINS.findIndex((skin) => frogs.every((f) => f.skin !== skin));
       const pad = free.splice(Math.floor(Math.random() * free.length), 1)[0];
       const a = Math.random() * Math.PI * 2;
       frogs.push({
@@ -144,8 +163,8 @@ export function createFrogs(pond: {
         a,
         heading: a,
         size: between(13, 16),
-        skin: SKINS[i % SKINS.length],
-        voice: VOICES[i % VOICES.length],
+        skin: SKINS[i],
+        voice: VOICES[i],
         spots: Array.from({ length: 7 }, () => ({
           x: between(-0.7, 0.25),
           y: between(-0.36, 0.36),
@@ -155,8 +174,48 @@ export function createFrogs(pond: {
         look: between(2, 7),
         blink: between(1, 5),
         phase: Math.random() * Math.PI * 2,
+        shown: 1,
+        wait: 0,
       });
     }
+  }
+
+  /** Open water around a pad, as close to `reach` as there is. */
+  function waterBeside(pad: Pad, reach: number): Point | undefined {
+    const start = Math.random() * Math.PI * 2;
+    for (let far = reach; far < reach + 60; far += 12)
+      for (let i = 0; i < 16; i++) {
+        const a = start + (i * Math.PI) / 8;
+        const spot = { x: pad.x + Math.cos(a) * far, y: pad.y + Math.sin(a) * far };
+        if (
+          pond.clearance(spot.x, spot.y).distance >= 15 &&
+          pads.every((p) => distance(p, spot) > p.radius + 6)
+        )
+          return spot;
+      }
+  }
+
+  /** New frogs come up beside their pads and climb onto them. */
+  function comeUp() {
+    const here = frogs.length;
+    populate();
+    for (const [i, f] of frogs.slice(here).entries()) {
+      const spot = waterBeside(f.pad, f.pad.radius + f.size * SURFACE_AT);
+      f.passing = 'in';
+      f.wait = i * TURN_SECONDS;
+      f.shown = 0;
+      f.state = 'swim';
+      if (spot) Object.assign(f, spot);
+      f.a = f.heading = angleTo(f, f.pad);
+      f.phase = 0;
+    }
+  }
+
+  /** Off its pad and into the water, where it sinks. */
+  function plunge(f: Frog) {
+    const spot = waterBeside(f.pad, f.pad.radius + f.size * 2);
+    if (spot) leap(f, spot, true, STARTLED_CROUCH);
+    else f.state = 'swim';
   }
 
   function leap(f: Frog, to: Point, dive: boolean, crouch = CROUCH) {
@@ -196,7 +255,24 @@ export function createFrogs(pond: {
   }
 
   function update(dt: number) {
-    for (const f of frogs) {
+    for (let i = frogs.length - 1; i >= 0; i--) {
+      const f = frogs[i];
+      if (f.passing && f.wait > 0) {
+        f.wait -= dt;
+        // One that comes makes its ring as it surfaces.
+        if (f.wait <= 0 && f.passing === 'in') pond.ripple(f.x, f.y, 0.6);
+        continue;
+      }
+      if (f.state === 'swim') {
+        f.shown = Math.max(
+          0,
+          Math.min(1, f.shown + ((f.passing === 'out' ? -1 : 1) * dt) / FADE_SECONDS),
+        );
+        if (f.passing === 'out' && !f.shown) {
+          frogs.splice(i, 1);
+          continue;
+        }
+      }
       f.phase += dt * (f.state === 'swim' ? 5.2 : 2.4);
       f.blink -= dt;
       if (f.blink < -0.16) f.blink = between(2, 7);
@@ -205,6 +281,10 @@ export function createFrogs(pond: {
 
       if (f.state === 'sit') {
         Object.assign(f, seat(f.pad));
+        if (f.passing === 'out') {
+          plunge(f);
+          continue;
+        }
         if (pond.calm) continue;
         f.look -= dt;
         f.rest -= dt;
@@ -226,19 +306,27 @@ export function createFrogs(pond: {
         if (l.dive) {
           pond.ripple(f.x, f.y, 0.9);
           pond.splash(l.startled);
-        } else pond.land(l.startled);
+        } else {
+          pond.land(l.startled || f.passing === 'in');
+          if (f.passing === 'in') {
+            f.passing = undefined;
+            pond.greet(f.voice);
+          }
+        }
         f.state = l.dive ? 'swim' : 'sit';
         f.leap = undefined;
         f.phase = 0;
       } else {
         const goal = seat(f.pad);
-        f.heading = angleTo(f, goal);
+        // One that leaves dives on in the way it jumped.
+        if (f.passing !== 'out') f.heading = angleTo(f, goal);
         // Each kick pushes it on, then it glides.
         const speed = 34 + 62 * Math.max(0, Math.sin(f.phase - 0.5));
-        const step = Math.min(speed * dt, distance(f, goal));
+        const step = f.passing === 'out' ? speed * dt : Math.min(speed * dt, distance(f, goal));
         f.x += Math.cos(f.heading) * step;
         f.y += Math.sin(f.heading) * step;
-        if (distance(f, f.pad) < f.pad.radius + f.size * 1.6) leap(f, goal, false);
+        if (f.passing !== 'out' && distance(f, f.pad) < f.pad.radius + f.size * 1.6)
+          leap(f, goal, false);
       }
     }
   }
@@ -247,17 +335,35 @@ export function createFrogs(pond: {
     frogs,
     settle,
     update,
-    show(on: boolean) {
+    /** Whether some are still coming or going. */
+    get passing() {
+      return frogs.some((f) => f.passing);
+    },
+    /** `lively`: they climb onto their pads or jump off them, instead of just being there or not. */
+    show(on: boolean, lively = false) {
       if (on === shown) return;
       shown = on;
-      settle();
+      if (!lively || pond.calm) {
+        settle();
+        if (lively && frogs.length) pond.greet(frogs[0].voice);
+      } else if (!on)
+        for (const [i, f] of frogs.entries()) {
+          // One that has not come up yet just stays away.
+          f.passing = 'out';
+          f.wait = f.state === 'sit' ? i * TURN_SECONDS : 0;
+        }
+      else {
+        // Switched on again before all were gone: those who are left turn round.
+        for (const f of frogs) f.passing = f.state === 'sit' ? undefined : 'in';
+        comeUp();
+      }
     },
     /** A click here, maybe on a pad: a frog under it or on that pad jumps, and so do those nearby
      *  unless it is `gentle`. Returns the frog it touched. */
     disturb(x: number, y: number, gentle: boolean, pad?: Pad) {
       let hit: Frog | undefined;
       for (const f of frogs) {
-        if (f.state !== 'sit') continue;
+        if (f.state !== 'sit' || f.passing) continue;
         const away = Math.hypot(f.x - x, f.y - y);
         const touched = away < f.size * REACH;
         const shaken = touched || f.pad === pad;
@@ -268,7 +374,7 @@ export function createFrogs(pond: {
     },
     /** The frogs under the pads or above them, which are separate canvases. */
     draw(ctx: CanvasRenderingContext2D, swimming: boolean) {
-      for (const f of frogs) if ((f.state === 'swim') === swimming) drawFrog(ctx, f);
+      for (const f of frogs) if ((f.state === 'swim') === swimming && f.shown) drawFrog(ctx, f);
     },
   };
 }
@@ -307,7 +413,7 @@ function drawFrog(ctx: CanvasRenderingContext2D, f: Frog) {
   const scale = f.size * (1 + air * 0.3);
   ctx.rotate(f.a);
   ctx.scale(scale, scale);
-  ctx.globalAlpha = f.state === 'swim' ? 0.78 : 1;
+  ctx.globalAlpha = f.state === 'swim' ? 0.78 * f.shown : 1;
   ctx.lineCap = ctx.lineJoin = 'round';
 
   for (const side of [-1, 1]) {
