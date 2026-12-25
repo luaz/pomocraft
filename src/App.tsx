@@ -275,8 +275,9 @@ export function App() {
         onNotes={setNotesId}
         onRipple={dropAt}
       />
-      {prefs.fairies && !pictures && (
+      {!pictures && (
         <Fairies
+          on={prefs.fairies}
           state={state}
           celebrating={celebrating}
           playing={!prefs.syncPond || moving}

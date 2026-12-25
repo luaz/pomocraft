@@ -180,6 +180,7 @@ test('timer, plan and scene controls are apart, and hide together', async ({ pag
   await expect(scene.getByRole('button')).toHaveText([
     'Feed',
     'Frogs',
+    'Fairies',
     'Music',
     'Ambience',
     '',
@@ -352,17 +353,36 @@ test('fairies are heard when the timer changes, and never while they play', asyn
   await expect.poll(heard).toEqual(['complete']);
 });
 
-test('the fairies can be switched off, and stay off', async ({ page }) => {
+test('the fairies say goodbye when they are switched off, and hello again', async ({ page }) => {
+  const fairies = page.locator('.fairies');
+  await page.addInitScript(() => {
+    const log: string[] = ((window as unknown as { log: string[] }).log = []);
+    HTMLMediaElement.prototype.play = async function () {
+      const name = this.src.match(/fairy-(\w+)-[^/]*$/)?.[1];
+      if (name) log.push(name);
+    };
+  });
+  await page.reload();
+  const heard = () => page.evaluate(() => (window as unknown as { log: string[] }).log.splice(0));
   await add(page, 'One');
   await button(page, 'Start focus').click();
-  await page.locator('.scene-bar').getByRole('button', { name: 'Settings' }).click();
-  await page.getByLabel('Fairies').uncheck();
-  await page.keyboard.press('Escape');
-  await expect(page.locator('.fairies')).toHaveCount(0);
-  await page.reload();
+  await expect.poll(heard).toEqual(['start']);
+  await expect(fairies).toHaveAttribute('data-act', '');
+  await button(page, 'Fairies').click();
+  await expect(fairies).toHaveAttribute('data-act', 'bye');
+  expect(await heard()).toEqual(['bye']);
+  await expect(fairies).toHaveAttribute('data-act', '');
+
+  // Off, they mind nothing, and stay off.
   await button(page, 'Pause').click();
   await expect(status(page)).toHaveText('Paused');
-  await expect(page.locator('.fairies')).toHaveCount(0);
+  await expect(fairies).toHaveAttribute('data-act', '');
+  await page.reload();
+  await expect(button(page, 'Fairies')).toHaveAttribute('aria-pressed', 'false');
+  expect(await heard()).toEqual([]);
+  await button(page, 'Fairies').click();
+  await expect(fairies).toHaveAttribute('data-act', 'hello');
+  expect(await heard()).toEqual(['start']);
 });
 
 test('the frogs croak only with the ambience on and the frogs in sight', async ({ page }) => {

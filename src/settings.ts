@@ -25,7 +25,7 @@ export interface Settings {
   focusAmbience: keyof typeof AMBIENCE;
   breakMusic: keyof typeof MUSIC;
   breakAmbience: keyof typeof AMBIENCE;
-  /** Start, stop, finish and reminder sounds, and what the fairies say to them. */
+  /** Start, stop, finish and reminder sounds, and what the fairies say to them, or to their switch. */
   chimes: boolean;
   musicVolume: number;
   ambienceVolume: number;

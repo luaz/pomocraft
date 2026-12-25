@@ -23,8 +23,8 @@ You hear them only then, never during a focus.
 - Different music and ambience for focus and break, which fade into each other. Choose from four of each, such as
   felt piano, guitar, birds or crickets
 - A pond that saves power (chill) or moves more smoothly (performance), and can pause with the timer or keep going
-- Frogs that can be switched off with one button, and croak softly and splash when the ambience is on
-- Fairies that can be switched off in the pond settings
+- Frogs that climb onto the lily pads or jump off them at the press of a button, and croak softly and splash when the ambience is on
+- Fairies that have a button too: one waves hello or goodbye
 - Water that moves with the sun on it, plants that sway in the wind, and a sound for whatever you touch: frogs, leaves, plants, water and food
 - A quote for every focus that surfaces from the water, a different one each time until all were shown.
   Write your own, change them, paste a whole list as “quote — author” lines, or export it in the same format
