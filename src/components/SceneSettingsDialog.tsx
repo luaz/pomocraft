@@ -28,7 +28,7 @@ export function SceneSettingsDialog({
   onClose: () => void;
   onQuotes: () => void;
 }) {
-  const { scene, smoothPond, syncPond } = useStored(settings);
+  const { scene, smoothPond, syncPond, fairies } = useStored(settings);
   const pond = scene === 'pond';
   return (
     <Dialog
@@ -47,6 +47,16 @@ export function SceneSettingsDialog({
               type="checkbox"
               checked={syncPond}
               onChange={(e) => updateSettings({ syncPond: e.target.checked })}
+            />
+          </label>
+        )}
+        {pond && (
+          <label>
+            Fairies
+            <input
+              type="checkbox"
+              checked={fairies}
+              onChange={(e) => updateSettings({ fairies: e.target.checked })}
             />
           </label>
         )}

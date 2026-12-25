@@ -53,6 +53,7 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await expect(status(page)).toHaveText('Focus');
   const color = () => time(page).evaluate((clock) => getComputedStyle(clock).color);
   const focusColor = await color();
+  await expect(page.getByLabel('New task')).toBeHidden();
   await page.clock.fastForward(10 * MIN);
   await expect(time(page)).toHaveText(/^(15:00|14:5\d)$/);
   await expect(page).toHaveTitle(/Write the intro$/);
@@ -60,8 +61,8 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await page.clock.fastForward(15 * MIN);
   await expect(status(page)).toHaveText('Focus done A new koi has joined the pond.');
 
-  // The plan is back by itself, with the progress.
-  await expect(page.getByLabel('New task')).toBeVisible();
+  // The plan is back by itself after the celebration, with the progress.
+  await expect(page.getByLabel('New task')).toBeVisible({ timeout: 15_000 });
   // Leaving without pressing anything still keeps the session.
   await button(page, 'Not now').click();
   await expect(page.locator('.week strong')).toHaveText('1 today');
@@ -292,6 +293,78 @@ test('the frogs can be switched off, and stay off', async ({ page }) => {
   await expect.poll(visible).toBe(true);
 });
 
+test('fairies wonder about a pause, mind a stop and celebrate the end', async ({ page }) => {
+  const fairies = page.locator('.fairies');
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  // One waves it off, and is soon gone.
+  await expect(fairies).toHaveAttribute('data-act', 'start');
+  await expect(fairies).toHaveAttribute('data-act', '');
+  // They play now and then, also without being called.
+  await page.clock.fastForward(2 * MIN);
+  await expect(fairies).toHaveAttribute('data-act', 'chase chase');
+
+  await button(page, 'Pause').click();
+  await expect(fairies).toHaveAttribute('data-act', /ask/);
+  await button(page, 'Resume').click();
+  await expect(fairies).toHaveAttribute('data-act', /^leave/);
+  await expect(fairies).toHaveAttribute('data-act', '');
+
+  await button(page, 'Stop').click();
+  await expect(fairies).toHaveAttribute('data-act', /^(sulk|splash|kick)$/);
+  // Whatever she does, the clock and its button stay in reach.
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(26 * MIN);
+  await expect(fairies).toHaveAttribute('data-act', 'cheer cheer cheer');
+  await finished(page);
+  await expect(fairies).toHaveAttribute('data-act', '');
+});
+
+test('fairies are heard when the timer changes, and never while they play', async ({ page }) => {
+  await page.addInitScript(() => {
+    const log: string[] = ((window as unknown as { log: string[] }).log = []);
+    HTMLMediaElement.prototype.play = async function () {
+      const name = this.src.match(/fairy-(\w+)-[^/]*$/)?.[1];
+      if (name) log.push(name);
+    };
+  });
+  await page.reload();
+  const heard = () => page.evaluate(() => (window as unknown as { log: string[] }).log.splice(0));
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await expect.poll(heard).toEqual(['start']);
+  await expect(page.locator('.fairies')).toHaveAttribute('data-act', '');
+  await page.clock.fastForward(2 * MIN);
+  await expect(page.locator('.fairies')).toHaveAttribute('data-act', 'chase chase');
+  expect(await heard()).toEqual([]);
+  await button(page, 'Pause').click();
+  await expect.poll(heard).toEqual(['pause']);
+  // A page that opens during a pause is silent.
+  await page.reload();
+  await expect(page.locator('.fairies')).toHaveAttribute('data-act', 'ask');
+  expect(await heard()).toEqual([]);
+  await button(page, 'Resume').click();
+  await button(page, 'Stop').click();
+  await expect.poll(async () => (await heard()).join()).toMatch(/^(sulk|splash|kick)$/);
+  await button(page, 'Start focus').click();
+  await expect.poll(heard).toEqual(['start']);
+  await page.clock.fastForward(26 * MIN);
+  await expect.poll(heard).toEqual(['complete']);
+});
+
+test('the fairies can be switched off, and stay off', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await page.locator('.scene-bar').getByRole('button', { name: 'Settings' }).click();
+  await page.getByLabel('Fairies').uncheck();
+  await page.keyboard.press('Escape');
+  await expect(page.locator('.fairies')).toHaveCount(0);
+  await page.reload();
+  await button(page, 'Pause').click();
+  await expect(status(page)).toHaveText('Paused');
+  await expect(page.locator('.fairies')).toHaveCount(0);
+});
+
 test('the frogs croak only with the ambience on and the frogs in sight', async ({ page }) => {
   await page.addInitScript(() => {
     const playing: Set<string> = ((window as unknown as { playing: Set<string> }).playing =
@@ -469,7 +542,7 @@ test('reminds with five sounds, ever further apart and louder, and one notificat
     page.evaluate(() =>
       (window as unknown as { log: string[] }).log
         .splice(0)
-        .filter((name) => !['music', 'water', 'break', 'frogs', 'splash'].includes(name)),
+        .filter((name) => !['music', 'water', 'break', 'frogs', 'splash', 'fairy'].includes(name)),
     );
   await add(page, 'One');
   await button(page, 'Start focus').click();
@@ -957,7 +1030,8 @@ test('each lotus sounds and looks a little different, unless the chimes are off'
   await page.addInitScript(() => {
     const log: string[] = ((window as unknown as { log: string[] }).log = []);
     HTMLMediaElement.prototype.play = async function () {
-      log.push(this.src.match(/([\w-]+?)-[^/]{8}\.mp3$/)![1]);
+      const name = this.src.match(/([\w-]+?)-[^/]{8}\.mp3$/)![1];
+      if (!name.startsWith('fairy')) log.push(name);
     };
   });
   await page.reload();

@@ -913,6 +913,53 @@ h3 {
 .time .colon {
   width: 0.24em;
 }
+/* A fairy has kicked it from the right. It falls back into place after a while. */
+.kicked span {
+  animation: jolted 0.7s ease-out;
+}
+.kicked span:last-child {
+  transform-origin: 20% 95%;
+  animation: knocked-over 4.6s;
+}
+.kicked span:nth-last-child(2) {
+  transform-origin: 20% 95%;
+  animation: leant-on 4.6s;
+}
+@keyframes jolted {
+  25% {
+    transform: translate(-0.04em, -0.03em) rotate(-3deg);
+  }
+}
+@keyframes knocked-over {
+  4% {
+    transform: rotate(-31deg);
+  }
+  8% {
+    transform: rotate(-21deg);
+  }
+  12%,
+  88% {
+    transform: rotate(-25deg);
+  }
+  95% {
+    transform: rotate(4deg);
+  }
+}
+@keyframes leant-on {
+  5% {
+    transform: rotate(-15deg);
+  }
+  9% {
+    transform: rotate(-8deg);
+  }
+  12%,
+  88% {
+    transform: rotate(-10deg);
+  }
+  95% {
+    transform: rotate(2deg);
+  }
+}
 .task-name {
   max-width: 34ch;
   padding: 8px 14px;
@@ -1072,6 +1119,20 @@ h3 {
   to {
     transform: translateY(22px) rotate(46deg) scaleX(0.55);
   }
+}
+/* Over the clock, so that one can kick it, and below the plan. */
+.fairies {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+  /* As dim as the pond under .shade, but still easy to see. */
+  filter: brightness(0.82) saturate(0.92);
+  transition: filter 1.6s;
+}
+.focus .fairies {
+  filter: none;
 }
 /* A finished focus: a lotus opens on the water, lets its petals go, and praise surfaces in its place. */
 .lotus {
