@@ -26,6 +26,9 @@ export function Clock(props: {
   planOpen: boolean;
   /** A focus has just finished. */
   celebrating: boolean;
+  /** A fairy has just kicked it. */
+  kicked: boolean;
+  onKickOver: () => void;
   /** Sessions finished today. */
   todayCount: number;
   onPrimary: () => void;
@@ -77,7 +80,12 @@ export function Clock(props: {
         )}
       </div>
       {!headline && (
-        <div className="time" role="timer" aria-label="Time left">
+        <div
+          className={props.kicked ? 'time kicked' : 'time'}
+          role="timer"
+          aria-label="Time left"
+          onAnimationEnd={(e) => e.animationName === 'knocked-over' && props.onKickOver()}
+        >
           {[...props.clock].map((character, i) => (
             <span key={i} className={character === ':' ? 'colon' : undefined}>
               {character}
