@@ -1,10 +1,11 @@
 import completeUrl from './assets/sounds/complete.mp3';
-import fairyCompleteUrl from './assets/sounds/fairy-complete.mp3';
 import fairyKickUrl from './assets/sounds/fairy-kick.mp3';
 import fairyPauseUrl from './assets/sounds/fairy-pause.mp3';
 import fairySplashUrl from './assets/sounds/fairy-splash.mp3';
 import fairyStartUrl from './assets/sounds/fairy-start.mp3';
 import fairySulkUrl from './assets/sounds/fairy-sulk.mp3';
+import fairyWoohooUrl from './assets/sounds/fairy-woohoo.mp3';
+import fairyYayUrl from './assets/sounds/fairy-yay.mp3';
 import lotusUrl1 from './assets/sounds/lotus-1.mp3';
 import lotusUrl2 from './assets/sounds/lotus-2.mp3';
 import lotusUrl3 from './assets/sounds/lotus-3.mp3';
@@ -48,19 +49,20 @@ export function playLotus(turn: number): () => void {
 
 /** Each goes with what a fairy does on the screen, and leaves room for the timer's own sound. */
 const fairies = {
-  start: new Audio(fairyStartUrl),
-  ask: new Audio(fairyPauseUrl),
-  sulk: new Audio(fairySulkUrl),
-  splash: new Audio(fairySplashUrl),
-  kick: new Audio(fairyKickUrl),
-  cheer: new Audio(fairyCompleteUrl),
+  start: [new Audio(fairyStartUrl)],
+  ask: [new Audio(fairyPauseUrl)],
+  sulk: [new Audio(fairySulkUrl)],
+  splash: [new Audio(fairySplashUrl)],
+  kick: [new Audio(fairyKickUrl)],
+  // These take turns.
+  cheer: [new Audio(fairyWoohooUrl), new Audio(fairyYayUrl)],
 };
-for (const audio of Object.values(fairies)) audio.preload = 'auto';
+for (const audio of Object.values(fairies).flat()) audio.preload = 'auto';
 
 /** Plays what a fairy says to a change of the timer. Returns what fades it out, for the next change. */
-export function playFairy(name: keyof typeof fairies): () => void {
+export function playFairy(name: keyof typeof fairies, turn: number): () => void {
   if (!settings.get().chimes) return () => {};
-  return playUntilStopped(fairies[name]);
+  return playUntilStopped(fairies[name][turn % fairies[name].length]);
 }
 
 const fading = new Map<HTMLAudioElement, ReturnType<typeof setInterval>>();

@@ -1,7 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { playFairy } from '../alerts';
 import { createFairies, GAMES, PRANKS, type Act } from '../pond/fairies';
-import { FAIRIES_FIRST_MS, FAIRIES_GAP_MS } from '../settings';
+import { FAIRIES_FIRST_MS, FAIRIES_GAP_MS, focusTurn } from '../settings';
 import { isMine } from '../session';
 import { isOver, isPaused, type TimerState } from '../timer';
 
@@ -117,7 +117,7 @@ export function Fairies(props: {
     // They are heard only now, never while they play. A page that opens during a pause stays silent,
     // and so does the end of a break, which has a sound of its own.
     const reopened = act === 'ask' && isPaused(was);
-    if (act !== 'wave' && !reopened && isMine(state)) return playFairy(act);
+    if (act !== 'wave' && !reopened && isMine(state)) return playFairy(act, focusTurn.get());
     // Not on `state` itself, which also changes in ways that are nothing to react to.
   }, [state.phase, paused, celebrating]);
 
