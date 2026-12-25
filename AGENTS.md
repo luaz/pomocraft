@@ -4,7 +4,7 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
 
 ## Commands
 
-- `npm run dev` starts the app with hot reload. It adds a 10 second session and quick reminders for
+- `npm run dev` starts the app with hot reload. It adds sessions of 30 and 10 seconds and quick reminders for
   testing (`TESTING` in `src/settings.ts`), as does `npx vite build --mode preview`. A normal build leaves them out.
 - `npm run check` runs everything: types, unit tests, build and browser tests. Run it before committing.
 - Browser tests need Chromium: `npx playwright install chromium`, or set `CHROMIUM_PATH` to an installed one.
@@ -15,6 +15,8 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
 - `src/timer.ts`: the timer as pure functions. `src/session.ts` runs it; `src/record.ts` saves finished sessions.
 - `src/tasks.ts`, `src/stats.ts`, `src/backup.ts`: logic without UI, covered by `test/`.
 - `src/settings.ts`: preferences in localStorage. `src/alerts.ts`: sounds and notifications.
+  Focus and break each have their own music and ambience there, which fade into each other. A person chooses them
+  (`MUSIC` and `AMBIENCE` in `src/settings.ts`).
 - `src/quotes.ts`: the original quotes, which one is next, and the "quote — author" lines for adding and exporting. A person's own list is in localStorage (`src/settings.ts`)
   and in their backup. The font in `src/assets/fonts` has only the Chinese characters of the originals.
 - `src/App.tsx` puts the screen together from `src/components/`. All styles are in `src/styles.css`.
