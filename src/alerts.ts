@@ -1,11 +1,11 @@
 import completeUrl from './assets/sounds/complete.mp3';
+import fairyGiggleUrl1 from './assets/sounds/fairy-giggle-1.mp3';
+import fairyGiggleUrl2 from './assets/sounds/fairy-giggle-2.mp3';
 import fairyKickUrl from './assets/sounds/fairy-kick.mp3';
 import fairyPauseUrl from './assets/sounds/fairy-pause.mp3';
 import fairySplashUrl from './assets/sounds/fairy-splash.mp3';
 import fairyStartUrl from './assets/sounds/fairy-start.mp3';
 import fairySulkUrl from './assets/sounds/fairy-sulk.mp3';
-import fairyWoohooUrl from './assets/sounds/fairy-woohoo.mp3';
-import fairyYayUrl from './assets/sounds/fairy-yay.mp3';
 import lotusUrl1 from './assets/sounds/lotus-1.mp3';
 import lotusUrl2 from './assets/sounds/lotus-2.mp3';
 import lotusUrl3 from './assets/sounds/lotus-3.mp3';
@@ -55,7 +55,7 @@ const fairies = {
   splash: [new Audio(fairySplashUrl)],
   kick: [new Audio(fairyKickUrl)],
   // These take turns.
-  cheer: [new Audio(fairyWoohooUrl), new Audio(fairyYayUrl)],
+  cheer: [new Audio(fairyGiggleUrl1), new Audio(fairyGiggleUrl2)],
 };
 for (const audio of Object.values(fairies).flat()) audio.preload = 'auto';
 

@@ -47,7 +47,7 @@ const CAST: Record<Act, { count: number; seconds: number }> = {
   start: { count: 1, seconds: 3 },
   ask: { count: 1, seconds: 60 },
   sulk: { count: 1, seconds: 9 },
-  splash: { count: 1, seconds: 7 },
+  splash: { count: 1, seconds: 7.5 },
   kick: { count: 1, seconds: 7.5 },
   cheer: { count: 3, seconds: 20 },
   wave: { count: 1, seconds: 7 },
@@ -327,8 +327,7 @@ export function createFairies(world: {
         return {
           ...low,
           y: low.y + bob,
-          mood: 'cheeky',
-          pose: { ...waggle(t), lean: Math.sin(t * 5) * 0.1 },
+          ...afterTrick(t, SPLASH_AT + 0.4),
           haste: 6,
         };
       }
@@ -342,7 +341,8 @@ export function createFairies(world: {
           world.kick();
           sparkle({ x: clock.right, y: middle(clock).y }, 12, 150);
         });
-        const mood = t < 1.3 ? 'cross' : t < KICK_AT ? 'effort' : 'cheeky';
+        const after = afterTrick(t, KICK_AT + 0.4);
+        const mood = t < 1.3 ? 'cross' : t < KICK_AT ? 'effort' : after.mood;
         return {
           x: spot.x + (run ? -f.size * 0.22 : windUp ? f.size * 0.18 : 0),
           y: spot.y + (run && !beside ? f.size * 0.25 : 0) + (t > KICK_AT ? bob : 0),
@@ -353,7 +353,7 @@ export function createFairies(world: {
               ? { rightFootX: 15, rightFootY: 34, lean: -0.15, turn: -0.8, ...ARMS_CROSSED }
               : t < KICK_AT
                 ? { ...ARMS_CROSSED, turn: -0.6 }
-                : { ...waggle(t), lean: Math.sin(t * 5) * 0.1 },
+                : after.pose,
           haste: run ? 13 : 5,
         };
       }
@@ -400,6 +400,18 @@ export function createFairies(world: {
         return { x, y, mood: f.farewell, haste: 1.6 };
       }
     }
+  }
+
+  /** She is still angry and grumbles, stamping her foot. As she leaves, she sticks her tongue out. */
+  function afterTrick(t: number, from: number): Pick<Wish, 'mood' | 'pose'> {
+    if (t < from) return { mood: 'cross', pose: { ...ARMS_UP } };
+    if (t > from + 2.2)
+      return { mood: 'cheeky', pose: { ...waggle(t), lean: Math.sin(t * 5) * 0.1 } };
+    const stamp = calm ? 0 : Math.max(0, Math.sin(t * 9)) * 7;
+    return {
+      mood: 'cross',
+      pose: { ...ARMS_CROSSED, turn: -0.6, rightFootY: 43 - stamp, lean: -0.05 },
+    };
   }
 
   /** Thumbs at her ears. */
