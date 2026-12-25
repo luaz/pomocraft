@@ -1,12 +1,30 @@
 import { isQuoteList, nextQuote, QUOTES, type Quote, type QuoteTurn } from './quotes';
 import { stored, useStored } from './stored';
 
+/** What a focus or a break can sound like. The names are stored, so keep them. */
+export const MUSIC = {
+  stillwater: 'Stillwater',
+  piano: 'Felt piano',
+  guitar: 'Garden guitar',
+  kalimba: 'Two kalimbas',
+};
+export const AMBIENCE = {
+  water: 'Pond water',
+  birds: 'Birds and breeze',
+  brook: 'Brook and chimes',
+  crickets: 'Evening crickets',
+};
+
 export interface Settings {
   focusMinutes: number;
   breakMinutes: number;
   scene: 'pond' | 'pictures';
   music: boolean;
   ambience: boolean;
+  focusMusic: keyof typeof MUSIC;
+  focusAmbience: keyof typeof AMBIENCE;
+  breakMusic: keyof typeof MUSIC;
+  breakAmbience: keyof typeof AMBIENCE;
   /** Start, stop, finish and reminder sounds, and what the fairies say to them. */
   chimes: boolean;
   musicVolume: number;
@@ -29,6 +47,10 @@ export const DEFAULTS: Settings = {
   scene: 'pond',
   music: true,
   ambience: true,
+  focusMusic: 'stillwater',
+  focusAmbience: 'water',
+  breakMusic: 'piano',
+  breakAmbience: 'birds',
   chimes: true,
   musicVolume: 40,
   ambienceVolume: 30,

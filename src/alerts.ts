@@ -13,11 +13,15 @@ import pingUrl from './assets/sounds/ping.mp3';
 import startUrl from './assets/sounds/start.mp3';
 import stopUrl from './assets/sounds/stop.mp3';
 import frogsUrl from './assets/pond/frogs.mp3';
-import breakAmbienceUrl from './assets/pond/break-ambience.mp3';
-import breakMusicUrl from './assets/pond/break-music.mp3';
-import musicUrl from './assets/pond/music.mp3';
-import ambienceUrl from './assets/pond/water-ambience.mp3';
-import { settings } from './settings';
+import birdsUrl from './assets/pond/ambience-birds.mp3';
+import brookUrl from './assets/pond/ambience-brook.mp3';
+import cricketsUrl from './assets/pond/ambience-crickets.mp3';
+import guitarUrl from './assets/pond/music-guitar.mp3';
+import kalimbaUrl from './assets/pond/music-kalimba.mp3';
+import pianoUrl from './assets/pond/music-piano.mp3';
+import stillwaterUrl from './assets/pond/music.mp3';
+import waterUrl from './assets/pond/water-ambience.mp3';
+import { AMBIENCE, MUSIC, settings } from './settings';
 
 // Loaded with the page, so that each one sounds at the moment of the click.
 const chimes = {
@@ -90,11 +94,15 @@ function playUntilStopped(audio: HTMLAudioElement): () => void {
 }
 
 /** Background sounds. All loop, and none starts or stops at once. */
-const urls = {
-  music: musicUrl,
-  ambience: ambienceUrl,
-  breakMusic: breakMusicUrl,
-  breakAmbience: breakAmbienceUrl,
+const urls: Record<keyof typeof MUSIC | keyof typeof AMBIENCE | 'frogs', string> = {
+  stillwater: stillwaterUrl,
+  piano: pianoUrl,
+  guitar: guitarUrl,
+  kalimba: kalimbaUrl,
+  water: waterUrl,
+  birds: birdsUrl,
+  brook: brookUrl,
+  crickets: cricketsUrl,
   frogs: frogsUrl,
 };
 interface Loop {
@@ -158,6 +166,8 @@ function fade() {
   }, 50);
 }
 
+const names = <T extends object>(options: T) => Object.keys(options) as (keyof T)[];
+
 type Playing = 'focus' | 'break' | undefined;
 let playing: Playing;
 let lastHeard: Playing;
@@ -174,10 +184,12 @@ export function syncBackgroundSound(place: Playing, ended = false) {
     playing = place;
     if (place || ended) lastHeard = place;
   }
-  setLoop('music', place === 'focus' && s.music, s.musicVolume);
-  setLoop('ambience', place === 'focus' && s.ambience, s.ambienceVolume);
-  setLoop('breakMusic', place === 'break' && s.music, s.musicVolume);
-  setLoop('breakAmbience', place === 'break' && s.ambience, s.ambienceVolume);
+  const [music, ambience] =
+    place === 'break' ? [s.breakMusic, s.breakAmbience] : [s.focusMusic, s.focusAmbience];
+  for (const name of names(MUSIC))
+    setLoop(name, !!place && s.music && name === music, s.musicVolume);
+  for (const name of names(AMBIENCE))
+    setLoop(name, !!place && s.ambience && name === ambience, s.ambienceVolume);
   // Part of the ambience, and only where the frogs can be seen. A recording rather than calls from
   // the frogs themselves, because the pond stands still in a background tab.
   const frogs = s.ambience && s.frogs && s.scene === 'pond';

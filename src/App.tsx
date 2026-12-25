@@ -27,6 +27,9 @@ const MAX_KOI = 30;
 /** While no timer runs. Search engines show it too, so it comes from index.html. */
 const PAGE_TITLE = document.title;
 
+/** How long a sound chosen in the settings is heard, if it is not its turn. */
+const TRY_MS = 12_000;
+
 export type DialogName = 'settings' | 'scene' | 'projects' | 'switch' | 'quotes';
 
 export function App() {
@@ -123,8 +126,19 @@ export function App() {
   useEffect(() => setFeeding(state.phase === 'break'), [state.phase]);
 
   const live = moving && isMine(state);
+  /** A focus or break sound just chosen in the settings, to be heard for a while. */
+  const [trying, setTrying] = useState<{ place: 'focus' | 'break' }>();
+  useEffect(() => {
+    if (!trying) return;
+    const timer = setTimeout(() => setTrying(undefined), TRY_MS);
+    return () => clearTimeout(timer);
+  }, [trying]);
   const place =
-    live && (state.phase === 'focus' || state.phase === 'break') ? state.phase : undefined;
+    dialog === 'scene' && trying
+      ? trying.place
+      : live && (state.phase === 'focus' || state.phase === 'break')
+        ? state.phase
+        : undefined;
   const ended = state.phase === 'done' || state.phase === 'ready';
   useEffect(() => {
     syncBackgroundSound(place, ended);
@@ -287,6 +301,7 @@ export function App() {
         <SceneSettingsDialog
           onClose={() => setDialog(undefined)}
           onQuotes={() => setDialog('quotes')}
+          onTry={(place) => setTrying({ place })}
         />
       )}
       {dialog === 'quotes' && <QuotesDialog onClose={() => setDialog(undefined)} />}

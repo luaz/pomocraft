@@ -1392,6 +1392,7 @@ dialog::backdrop {
 .scene-settings {
   width: min(400px, calc(100% - 24px));
   margin-bottom: 92px;
+  max-height: calc(100dvh - 104px);
 }
 .scene-settings::backdrop {
   background: none;
@@ -1808,6 +1809,16 @@ dialog .notes {
   border: 0;
   border-radius: 8px;
   background: var(--deep);
+}
+.fields select {
+  width: min(180px, 52%);
+  height: 40px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--deep);
+  color: inherit;
+  font: inherit;
 }
 .fields [type='checkbox'] {
   width: 22px;
