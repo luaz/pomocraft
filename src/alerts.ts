@@ -7,6 +7,8 @@ import pingUrl from './assets/sounds/ping.mp3';
 import startUrl from './assets/sounds/start.mp3';
 import stopUrl from './assets/sounds/stop.mp3';
 import frogsUrl from './assets/pond/frogs.mp3';
+import breakAmbienceUrl from './assets/pond/break-ambience.mp3';
+import breakMusicUrl from './assets/pond/break-music.mp3';
 import musicUrl from './assets/pond/music.mp3';
 import ambienceUrl from './assets/pond/water-ambience.mp3';
 import { settings } from './settings';
@@ -55,31 +57,100 @@ export function playLotus(turn: number): () => void {
   };
 }
 
-type Loop = 'music' | 'ambience' | 'frogs';
-const loops: Partial<Record<Loop, HTMLAudioElement>> = {};
+/** Background sounds. All loop, and none starts or stops at once. */
+const urls = {
+  music: musicUrl,
+  ambience: ambienceUrl,
+  breakMusic: breakMusicUrl,
+  breakAmbience: breakAmbienceUrl,
+  frogs: frogsUrl,
+};
+interface Loop {
+  audio: HTMLAudioElement;
+  on: boolean;
+  /** How far it is faded in, 0 to 1. */
+  level: number;
+  volume: number;
+}
+const loops = new Map<keyof typeof urls, Loop>();
+/** Between focus and break. */
+const SLOW_FADE_MS = 4000;
+let fadeMs = FADE_MS;
+let fader: ReturnType<typeof setInterval> | undefined;
 
-function setLoop(name: Loop, url: string, on: boolean, volume: number) {
-  let audio = loops[name];
-  if (!audio) {
+function setLoop(name: keyof typeof urls, on: boolean, volume: number) {
+  let loop = loops.get(name);
+  if (!loop) {
     if (!on) return;
-    audio = loops[name] = new Audio(url);
+    const audio = new Audio(urls[name]);
     audio.loop = true;
+    loops.set(name, (loop = { audio, on, level: 0, volume }));
   }
-  audio.volume = volume / 100;
-  if (!on) audio.pause();
+  loop.on = on;
+  loop.volume = volume / 100;
+  applyVolume(loop);
   // After a reload the browser may refuse until the next click; callers try again then.
-  else if (audio.paused) audio.play().catch(() => {});
+  if (on && loop.audio.paused) loop.audio.play().catch(() => {});
+  // Switched off before it was heard: there is nothing to fade.
+  if (!on && loop.level === 0) loop.audio.pause();
 }
 
-/** Plays or stops the background sound to match the settings. */
-export function syncBackgroundSound(live: boolean) {
+/** The curve keeps the sum of two sounds equally loud while one takes over from the other. */
+function applyVolume({ audio, level, volume }: Loop) {
+  audio.volume = volume * Math.sin((level * Math.PI) / 2);
+}
+
+/** Moves every loop towards on or off, by the time that passed: a background tab may be slow. */
+function fade() {
+  clearInterval(fader);
+  let last = Date.now();
+  fader = setInterval(() => {
+    const now = Date.now();
+    const step = Math.max(0, now - last) / fadeMs;
+    last = now;
+    let busy = false;
+    for (const loop of loops.values()) {
+      const { audio, on } = loop;
+      if (loop.level === (on ? 1 : 0)) continue;
+      // Refused by the browser, or still loading: it would come in halfway.
+      const silent = audio.paused || audio.readyState < audio.HAVE_FUTURE_DATA;
+      if (!on || !silent) loop.level = Math.min(1, Math.max(0, loop.level + (on ? step : -step)));
+      applyVolume(loop);
+      if (!on && loop.level === 0) audio.pause();
+      // One that was refused waits for the click that tries again.
+      else if (!audio.paused) busy = true;
+    }
+    if (busy) return;
+    clearInterval(fader);
+    fadeMs = FADE_MS;
+  }, 50);
+}
+
+type Playing = 'focus' | 'break' | undefined;
+let playing: Playing;
+let lastHeard: Playing;
+
+/**
+ * Plays the sounds of a focus or of a break to match the settings, or none.
+ * `ended` tells that the session ran out, rather than was paused or stopped.
+ */
+export function syncBackgroundSound(place: Playing, ended = false) {
   const s = settings.get();
-  setLoop('music', musicUrl, live && s.music, s.musicVolume);
-  setLoop('ambience', ambienceUrl, live && s.ambience, s.ambienceVolume);
+  if (place !== playing) {
+    // A click on Pause, Resume or Stop is answered soon. Everything else takes its time.
+    fadeMs = (place ? place !== lastHeard : ended) ? SLOW_FADE_MS : FADE_MS;
+    playing = place;
+    if (place || ended) lastHeard = place;
+  }
+  setLoop('music', place === 'focus' && s.music, s.musicVolume);
+  setLoop('ambience', place === 'focus' && s.ambience, s.ambienceVolume);
+  setLoop('breakMusic', place === 'break' && s.music, s.musicVolume);
+  setLoop('breakAmbience', place === 'break' && s.ambience, s.ambienceVolume);
   // Part of the ambience, and only where the frogs can be seen. A recording rather than calls from
   // the frogs themselves, because the pond stands still in a background tab.
   const frogs = s.ambience && s.frogs && s.scene === 'pond';
-  setLoop('frogs', frogsUrl, live && frogs, s.ambienceVolume);
+  setLoop('frogs', !!place && frogs, s.ambienceVolume);
+  fade();
 }
 
 /** Must run from a click, or browsers ignore it. */

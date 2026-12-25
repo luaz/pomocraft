@@ -117,17 +117,20 @@ export function App() {
   useEffect(() => setFeeding(state.phase === 'break'), [state.phase]);
 
   const live = moving && isMine(state);
+  const place =
+    live && (state.phase === 'focus' || state.phase === 'break') ? state.phase : undefined;
+  const ended = state.phase === 'done' || state.phase === 'ready';
   useEffect(() => {
-    syncBackgroundSound(live);
-    if (!live) return;
-    const retry = () => syncBackgroundSound(true);
+    syncBackgroundSound(place, ended);
+    if (!place) return;
+    const retry = () => syncBackgroundSound(place);
     window.addEventListener('pointerdown', retry);
     window.addEventListener('keydown', retry);
     return () => {
       window.removeEventListener('pointerdown', retry);
       window.removeEventListener('keydown', retry);
     };
-  }, [live, prefs]);
+  }, [place, ended, prefs]);
 
   // A task that was completed or deleted, here or in another tab, is no longer the one to work on.
   const available = task && ['active', 'keep'].includes(sectionOf(task));

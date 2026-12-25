@@ -322,6 +322,59 @@ test('the frogs croak only with the ambience on and the frogs in sight', async (
   await expect.poll(croaking).toBe(false);
 });
 
+test('a break has its own music and ambience, and all sounds fade', async ({ page }) => {
+  await page.addInitScript(() => {
+    const all: Set<HTMLMediaElement> = ((window as unknown as { all: Set<HTMLMediaElement> }).all =
+      new Set());
+    const play = HTMLMediaElement.prototype.play;
+    HTMLMediaElement.prototype.play = function () {
+      all.add(this);
+      return play.call(this);
+    };
+  });
+  await page.reload();
+  /** The volume in percent of each background sound that plays. */
+  const heard = () =>
+    page.evaluate(() =>
+      Object.fromEntries(
+        [...(window as unknown as { all: Set<HTMLMediaElement> }).all]
+          .filter((audio) => audio.loop && !audio.paused)
+          .map((audio) => [
+            audio.src.match(/([\w-]+?)-[^/]{8}\.mp3$/)![1],
+            Math.round(audio.volume * 100),
+          ]),
+      ),
+    );
+  const focus = { music: 40, 'water-ambience': 30, frogs: 30 };
+  const rest = { 'break-music': 40, 'break-ambience': 30, frogs: 30 };
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  expect((await heard()).music).toBeLessThan(20);
+  await expect.poll(heard, { timeout: 10_000 }).toEqual(focus);
+
+  await page.clock.fastForward(25 * MIN);
+  await finished(page);
+  // Still on its way out when the break begins, so that one takes over from the other.
+  await button(page, 'Take a 5 minute break').click();
+  const both = await heard();
+  expect(both.music).toBeLessThan(40);
+  expect(both['break-music']).toBeLessThan(20);
+  await expect.poll(heard, { timeout: 10_000 }).toEqual(rest);
+
+  await button(page, 'Go to the pond').click();
+  await button(page, 'Music').click();
+  await expect.poll(heard).toEqual({ 'break-ambience': 30, frogs: 30 });
+  await button(page, 'Music').click();
+  await expect.poll(heard).toEqual(rest);
+  await button(page, 'Pause').click();
+  await expect.poll(heard).toEqual({});
+  await button(page, 'Resume').click();
+  await expect.poll(heard).toEqual(rest);
+
+  await page.clock.fastForward(5 * MIN);
+  await expect.poll(heard, { timeout: 10_000 }).toEqual({});
+});
+
 test('the plants and the water move only with the pond', async ({ page }) => {
   // They keep still without a graphics card, which test machines seldom have.
   await page.addInitScript(() => {
@@ -416,7 +469,7 @@ test('reminds with five sounds, ever further apart and louder, and one notificat
     page.evaluate(() =>
       (window as unknown as { log: string[] }).log
         .splice(0)
-        .filter((name) => !['music', 'water', 'frogs', 'splash'].includes(name)),
+        .filter((name) => !['music', 'water', 'break', 'frogs', 'splash'].includes(name)),
     );
   await add(page, 'One');
   await button(page, 'Start focus').click();

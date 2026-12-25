@@ -18,6 +18,7 @@ Frogs sit on the lily pads, and hop or swim to another now and then.
 - Today, yesterday, the last 7 days and a 30-day average
 - A sound every minute, and a notification after five, while a finished session or break waits for you
 - Music, water sounds and chimes, each with its own switch
+- Another tune for breaks, a soft guitar with birds and a breeze, that fades in and out
 - A pond that saves power (chill) or moves more smoothly (performance), and can pause with the timer or keep going
 - Frogs that can be switched off with one button, and croak softly and splash when the ambience is on
 - Water that moves with the sun on it, plants that sway in the wind, and a sound for whatever you touch: frogs, leaves, plants, water and food
