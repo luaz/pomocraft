@@ -23,7 +23,7 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
   `src/settings.ts`), and waits until the tab is in front. Its petals blow on until the next focus.
 - `src/pond/engine.js`: the koi pond, from `luaz/ambientxp-stillwaterkoi`. Its header lists what was changed.
   `src/pond/frogs.ts`: the frogs on its lily pads, which are our own. `src/pond/fairies.ts`: when the fairies come
-  and what they do; `src/pond/fairy.ts` draws one. They are not part of the engine but on a canvas above the clock
+  and what they do; `src/pond/fairy.ts` paints one, with leaves cut from `pond.jpg`. They are not part of the engine but on a canvas above the clock
   (`src/components/Fairies.tsx`), because the pond stands still during a pause. They sound only when the timer changes
   (`playFairy` in `src/alerts.ts`), with files that follow the timing in `fairies.ts`. `src/pond/plants.ts`: the painted plants of
   `pond.jpg`, moved by the wind. `src/pond/water.ts`: draws them and the moving, sunlit water with WebGL. Plants and

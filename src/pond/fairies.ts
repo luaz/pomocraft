@@ -102,12 +102,12 @@ interface Bit extends Point {
   age: number;
   life: number;
   size: number;
-  /** Turns a petal or a star, and picks its colour. */
+  /** Turns a petal. */
   a: number;
 }
 
 const MAX_BITS = 220;
-const PETAL_COLORS = ['#f3b3c8', '#ffe3ea', '#ffd27a', '#dcef9e'];
+const PETAL_COLORS = ['#d9a7a3', '#ecd3c6', '#cfaa52', '#93a95a'];
 
 const between = (min: number, max: number) => min + Math.random() * (max - min);
 const clamp = (n: number, min: number, max: number) => Math.max(min, Math.min(max, n));
@@ -117,8 +117,8 @@ const ease = (t: number) => {
   return c * c * (3 - 2 * c);
 };
 
-const ARMS_UP = { leftX: 27, leftY: -22, rightX: 27, rightY: -22 };
-const ARMS_CROSSED = { leftX: -7, leftY: 8, rightX: -7, rightY: 10 };
+const ARMS_UP = { leftX: 20, leftY: -27, rightX: 20, rightY: -27 };
+const ARMS_CROSSED = { leftX: -5, leftY: 0, rightX: -5, rightY: 2 };
 
 export function createFairies(world: {
   places: () => Places;
@@ -134,7 +134,7 @@ export function createFairies(world: {
 
   /** Their height when they come to the clock. In the pond they are smaller, and so farther away. */
   function tall({ stage }: Places) {
-    return clamp(Math.min(stage.right - stage.left, stage.bottom - stage.top) * 0.17, 62, 128);
+    return clamp(Math.min(stage.right - stage.left, stage.bottom - stage.top) * 0.18, 64, 132);
   }
 
   function add(bit: Partial<Bit> & Point & Pick<Bit, 'kind'>) {
@@ -211,8 +211,8 @@ export function createFairies(world: {
           y: center.y + Math.sin(a) * height * 0.36 + Math.sin(loop) * height * 0.07,
           mood: 'joy',
           pose: f.index
-            ? { leftX: 25, leftY: -8, rightX: 25, rightY: -8 }
-            : { leftX: 22, leftY: 2, rightX: 22, rightY: 2 },
+            ? { leftX: 22, leftY: -15, rightX: 22, rightY: -15 }
+            : { leftX: 21, leftY: -3, rightX: 21, rightY: -3 },
           haste: 4,
         };
       }
@@ -231,10 +231,10 @@ export function createFairies(world: {
           y,
           mood: up > 0.5 ? 'joy' : 'smile',
           pose: {
-            leftX: 25,
-            leftY: 4 - up * 16,
-            rightX: 25,
-            rightY: 4 - up * 16,
+            leftX: 21,
+            leftY: -2 - up * 18,
+            rightX: 21,
+            rightY: -2 - up * 18,
             leftFootX: 5 + up * 7,
             rightFootY: 45 - up * 9,
             turn: -side * 0.6,
@@ -255,7 +255,7 @@ export function createFairies(world: {
           pose: {
             turn: Math.sin(within * 2.6) * 0.9,
             gaze: -0.6,
-            ...(within > 2.6 && { rightX: 27, rightY: -22 + Math.sin(t * 14) * 4 }),
+            ...(within > 2.6 && { rightX: 20, rightY: -28 + Math.sin(t * 14) * 4 }),
           },
           haste: 7,
         };
@@ -271,8 +271,8 @@ export function createFairies(world: {
           mood: 'ask',
           pose: {
             ...(open
-              ? { leftX: 25, leftY: 0, rightX: 25, rightY: 0 }
-              : { leftX: 9, leftY: 14, rightX: 4, rightY: 3 }),
+              ? { leftX: 20, leftY: -5, rightX: 20, rightY: -5 }
+              : { leftX: -2, leftY: 3, rightX: 3, rightY: -13 }),
             turn: open ? 0 : toClock * 0.7,
             gaze: open ? 0 : -0.8,
             // Her head goes slowly from one side to the other.
@@ -322,7 +322,7 @@ export function createFairies(world: {
             y: low.y + (t > 1.2 ? f.size * 0.16 : 0),
             mood: t > 1.2 ? 'effort' : 'cross',
             pose:
-              t > 1.2 ? { leftX: 7, leftY: 25, rightX: 7, rightY: 25, lean: 0.2 } : ARMS_CROSSED,
+              t > 1.2 ? { leftX: 6, leftY: 17, rightX: 6, rightY: 17, lean: 0.2 } : ARMS_CROSSED,
           };
         return {
           ...low,
@@ -366,10 +366,10 @@ export function createFairies(world: {
           y: spot.y - jump * f.size * 0.16,
           mood: 'joy',
           pose: {
-            leftX: 27,
-            leftY: -22 + up,
-            rightX: 27,
-            rightY: -22 - up,
+            leftX: 20,
+            leftY: -28 + up,
+            rightX: 20,
+            rightY: -28 - up,
             leftFootX: 5 + jump * 6,
             rightFootX: 5 + jump * 6,
             lean: Math.sin(t * 3.5 + f.index) * 0.12,
@@ -385,10 +385,10 @@ export function createFairies(world: {
           y: spot.y + bob,
           mood: t < (f.act === 'start' ? 0.5 : 1.4) ? 'smile' : 'joy',
           pose: {
-            leftX: 18,
-            leftY: 6,
-            rightX: 27 + Math.sin(t * 11) * 4,
-            rightY: -22,
+            leftX: 14,
+            leftY: 8,
+            rightX: 20 + Math.sin(t * 11) * 4,
+            rightY: -28,
             lean: -0.08,
           },
           // A start is soon over.
@@ -417,8 +417,8 @@ export function createFairies(world: {
   /** Thumbs at her ears. */
   const waggle = (t: number) => ({
     ...ARMS_UP,
-    leftY: -15 + Math.sin(t * 13) * 4,
-    rightY: -15 - Math.sin(t * 13) * 4,
+    leftY: -23 + Math.sin(t * 13) * 4,
+    rightY: -23 - Math.sin(t * 13) * 4,
   });
 
   function begin(f: Fairy, act: Fairy['act'], index = f.index) {
@@ -581,17 +581,19 @@ export function createFairies(world: {
     ctx.save();
     ctx.translate(b.x, b.y);
     if (b.kind === 'spark') {
-      // A star with four points that twinkles once.
-      const r = b.size * Math.sin(Math.min(1, t * 1.15 + 0.1) * Math.PI) * 1.5;
-      ctx.fillStyle = b.a < 4 ? '#fff6cf' : '#ffd9e8';
-      ctx.globalAlpha = 0.9 * (1 - t * 0.6);
-      ctx.beginPath();
-      for (let i = 0; i < 4; i++) {
-        const a = (i * Math.PI) / 2;
-        ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
-        ctx.lineTo(Math.cos(a + 0.785) * r * 0.3, Math.sin(a + 0.785) * r * 0.3);
+      // A mote of pollen that the sun catches once.
+      const r = b.size * Math.sin(Math.min(1, t * 1.15 + 0.1) * Math.PI);
+      if (r > 0) {
+        const mote = ctx.createRadialGradient(0, 0, 0, 0, 0, r * 1.8);
+        mote.addColorStop(0, '#fffbe0e6');
+        mote.addColorStop(0.3, '#f7eeb0a6');
+        mote.addColorStop(1, '#f1e39a00');
+        ctx.fillStyle = mote;
+        ctx.globalAlpha = 1 - t * 0.6;
+        ctx.beginPath();
+        ctx.arc(0, 0, r * 1.8, 0, Math.PI * 2);
+        ctx.fill();
       }
-      ctx.fill();
     } else if (b.kind === 'petal') {
       ctx.rotate(b.a);
       ctx.scale(1, 0.6 + 0.4 * Math.sin(b.a * 2));
@@ -664,7 +666,7 @@ export function createFairies(world: {
     } else {
       // A little cloud of her own, with rain.
       ctx.translate(Math.sin(f.t) * 3, -68);
-      ctx.strokeStyle = '#cdeef5';
+      ctx.strokeStyle = '#c4ded3';
       ctx.lineWidth = 1.6;
       ctx.lineCap = 'round';
       for (let i = 0; i < 5; i++) {
@@ -676,22 +678,24 @@ export function createFairies(world: {
         ctx.stroke();
       }
       ctx.globalAlpha = shown * f.alpha * 0.96;
-      const grey = ctx.createLinearGradient(0, -16, 0, 9);
-      grey.addColorStop(0, '#dbe6e6');
-      grey.addColorStop(1, '#7f9ba3');
-      ctx.fillStyle = grey;
-      ctx.beginPath();
-      for (const [x, y, r] of [
-        [-15, 0, 8],
-        [-5, -6, 10],
-        [7, -4, 9],
-        [16, 1, 7],
-        [0, 2, 8],
-      ]) {
-        ctx.moveTo(x + r, y);
-        ctx.arc(x, y, r, 0, Math.PI * 2);
+      // Dabs of mist over each other, dark ones below and light ones above.
+      for (const [x, y, r, color] of [
+        [-13, 2, 9, '#5f8288'],
+        [12, 2, 10, '#5f8288'],
+        [0, 3, 10, '#567a81'],
+        [-15, -2, 8, '#8fadac'],
+        [15, -1, 8, '#8fadac'],
+        [6, -5, 10, '#a3bdb7'],
+        [-6, -6, 11, '#b9cdc2'],
+        [-9, -9, 7, '#dbe3cf'],
+      ] as const) {
+        const dab = ctx.createRadialGradient(x, y, r * 0.35, x, y, r);
+        dab.addColorStop(0, color + 'd0');
+        dab.addColorStop(0.75, color + '80');
+        dab.addColorStop(1, color + '00');
+        ctx.fillStyle = dab;
+        ctx.fillRect(x - r, y - r, r * 2, r * 2);
       }
-      ctx.fill();
     }
     ctx.restore();
   }

@@ -1,6 +1,7 @@
 import { useEffect, useRef } from 'react';
 import { playFairy } from '../alerts';
 import { createFairies, GAMES, PRANKS, type Act } from '../pond/fairies';
+import { loadPaint } from '../pond/fairy';
 import { FAIRIES_FIRST_MS, FAIRIES_GAP_MS } from '../settings';
 import { isMine } from '../session';
 import { isOver, isPaused, type TimerState } from '../timer';
@@ -56,6 +57,8 @@ export function Fairies(props: {
     const element = canvas.current!;
     const ctx = element.getContext('2d')!;
     const fairies = createFairies({ places, kick: onKick, calm });
+    // Without it their colours are plain.
+    loadPaint().catch(() => {});
     let request = 0,
       last = 0;
 

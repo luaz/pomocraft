@@ -1127,6 +1127,12 @@ h3 {
   width: 100%;
   height: 100%;
   pointer-events: none;
+  /* As dim as the pond under .shade, but still easy to see. */
+  filter: brightness(0.82) saturate(0.92);
+  transition: filter 1.6s;
+}
+.focus .fairies {
+  filter: none;
 }
 /* A finished focus: a lotus opens on the water, lets its petals go, and praise surfaces in its place. */
 .lotus {
