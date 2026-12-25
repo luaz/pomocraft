@@ -348,7 +348,7 @@ test('fairies are heard when the timer changes, and never while they play', asyn
   await button(page, 'Start focus').click();
   await expect.poll(heard).toEqual(['start']);
   await page.clock.fastForward(26 * MIN);
-  await expect.poll(heard).toEqual(['giggle']);
+  await expect.poll(heard).toEqual(['complete']);
 });
 
 test('the fairies can be switched off, and stay off', async ({ page }) => {

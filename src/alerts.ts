@@ -1,6 +1,5 @@
 import completeUrl from './assets/sounds/complete.mp3';
-import fairyGiggleUrl1 from './assets/sounds/fairy-giggle-1.mp3';
-import fairyGiggleUrl2 from './assets/sounds/fairy-giggle-2.mp3';
+import fairyCompleteUrl from './assets/sounds/fairy-complete.mp3';
 import fairyKickUrl from './assets/sounds/fairy-kick.mp3';
 import fairyPauseUrl from './assets/sounds/fairy-pause.mp3';
 import fairySplashUrl from './assets/sounds/fairy-splash.mp3';
@@ -49,20 +48,19 @@ export function playLotus(turn: number): () => void {
 
 /** Each goes with what a fairy does on the screen, and leaves room for the timer's own sound. */
 const fairies = {
-  start: [new Audio(fairyStartUrl)],
-  ask: [new Audio(fairyPauseUrl)],
-  sulk: [new Audio(fairySulkUrl)],
-  splash: [new Audio(fairySplashUrl)],
-  kick: [new Audio(fairyKickUrl)],
-  // These take turns.
-  cheer: [new Audio(fairyGiggleUrl1), new Audio(fairyGiggleUrl2)],
+  start: new Audio(fairyStartUrl),
+  ask: new Audio(fairyPauseUrl),
+  sulk: new Audio(fairySulkUrl),
+  splash: new Audio(fairySplashUrl),
+  kick: new Audio(fairyKickUrl),
+  cheer: new Audio(fairyCompleteUrl),
 };
-for (const audio of Object.values(fairies).flat()) audio.preload = 'auto';
+for (const audio of Object.values(fairies)) audio.preload = 'auto';
 
 /** Plays what a fairy says to a change of the timer. Returns what fades it out, for the next change. */
-export function playFairy(name: keyof typeof fairies, turn: number): () => void {
+export function playFairy(name: keyof typeof fairies): () => void {
   if (!settings.get().chimes) return () => {};
-  return playUntilStopped(fairies[name][turn % fairies[name].length]);
+  return playUntilStopped(fairies[name]);
 }
 
 const fading = new Map<HTMLAudioElement, ReturnType<typeof setInterval>>();
