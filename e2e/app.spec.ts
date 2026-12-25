@@ -53,6 +53,7 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await expect(status(page)).toHaveText('Focus');
   const color = () => time(page).evaluate((clock) => getComputedStyle(clock).color);
   const focusColor = await color();
+  await expect(page.getByLabel('New task')).toBeHidden();
   await page.clock.fastForward(10 * MIN);
   await expect(time(page)).toHaveText(/^(15:00|14:5\d)$/);
   await expect(page).toHaveTitle(/Write the intro$/);
@@ -60,8 +61,8 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await page.clock.fastForward(15 * MIN);
   await expect(status(page)).toHaveText('Focus done A new koi has joined the pond.');
 
-  // The plan is back by itself, with the progress.
-  await expect(page.getByLabel('New task')).toBeVisible();
+  // The plan is back by itself after the celebration, with the progress.
+  await expect(page.getByLabel('New task')).toBeVisible({ timeout: 15_000 });
   // Leaving without pressing anything still keeps the session.
   await button(page, 'Not now').click();
   await expect(page.locator('.week strong')).toHaveText('1 today');

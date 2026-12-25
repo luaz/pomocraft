@@ -74,15 +74,18 @@ const STONE = { x: 270, y: 706, width: 168, height: 104 };
 
 /** The pad in the colour of each fairy. Empty until the picture is here: then the colours are plain. */
 const pads = new Map<Kind, HTMLCanvasElement>();
-let picture: HTMLImageElement | undefined;
+/** The stone by itself, because cutting it from the picture in every frame is slow. */
+let stone: HTMLCanvasElement | undefined;
 
 /** Fetches the picture, which the pond has loaded already. */
 export async function loadPaint() {
-  if (picture) return;
+  if (stone) return;
   const image = new Image();
   image.src = pictureUrl;
   await image.decode();
-  picture = image;
+  stone = document.createElement('canvas');
+  Object.assign(stone, { width: STONE.width, height: STONE.height });
+  stone.getContext('2d')!.drawImage(image, -STONE.x, -STONE.y);
   for (const kind of KINDS) {
     const pad = document.createElement('canvas');
     pad.width = pad.height = PAD.r * 2;
@@ -106,6 +109,8 @@ export async function loadPaint() {
     }
     pads.set(kind, pad);
   }
+  // Those painted without the picture.
+  leaves.clear();
 }
 
 function circle(ctx: Ctx, x: number, y: number, r: number, color: string, ry = r) {
@@ -125,7 +130,7 @@ function line(ctx: Ctx, width: number, color: string, draw: () => void) {
 
 /** A painted leaf from its foot at 0, 0 up to its tip: a slice of the lily pad, with its veins.
  *  `slice` is the direction in which it is cut from there. */
-function leaf(ctx: Ctx, kind: Kind, length: number, width: number, slice: number) {
+function paintLeaf(ctx: Ctx, kind: Kind, length: number, width: number, slice: number) {
   const shape = () => {
     ctx.beginPath();
     ctx.moveTo(0, 0);
@@ -162,6 +167,29 @@ function leaf(ctx: Ctx, kind: Kind, length: number, width: number, slice: number
   ctx.restore();
 }
 
+/** Leaves that are painted already, as there are many of them in every frame. */
+const leaves = new Map<string, HTMLCanvasElement>();
+/** Pixels of such a leaf for each of its units: enough for the largest fairy on a sharp screen. */
+const FINE = 3;
+
+function leaf(ctx: Ctx, kind: Kind, length: number, width: number, slice: number) {
+  const key = [kind.hat, length, width, slice].join();
+  // From the middle of its foot, with room for the line around it.
+  const side = width + 1;
+  let painted = leaves.get(key);
+  if (!painted) {
+    painted = document.createElement('canvas');
+    painted.width = Math.ceil(side * 2 * FINE);
+    painted.height = Math.ceil((length + 2) * FINE);
+    const own = painted.getContext('2d')!;
+    own.scale(FINE, FINE);
+    own.translate(side, length + 1);
+    paintLeaf(own, kind, length, width, slice);
+    leaves.set(key, painted);
+  }
+  ctx.drawImage(painted, -side, -length - 1, painted.width / FINE, painted.height / FINE);
+}
+
 /** Those of a dragonfly: long, and clear like the water. */
 function wings(ctx: Ctx, f: Look) {
   const beat = 0.8 + 0.2 * Math.sin(f.phase * 26);
@@ -190,7 +218,7 @@ function wings(ctx: Ctx, f: Look) {
       line(ctx, 0.3, '#2d565080', () => {
         ctx.moveTo(0, 0);
         ctx.quadraticCurveTo(width * 0.4, -length * 0.5, 0, -length);
-        for (let at = 0.3; at < 0.92; at += 0.1) {
+        for (let at = 0.3; at < 0.8; at += 0.1) {
           ctx.moveTo(width * 0.2, -length * at);
           ctx.lineTo(-width * 0.8, -length * (at + 0.05));
           ctx.moveTo(width * 0.2, -length * at);
@@ -552,8 +580,8 @@ function prepare(pixels: number) {
     [easel.sheet, pixels],
     [easel.shadow, Math.ceil(pixels / 4)],
   ] as const) {
-    // This also clears it.
-    ctx.canvas.width = ctx.canvas.height = size;
+    if (ctx.canvas.width !== size) ctx.canvas.width = ctx.canvas.height = size;
+    else ctx.reset();
   }
   return easel;
 }
@@ -585,9 +613,9 @@ function paint(ctx: Ctx, f: Look) {
 
   // Now the light of the pond: blots of its paint, sun from the upper left, and green water below.
   ctx.globalCompositeOperation = 'source-atop';
-  if (picture) {
+  if (stone) {
     ctx.globalAlpha = 0.2;
-    ctx.drawImage(picture, STONE.x, STONE.y, STONE.width, STONE.height, -85, -53, 170, 106);
+    ctx.drawImage(stone, -85, -53, 170, 106);
   }
   ctx.globalAlpha = 1;
   const light = ctx.createLinearGradient(-22, -46, 20, 48);
@@ -609,7 +637,6 @@ export function drawFairy(ctx: Ctx, f: Look) {
   paint(sheet, f);
 
   const small = shadow.canvas.width;
-  shadow.imageSmoothingQuality = 'high';
   shadow.drawImage(sheet.canvas, 0, 0, small, small);
   shadow.globalCompositeOperation = 'source-in';
   shadow.fillStyle = '#06282c';
