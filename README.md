@@ -9,6 +9,7 @@ No two in a row look the same.
 Petals keep blowing over the pond until the next focus. Breaks are for feeding them.
 Frogs sit on the lily pads, and hop or swim to another now and then.
 Fairies come out to play. They wonder why you paused, sulk or play a trick when you stop early, and dance when you finish.
+You hear them only then, never during a focus.
 
 - Tasks in four lists (Active, Keep, Completed, Deleted), with projects, colours and drag to reorder
 - A note and a checklist of todos on each task, which open in the list and beside the running clock

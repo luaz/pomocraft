@@ -1,4 +1,10 @@
 import completeUrl from './assets/sounds/complete.mp3';
+import fairyCompleteUrl from './assets/sounds/fairy-complete.mp3';
+import fairyKickUrl from './assets/sounds/fairy-kick.mp3';
+import fairyPauseUrl from './assets/sounds/fairy-pause.mp3';
+import fairySplashUrl from './assets/sounds/fairy-splash.mp3';
+import fairyStartUrl from './assets/sounds/fairy-start.mp3';
+import fairySulkUrl from './assets/sounds/fairy-sulk.mp3';
 import lotusUrl1 from './assets/sounds/lotus-1.mp3';
 import lotusUrl2 from './assets/sounds/lotus-2.mp3';
 import lotusUrl3 from './assets/sounds/lotus-3.mp3';
@@ -37,12 +43,37 @@ const FADE_MS = 600;
 /** Plays one of the lotus sounds. Returns what fades it out, for when the lotus is cut short. */
 export function playLotus(turn: number): () => void {
   if (!settings.get().chimes) return () => {};
-  const audio = lotuses[turn % lotuses.length];
+  return playUntilStopped(lotuses[turn % lotuses.length]);
+}
+
+/** Each goes with what a fairy does on the screen, and leaves room for the timer's own sound. */
+const fairies = {
+  start: new Audio(fairyStartUrl),
+  ask: new Audio(fairyPauseUrl),
+  sulk: new Audio(fairySulkUrl),
+  splash: new Audio(fairySplashUrl),
+  kick: new Audio(fairyKickUrl),
+  cheer: new Audio(fairyCompleteUrl),
+};
+for (const audio of Object.values(fairies)) audio.preload = 'auto';
+
+/** Plays what a fairy says to a change of the timer. Returns what fades it out, for the next change. */
+export function playFairy(name: keyof typeof fairies): () => void {
+  if (!settings.get().chimes) return () => {};
+  return playUntilStopped(fairies[name]);
+}
+
+const fading = new Map<HTMLAudioElement, ReturnType<typeof setInterval>>();
+
+/** Returns what fades it out. */
+function playUntilStopped(audio: HTMLAudioElement): () => void {
   const volume = 0.7;
+  clearInterval(fading.get(audio));
   audio.currentTime = 0;
   audio.volume = volume;
   audio.play().catch(() => {});
   return () => {
+    if (audio.paused) return;
     const steps = 12;
     let step = 0;
     const timer = setInterval(() => {
@@ -52,6 +83,7 @@ export function playLotus(turn: number): () => void {
       clearInterval(timer);
       audio.pause();
     }, FADE_MS / steps);
+    fading.set(audio, timer);
   };
 }
 

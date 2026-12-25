@@ -200,18 +200,38 @@ function dress(ctx: Ctx, { pose, kind, phase }: Look) {
   ctx.stroke();
 }
 
-function backHair(ctx: Ctx, { pose, kind, phase }: Look) {
+/** Between the head and the dress, so that nothing shows through there. */
+function neck(ctx: Ctx, { pose }: Look) {
+  const x = pose.turn;
+  ctx.fillStyle = SKIN.body;
+  ctx.strokeStyle = SKIN.line;
+  ctx.lineWidth = 0.7;
+  ctx.beginPath();
+  ctx.moveTo(x - 4, -6);
+  ctx.quadraticCurveTo(x - 4, 0, -7, 1);
+  ctx.quadraticCurveTo(0, 6, 7, 1);
+  ctx.quadraticCurveTo(x + 4, 0, x + 4, -6);
+  ctx.fill();
+  ctx.stroke();
+}
+
+function backHair(ctx: Ctx, { kind, phase }: Look) {
   const wave = Math.sin(phase * 2.4) * 1.5;
   ctx.fillStyle = kind.hair[1];
   ctx.beginPath();
   if (kind.long) {
     ctx.moveTo(-20, -24);
     ctx.bezierCurveTo(-27, -6, -24 + wave, 6, -17 + wave, 13);
-    ctx.quadraticCurveTo(-13, 4, -7, 3);
-    ctx.lineTo(7, 3);
-    ctx.quadraticCurveTo(13, 4, 17 + wave, 13);
+    ctx.quadraticCurveTo(-12, 3, -10, -9);
+    ctx.lineTo(10, -9);
+    ctx.quadraticCurveTo(12, 3, 17 + wave, 13);
     ctx.bezierCurveTo(24 + wave, 6, 27, -6, 20, -24);
-  } else ctx.ellipse(-pose.turn * 2, -19, 21.5, 20, 0, 0, Math.PI * 2);
+  } else {
+    // Short, and ends at her cheeks: any hair below the jaw looks like a beard.
+    ctx.moveTo(-15, -9);
+    ctx.bezierCurveTo(-26, -9, -24, -40, 0, -40);
+    ctx.bezierCurveTo(24, -40, 26, -9, 15, -9);
+  }
   ctx.fill();
 }
 
@@ -329,7 +349,7 @@ function head(ctx: Ctx, f: Look) {
     const [inner, outer] = {
       smile: [-23.6, -23],
       joy: [-24.6, -23.6],
-      ask: side > 0 ? [-27, -26.4] : [-22.4, -23.6],
+      ask: side > 0 ? [-27, -26.4] : [-23.8, -22.8],
       cross: [-19.6, -23.6],
       cheeky: [-23, -24.4],
       effort: [-21, -23],
@@ -402,13 +422,14 @@ export function drawFairy(ctx: Ctx, f: Look) {
   wings(ctx, f);
   backHair(ctx, f);
   legs(ctx, f);
+  neck(ctx, f);
   dress(ctx, f);
   // A hand at her face, or arms that cross, are in front of her. Others are behind her head.
   const inFront = (x: number) => x < 12;
   if (!inFront(pose.leftX)) arm(ctx, f, -1);
   if (!inFront(pose.rightX)) arm(ctx, f, 1);
   ctx.save();
-  ctx.translate(0, -1);
+  ctx.translate(0, 1.5);
   // She tips her head when she wonders.
   ctx.rotate(pose.lean * 0.6);
   head(ctx, f);

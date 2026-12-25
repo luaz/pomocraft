@@ -23,6 +23,8 @@ export type Act =
   | 'chase'
   | 'skip'
   | 'peek'
+  /** A focus begins: she waves it off, and is gone before the work starts. */
+  | 'start'
   /** The timer is paused. */
   | 'ask'
   /** The focus was given up: she sulks, splashes water at the window, or kicks the clock. */
@@ -42,6 +44,7 @@ const CAST: Record<Act, { count: number; seconds: number }> = {
   chase: { count: 2, seconds: 20 },
   skip: { count: 1, seconds: 14 },
   peek: { count: 1, seconds: 15 },
+  start: { count: 1, seconds: 3 },
   ask: { count: 1, seconds: 60 },
   sulk: { count: 1, seconds: 9 },
   splash: { count: 1, seconds: 7 },
@@ -269,10 +272,11 @@ export function createFairies(world: {
           pose: {
             ...(open
               ? { leftX: 25, leftY: 0, rightX: 25, rightY: 0 }
-              : { leftX: 9, leftY: 14, rightX: 4, rightY: 1 }),
+              : { leftX: 9, leftY: 14, rightX: 4, rightY: 3 }),
             turn: open ? 0 : toClock * 0.7,
             gaze: open ? 0 : -0.8,
-            lean: open ? -0.12 : 0.17,
+            // Her head goes slowly from one side to the other.
+            lean: open ? -0.14 : 0.18 + (calm ? 0 : Math.sin(t * 1.3) * 0.08),
           },
         };
       }
@@ -373,12 +377,13 @@ export function createFairies(world: {
           haste: 5,
         };
       }
+      case 'start':
       case 'wave': {
         const spot = besideClock(p, f.size);
         return {
           x: spot.x,
           y: spot.y + bob,
-          mood: t < 1.4 ? 'smile' : 'joy',
+          mood: t < (f.act === 'start' ? 0.5 : 1.4) ? 'smile' : 'joy',
           pose: {
             leftX: 18,
             leftY: 6,
@@ -386,6 +391,8 @@ export function createFairies(world: {
             rightY: -22,
             lean: -0.08,
           },
+          // A start is soon over.
+          haste: f.act === 'start' ? 5 : undefined,
         };
       }
       case 'leave': {
@@ -634,13 +641,13 @@ export function createFairies(world: {
       const pop = calm ? 0 : Math.sin(f.t * 2.8);
       ctx.translate(30, -52 - pop * 2);
       ctx.rotate(0.16 + pop * 0.07);
-      ctx.font = 'italic 500 50px "Cormorant Garamond", serif';
+      // In the font of the quotes, and made of light like the dust of her wings.
+      ctx.font = 'italic 500 44px "Cormorant Garamond", serif';
       ctx.textAlign = 'center';
-      ctx.lineJoin = 'round';
-      ctx.strokeStyle = '#0e3a3ed0';
-      ctx.lineWidth = 5;
-      ctx.strokeText('?', 0, 12);
-      ctx.fillStyle = '#ffe2a2';
+      ctx.shadowColor = '#ffd27a';
+      // Shadows ignore the scale of the canvas.
+      ctx.shadowBlur = 9 * ctx.getTransform().d;
+      ctx.fillStyle = '#fff3cf';
       ctx.fillText('?', 0, 12);
     } else {
       // A little cloud of her own, with rain.

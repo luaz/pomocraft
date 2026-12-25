@@ -1,6 +1,8 @@
 import { useEffect, useRef } from 'react';
+import { playFairy } from '../alerts';
 import { createFairies, GAMES, PRANKS, type Act } from '../pond/fairies';
 import { FAIRIES_FIRST_MS, FAIRIES_GAP_MS } from '../settings';
+import { isMine } from '../session';
 import { isOver, isPaused, type TimerState } from '../timer';
 
 /** Enough for them, and it saves power beside a pond that does so too. */
@@ -19,6 +21,7 @@ function places() {
 function reaction(before: TimerState, now: TimerState, celebrating: boolean) {
   if (celebrating) return 'cheer';
   if (isPaused(now)) return 'ask';
+  if (before.phase !== 'focus' && now.phase === 'focus') return 'start';
   // Not a focus that ended long ago, while the page was closed.
   if (before.phase === 'focus' && now.phase === 'idle' && !isOver(before, Date.now()))
     return 'prank';
@@ -92,7 +95,7 @@ export function Fairies(props: {
     };
     troupe.current = {
       perform,
-      play: (game) => fairies.busy || perform(game),
+      play: (game) => fairies.fairies.length || perform(game),
       dismiss: () => fairies.dismiss('joy'),
     };
     return () => {
@@ -104,12 +107,17 @@ export function Fairies(props: {
 
   const paused = isPaused(state);
   useEffect(() => {
-    const act = reaction(before.current, state, celebrating);
+    const was = before.current;
     before.current = state;
-    if (act === 'prank')
-      troupe.current!.perform(calm ? 'sulk' : PRANKS[turn.current.prank++ % PRANKS.length]);
-    else if (act) troupe.current!.perform(act);
-    else troupe.current!.dismiss();
+    const change = reaction(was, state, celebrating);
+    if (!change) return troupe.current!.dismiss();
+    const act =
+      change !== 'prank' ? change : calm ? 'sulk' : PRANKS[turn.current.prank++ % PRANKS.length];
+    troupe.current!.perform(act);
+    // They are heard only now, never while they play. A page that opens during a pause stays silent,
+    // and so does the end of a break, which has a sound of its own.
+    const reopened = act === 'ask' && isPaused(was);
+    if (act !== 'wave' && !reopened && isMine(state)) return playFairy(act);
     // Not on `state` itself, which also changes in ways that are nothing to react to.
   }, [state.phase, paused, celebrating]);
 

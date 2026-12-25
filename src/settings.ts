@@ -7,7 +7,7 @@ export interface Settings {
   scene: 'pond' | 'pictures';
   music: boolean;
   ambience: boolean;
-  /** Start, stop, finish and reminder sounds. */
+  /** Start, stop, finish and reminder sounds, and what the fairies say to them. */
   chimes: boolean;
   musicVolume: number;
   ambienceVolume: number;
