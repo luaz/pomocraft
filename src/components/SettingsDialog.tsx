@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { notificationPermission, notify, primeNotifications } from '../alerts';
 import { createBackup, parseBackup, restoreBackup, type Backup } from '../backup';
 import { download } from '../download';
 import { clampMinutes, currentTask, ownQuotes, settings, updateSettings } from '../settings';
@@ -25,6 +26,43 @@ function Minutes({ label, name }: { label: string; name: 'focusMinutes' | 'break
         onKeyDown={(e) => e.key === 'Enter' && e.currentTarget.blur()}
       />
     </label>
+  );
+}
+
+const PERMISSION_TEXT = {
+  granted: 'On. One stays on the screen when a focus or break ends.',
+  default: 'Off. Turn them on to see when a focus or break ends, whatever window you are in.',
+  denied:
+    'Blocked by the browser. Allow them for this site with the icon beside its address, then open these settings again.',
+  unsupported: 'This browser has none. The sounds and the tab title still tell you.',
+};
+
+function Notifications() {
+  const [permission, setPermission] = useState(notificationPermission);
+  const turnOn = async () => {
+    await primeNotifications();
+    setPermission(notificationPermission());
+  };
+  return (
+    <>
+      <h3>Notifications</h3>
+      <p role="status">{PERMISSION_TEXT[permission]}</p>
+      {permission === 'granted' && (
+        <>
+          <p>If a test does not appear, look at “Do not disturb” on your computer.</p>
+          <div className="actions">
+            <button onClick={() => notify('This is a test', 'It stays until you close it.')}>
+              Show a test
+            </button>
+          </div>
+        </>
+      )}
+      {permission === 'default' && (
+        <div className="actions">
+          <button onClick={turnOn}>Turn on</button>
+        </div>
+      )}
+    </>
   );
 }
 
@@ -82,6 +120,7 @@ export function SettingsDialog({
           />
         </label>
       </div>
+      <Notifications />
       <h3>Quotes</h3>
       <p>One for each focus. Write your own, or change the ones that are there.</p>
       <div className="actions">

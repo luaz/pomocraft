@@ -579,7 +579,7 @@ test('whatever is touched in the pond has its own sound, also without the ambien
   expect(await heard()).toEqual([]);
 });
 
-test('reminds with five sounds, ever further apart and louder, and one notification', async ({
+test('reminds with sounds, ever further apart and louder, and notifications that stay', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -590,8 +590,8 @@ test('reminds with five sounds, ever further apart and louder, and one notificat
     };
     class Fake {
       static permission = 'granted';
-      constructor(title: string) {
-        log.push(title);
+      constructor(title: string, { requireInteraction }: NotificationOptions) {
+        log.push(requireInteraction ? `${title}, stays` : title);
       }
       close() {}
     }
@@ -618,29 +618,31 @@ test('reminds with five sounds, ever further apart and louder, and one notificat
   expect(await heard()).toEqual([]);
   await page.clock.fastForward(MIN);
   await expect(status(page)).toContainText('Focus done');
-  await heard();
+  expect(await heard()).toContain('Focus session finished, stays');
 
-  // Looks at half minutes, because the sounds are due close to whole ones.
-  const minutes: string[][] = [];
-  for (let i = 0; i < 14; i++) {
-    await page.clock.fastForward(i ? MIN : MIN / 2);
+  // Each look is some seconds after the end, and hears what came since the look before.
+  const looks: [number, string[]][] = [
+    [10, []],
+    [30, ['ping 0.70']],
+    [60, ['ping 0.76']],
+    [120, ['ping 0.82']],
+    [200, ['ping 0.88']],
+    [302, ['Your break is waiting, stays']],
+    [330, ['ping 0.94']],
+    [540, ['ping 1.00']],
+    [870, ['ping 1.00']],
+    [900, []],
+  ];
+  let waited = 0;
+  for (const [seconds, sounds] of looks) {
+    await page.clock.fastForward((seconds - waited) * 1000);
+    waited = seconds;
     await page.waitForTimeout(600);
-    minutes.push(await heard());
+    expect((await heard()).filter((name) => !name.startsWith('lotus'))).toEqual(sounds);
   }
-  const notified = minutes.findIndex((heard) => heard.includes('Your break is waiting'));
-  const sounds = minutes.flatMap((heard, i) =>
-    heard.some((name) => name.startsWith('ping')) ? [i] : [],
-  );
-  expect(notified).toBe(5);
-  expect(sounds).toEqual([1, 2, 4, 6, 9]);
-  expect(minutes.flat()).toEqual([
-    'ping 0.40',
-    'ping 0.55',
-    'ping 0.70',
-    'Your break is waiting',
-    'ping 0.85',
-    'ping 1.00',
-  ]);
+  // The tab still blinks, a quarter of an hour later.
+  await expect(page).toHaveTitle('●');
+  await expect(page).toHaveTitle('Break time');
 
   await button(page, 'Take a 5 minute break').click();
   await page.clock.fastForward(2 * MIN);
@@ -651,6 +653,86 @@ test('reminds with five sounds, ever further apart and louder, and one notificat
   await button(page, 'Start next focus').click();
   await button(page, 'Stop').click();
   expect(await heard()).toEqual(['start', 'stop']);
+});
+
+test('after its notification is dismissed, soft sounds go on until the person does', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const log: string[] = ((window as unknown as { log: string[] }).log = []);
+    HTMLMediaElement.prototype.play = async function () {
+      if (this.src.includes('ping')) log.push(this.volume.toFixed(2));
+    };
+    class Fake {
+      static permission = 'granted';
+      requireInteraction = true;
+      onclose?: () => void;
+      constructor(title: string) {
+        log.push(title);
+        Object.assign(window, { dismiss: () => this.onclose?.() });
+      }
+      close() {
+        // A real one tells of this too, a little later.
+        setTimeout(() => this.onclose?.());
+      }
+    }
+    Object.assign(window, { Notification: Fake });
+  });
+  await page.reload();
+  const heard = () => page.evaluate(() => (window as unknown as { log: string[] }).log.splice(0));
+  const after = async (seconds: number) => {
+    await page.clock.fastForward(seconds * 1000);
+    await page.waitForTimeout(600);
+    return heard();
+  };
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(25 * MIN);
+  await expect(status(page)).toContainText('Focus done');
+  expect(await heard()).toEqual(['Focus session finished']);
+  expect(await after(25)).toEqual(['0.70']);
+
+  await page.evaluate(() => (window as unknown as { dismiss: () => void }).dismiss());
+  // Without the next of the louder ones, and without another notification after five minutes.
+  expect(await after(100)).toEqual([]);
+  expect(await after(25)).toEqual(['0.40']);
+  expect(await after(200)).toEqual(['0.40']);
+  expect(await after(310)).toEqual(['0.40']);
+
+  await button(page, 'Take a 5 minute break').click();
+  await page.clock.fastForward(5 * MIN);
+  await expect(status(page)).toContainText('Break over');
+  expect(await heard()).toEqual(['Break over']);
+  // The next ending starts afresh.
+  expect(await after(25)).toEqual(['0.70']);
+});
+
+test('the settings tell whether notifications are on, and show a test', async ({ page }) => {
+  await page.addInitScript(() => {
+    class Fake {
+      static permission = 'default';
+      static async requestPermission() {
+        return (Fake.permission = 'granted');
+      }
+      constructor(title: string) {
+        document.body.dataset.notified = title;
+      }
+      close() {}
+    }
+    Object.assign(window, { Notification: Fake });
+  });
+  await page.reload();
+  const dialog = page.getByRole('dialog');
+  await button(page, 'Settings').click();
+  await dialog.getByRole('button', { name: 'Turn on' }).click();
+  await expect(dialog).toContainText('On. One stays on the screen');
+  await dialog.getByRole('button', { name: 'Show a test' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-notified', 'This is a test');
+
+  await page.keyboard.press('Escape');
+  await page.evaluate(() => Object.assign(Notification, { permission: 'denied' }));
+  await button(page, 'Settings').click();
+  await expect(dialog).toContainText('Blocked by the browser');
 });
 
 test('a long list shows recent tasks first, and typing finds the others', async ({ page }) => {

@@ -19,7 +19,7 @@ import { celebrated, currentTask, focusTurn, settings, updateSettings } from './
 import { AVERAGE_DAYS, averageDay, dailyTotals } from './stats';
 import { useStored } from './stored';
 import { sectionOf } from './tasks';
-import { formatClock, isPaused, isRunning, progress, remainingMs } from './timer';
+import { formatClock, isPaused, isRunning, progress, remainingMs, STALE_MS } from './timer';
 
 /** The pond opens each day with this many koi; every finished session adds one. */
 const FIRST_KOI = 2;
@@ -201,9 +201,9 @@ export function App() {
       : 0;
   const clock = formatClock(left);
 
-  // The tab title counts down, then blinks for a while when a session or break ends.
+  // The tab title counts down, then blinks for as long as a finished session or break waits.
   const over = state.phase === 'done' || state.phase === 'ready' ? state : undefined;
-  const blink = over && now - over.at < 30_000 && Math.floor(now / 600) % 2 === 0;
+  const blink = over && now - over.at < STALE_MS && Math.floor(now / 600) % 2 === 0;
   let title = PAGE_TITLE;
   if (running)
     title = `${state.phase === 'break' ? 'Break ' : ''}${clock}${task ? ` · ${task.name}` : ''}`;

@@ -6,7 +6,9 @@ import {
   nextTurn,
   NOTIFY_AFTER_MS,
   REMIND_AFTER_MS,
+  REMIND_SOFTLY_AFTER_MS,
   settings,
+  SOFT_VOLUME,
 } from './settings';
 import { stored } from './stored';
 import * as timer from './timer';
@@ -46,7 +48,7 @@ function update(state: TimerState) {
 }
 
 export function startFocus() {
-  primeNotifications();
+  void primeNotifications();
   playChime('start');
   nextTurn();
   celebrated.set(0);
@@ -70,26 +72,39 @@ const breakFromNotification = () => {
   if (session.get().phase === 'done') startBreak();
 };
 
-let reminded = { at: 0, sounds: 0, notified: false };
+/** The ending whose notification the person dismissed without going on, and when. */
+let dismissed = { at: 0, since: 0 };
+
+function notifyEnding(s: Session & { at: number }, title: string, body: string) {
+  notify(title, body, {
+    onClick: s.phase === 'done' ? breakFromNotification : undefined,
+    onDismiss: () => (dismissed = { at: s.at, since: Date.now() }),
+  });
+}
+
+let reminded = { since: 0, sounds: 0, notified: false };
 
 /** Calls the person back while a finished session or break waits for them. */
 function remind(s: Session & { at: number }, now: number) {
   const waited = now - s.at;
   if (waited > timer.STALE_MS) return;
+  // Whoever dismissed the notification knows, but may forget again.
+  const softly = dismissed.at === s.at;
+  const since = softly ? dismissed.since : s.at;
   const due = {
-    at: s.at,
-    sounds: timer.remindersDue(waited, REMIND_AFTER_MS),
+    since,
+    sounds: timer.remindersDue(now - since, softly ? REMIND_SOFTLY_AFTER_MS : REMIND_AFTER_MS),
     notified: waited >= NOTIFY_AFTER_MS,
   };
   const before = reminded;
   reminded = due;
   // The first look, perhaps after a reload, only notes what has already passed.
-  if (before.at !== s.at || !isMine(s)) return;
-  if (due.sounds > before.sounds) playChime('remind', timer.reminderVolume(due.sounds));
-  if (due.notified && !before.notified) {
-    if (s.phase === 'done')
-      notify('Your break is waiting', 'Click to start it.', breakFromNotification);
-    else notify('Your break is over', 'Start the next focus when you are ready.');
+  if (before.since !== since || !isMine(s)) return;
+  if (due.sounds > before.sounds)
+    playChime('remind', softly ? SOFT_VOLUME : timer.reminderVolume(due.sounds));
+  if (due.notified && !before.notified && !softly) {
+    if (s.phase === 'done') notifyEnding(s, 'Your break is waiting', 'Click to start it.');
+    else notifyEnding(s, 'Your break is over', 'Start the next focus when you are ready.');
   }
 }
 
@@ -115,8 +130,8 @@ export async function tick() {
     if (!isMine(s) || next.phase === 'idle') return;
     playChime(next.phase === 'done' ? 'complete' : 'breakOver');
     if (next.phase === 'done') {
-      notify('Focus session finished', 'Click to start your break.', breakFromNotification);
-    } else notify('Break over', 'Ready for the next one?');
+      notifyEnding(next, 'Focus session finished', 'Click to start your break.');
+    } else if (next.phase === 'ready') notifyEnding(next, 'Break over', 'Ready for the next one?');
   } finally {
     finishing = false;
   }

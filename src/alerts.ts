@@ -200,11 +200,13 @@ export function syncBackgroundSound(place: Playing, ended = false) {
   fade();
 }
 
+/** Whether the browser lets us show notifications; 'default' until the person was asked. */
+export const notificationPermission = (): NotificationPermission | 'unsupported' =>
+  'Notification' in window ? Notification.permission : 'unsupported';
+
 /** Must run from a click, or browsers ignore it. */
-export function primeNotifications() {
-  if ('Notification' in window && Notification.permission === 'default') {
-    void Notification.requestPermission();
-  }
+export async function primeNotifications() {
+  if (notificationPermission() === 'default') await Notification.requestPermission();
 }
 
 let shown: Notification | undefined;
@@ -215,7 +217,12 @@ export function clearNotification() {
   shown = undefined;
 }
 
-export function notify(title: string, body: string, onClick?: () => void) {
+/** `onDismiss` runs when the person closes it, or clicks it. */
+export function notify(
+  title: string,
+  body: string,
+  { onClick, onDismiss }: { onClick?: () => void; onDismiss?: () => void } = {},
+) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   // Replacing it through a shared tag would be silent.
   clearNotification();
@@ -223,12 +230,23 @@ export function notify(title: string, body: string, onClick?: () => void) {
     const n = new Notification(title, {
       body,
       icon: `${import.meta.env.BASE_URL}icon-192.png`,
+      // Stays until it is clicked or closed, or the next session starts. Otherwise it is gone after
+      // some seconds, and whoever looked away never sees it.
+      requireInteraction: true,
     });
     shown = n;
     n.onclick = () => {
       window.focus();
       clearNotification();
+      onDismiss?.();
       onClick?.();
+    };
+    n.onclose = () => {
+      // Not when we closed it ourselves. And where it cannot stay (Firefox), it may close by itself,
+      // which tells nothing about the person.
+      if (shown !== n || !n.requireInteraction) return;
+      shown = undefined;
+      onDismiss?.();
     };
   } catch {
     // Some mobile browsers only allow notifications from a service worker.

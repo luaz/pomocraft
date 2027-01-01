@@ -60,22 +60,24 @@ export function finish(s: Running, now: number): TimerState {
     : { phase: 'ready', at: s.endsAt };
 }
 
-const REMINDERS = 5;
-const REMINDER_GAP_GROWTH = 1.3;
+/** The reminder that is as loud as they get. */
+const LOUDEST_REMINDER = 6;
+const REMINDER_GAP_GROWTH = 1.6;
 
-/** How many reminders are due after waiting this long. Each gap is 30% longer than the last. */
+/** How many reminders are due after waiting this long. Each gap is 60% longer than the last. */
 export function remindersDue(waited: number, firstGap: number): number {
   let due = 0;
   let gap = firstGap;
-  for (let next = gap; due < REMINDERS && waited >= next; next += gap) {
+  for (let next = gap; waited >= next; next += gap) {
     due++;
     gap *= REMINDER_GAP_GROWTH;
   }
   return due;
 }
 
-/** Starts quiet, and is at full volume for the last reminder. */
-export const reminderVolume = (reminder: number) => 0.4 + (0.6 * (reminder - 1)) / (REMINDERS - 1);
+/** Starts as loud as the sound of the ending itself, and is at full volume from the sixth reminder. */
+export const reminderVolume = (reminder: number) =>
+  0.7 + (0.3 * (Math.min(reminder, LOUDEST_REMINDER) - 1)) / (LOUDEST_REMINDER - 1);
 
 export function formatClock(ms: number): string {
   const total = Math.ceil(ms / 1000);
