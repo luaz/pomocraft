@@ -51,8 +51,9 @@ export function startFocus() {
   void primeNotifications();
   playChime('start');
   nextTurn();
-  celebrated.set(0);
   update(timer.begin('focus', settings.get().focusMinutes, Date.now()));
+  // After the update, which counts a focus whose break is skipped as celebrated.
+  celebrated.set(0);
 }
 
 export const startBreak = () =>
@@ -77,6 +78,7 @@ let dismissed = { at: 0, since: 0 };
 
 function notifyEnding(s: Session & { at: number }, title: string, body: string) {
   notify(title, body, {
+    icon: s.phase === 'done' ? 'break-192.png' : undefined,
     onClick: s.phase === 'done' ? breakFromNotification : undefined,
     onDismiss: () => (dismissed = { at: s.at, since: Date.now() }),
   });
@@ -130,7 +132,7 @@ export async function tick() {
     if (!isMine(s) || next.phase === 'idle') return;
     playChime(next.phase === 'done' ? 'complete' : 'breakOver');
     if (next.phase === 'done') {
-      notifyEnding(next, 'Focus session finished', 'Click to start your break.');
+      notifyEnding(next, 'Time for a break', 'Your focus is done. Click to start the break.');
     } else if (next.phase === 'ready') notifyEnding(next, 'Break over', 'Ready for the next one?');
   } finally {
     finishing = false;

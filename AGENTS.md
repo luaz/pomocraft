@@ -36,6 +36,8 @@ A pomodoro timer that runs entirely in the browser: React, TypeScript, Vite, Dex
   `public/sitemap.xml` lists the pages. `public/share.jpg` is the picture of a shared link, 1200 by 630.
 - `public/logo.svg`: the logo, a lily pad whose notch is a slice of the clock. `favicon.ico`, `apple-touch-icon.png`,
   `icon-192.png`, `icon-512.png` and `share.jpg` are pictures of it, so make them again if it changes.
+- `src/components/Teacup.tsx`: the cup of tea that means a break, from the end of a focus to the end of the break.
+  `public/break.svg` is the tab's icon for that time, and `break-192.png`, a picture of it, the notification's.
 - `e2e/app.spec.ts`: what a person can do, tested in a real browser with a fake clock.
 
 ## Rules

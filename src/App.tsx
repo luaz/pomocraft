@@ -112,9 +112,11 @@ export function App() {
   // celebration short.
   const wasUncelebrated = useRef(false);
   useLayoutEffect(() => {
-    if (!uncelebrated && (done || wasUncelebrated.current)) setPlanOpen(true);
+    // Unless the break is skipped: the next focus has the whole window.
+    const skipped = state.phase === 'focus';
+    if (!uncelebrated && !skipped && (done || wasUncelebrated.current)) setPlanOpen(true);
     wasUncelebrated.current = uncelebrated;
-  }, [done, uncelebrated]);
+  }, [done, uncelebrated, state.phase]);
 
   // Without this, the first quote would start to surface in another font.
   useEffect(() => {
@@ -212,6 +214,16 @@ export function App() {
     document.title = title;
   }, [title]);
 
+  // So does its icon: a cup of tea from the end of a focus to the end of the break.
+  const breakTime = done || state.phase === 'break';
+  useEffect(() => {
+    if (!breakTime) return;
+    const icon = document.querySelector<HTMLLinkElement>('link[rel=icon][type="image/svg+xml"]')!;
+    const logo = icon.href;
+    icon.href = `${import.meta.env.BASE_URL}break.svg`;
+    return () => void (icon.href = logo);
+  }, [breakTime]);
+
   const pictures = prefs.scene === 'pictures';
   const showPicture = pictures && active && (focusView || state.phase !== 'focus');
   const className = [
@@ -219,6 +231,7 @@ export function App() {
     focusView && 'focus',
     over && !uncelebrated && 'waiting',
     celebrating && 'celebrating',
+    breakTime && 'break-time',
     state.phase === 'break' && 'on-break',
     idle && 'idle',
     pictures && 'pictures',
@@ -266,6 +279,7 @@ export function App() {
         task={task}
         settings={prefs}
         onPrimary={primary}
+        onSkipBreak={start}
         planOpen={active && !focusView}
         celebrating={celebrating}
         kicked={kicked}

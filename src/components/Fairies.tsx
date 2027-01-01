@@ -13,7 +13,7 @@ const box = (selector: string) => document.querySelector(selector)?.getBoundingC
 
 function places() {
   const app = box('.clock')!;
-  // The time, or "Focus done" in its place, or only the lotus while it is celebrated.
+  // The time, or "Time for a break" in its place, or only the lotus while it is celebrated.
   const clock = box('.clock .time') ?? box('.clock strong') ?? app;
   const button = box('.scene-bar [aria-label="Fairies"]');
   return { stage: app, clock: clock.width ? clock : app, button };
