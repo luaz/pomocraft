@@ -112,9 +112,11 @@ export function App() {
   // celebration short.
   const wasUncelebrated = useRef(false);
   useLayoutEffect(() => {
-    if (!uncelebrated && (done || wasUncelebrated.current)) setPlanOpen(true);
+    // Unless the break is skipped: the next focus has the whole window.
+    const skipped = state.phase === 'focus';
+    if (!uncelebrated && !skipped && (done || wasUncelebrated.current)) setPlanOpen(true);
     wasUncelebrated.current = uncelebrated;
-  }, [done, uncelebrated]);
+  }, [done, uncelebrated, state.phase]);
 
   // Without this, the first quote would start to surface in another font.
   useEffect(() => {
@@ -266,6 +268,7 @@ export function App() {
         task={task}
         settings={prefs}
         onPrimary={primary}
+        onSkipBreak={start}
         planOpen={active && !focusView}
         celebrating={celebrating}
         kicked={kicked}

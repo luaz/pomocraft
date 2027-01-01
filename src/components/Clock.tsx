@@ -32,6 +32,8 @@ export function Clock(props: {
   /** Sessions finished today. */
   todayCount: number;
   onPrimary: () => void;
+  /** Starts the next focus without the break. */
+  onSkipBreak: () => void;
   onSwitch: () => void;
   onNotes: (taskId: number) => void;
   /** Asks for a ripple at a place in the window. */
@@ -43,7 +45,7 @@ export function Clock(props: {
   const status = {
     idle: pond ? `${koi} koi in the pond today` : 'Ready when you are',
     focus: isPaused(state) ? 'Paused' : 'Focus',
-    done: pond ? 'A new koi has joined the pond.' : 'Good job!',
+    done: pond ? 'Focus done. A new koi has joined the pond.' : 'Focus done. Good job!',
     break: isPaused(state)
       ? 'Break paused'
       : pond
@@ -52,7 +54,9 @@ export function Clock(props: {
     ready: 'Ready for the next one?',
   }[state.phase];
   /** Takes the place of the time when the timer waits for the person. */
-  const headline = { done: 'Focus done', ready: 'Break over' }[state.phase as 'done' | 'ready'];
+  const headline = { done: 'Time for a break', ready: 'Break over' }[
+    state.phase as 'done' | 'ready'
+  ];
   const primary = {
     idle: 'Start focus',
     done: `Take a ${inWords(breakMinutes)} break`,
@@ -114,12 +118,19 @@ export function Clock(props: {
         </button>
       )}
       {!props.planOpen && isRunning(state) && <SessionControls state={state} />}
-      {props.planOpen && state.phase !== 'idle' && (
+      {(state.phase === 'done' || (props.planOpen && state.phase !== 'idle')) && (
         <div className="lengths">
+          {state.phase === 'done' && (
+            <button onClick={props.onSkipBreak} title="Start the next focus now">
+              Skip break
+            </button>
+          )}
           {isRunning(state) && (
             <button onClick={togglePause}>{isPaused(state) ? 'Resume' : 'Pause'}</button>
           )}
-          <button onClick={backToPlan}>{isRunning(state) ? 'Stop' : 'Not now'}</button>
+          {props.planOpen && (
+            <button onClick={backToPlan}>{isRunning(state) ? 'Stop' : 'Not now'}</button>
+          )}
         </div>
       )}
       {state.phase === 'idle' && (

@@ -59,7 +59,9 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await expect(page).toHaveTitle(/Write the intro$/);
 
   await page.clock.fastForward(15 * MIN);
-  await expect(status(page)).toHaveText('Focus done A new koi has joined the pond.');
+  await expect(status(page)).toHaveText(
+    'Time for a break Focus done. A new koi has joined the pond.',
+  );
 
   // The plan is back by itself after the celebration, with the progress.
   await expect(page.getByLabel('New task')).toBeVisible({ timeout: 15_000 });
@@ -85,6 +87,28 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   await button(page, 'Start next focus').click();
   await expect(status(page)).toHaveText('Focus');
   expect(await color()).toBe(focusColor);
+});
+
+test('the break can be skipped, during the celebration and after it', async ({ page }) => {
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(25 * MIN);
+  await expect(page.locator('.praise')).toBeVisible();
+  await button(page, 'Skip break').click();
+  await expect(time(page)).toHaveText(/^2[45]:/);
+  await expect(button(page, 'Pause')).toBeVisible();
+  // The next focus has the whole window.
+  await expect(page.getByLabel('New task')).toBeHidden();
+  await expect(page.locator('.praise')).toBeHidden();
+
+  await page.clock.fastForward(25 * MIN);
+  await finished(page);
+  await button(page, 'Skip break').click();
+  await expect(page.getByLabel('New task')).toBeHidden();
+  await expect(time(page)).toHaveText(/^2[45]:/);
+  await page.clock.fastForward(25 * MIN);
+  await finished(page);
+  await expect(page.locator('.week').getByTitle('Today: 3 sessions')).toBeAttached();
 });
 
 test('pause, reload and stop', async ({ page }) => {
@@ -618,7 +642,7 @@ test('reminds with sounds, ever further apart and louder, and notifications that
   expect(await heard()).toEqual([]);
   await page.clock.fastForward(MIN);
   await expect(status(page)).toContainText('Focus done');
-  expect(await heard()).toContain('Focus session finished, stays');
+  expect(await heard()).toContain('Time for a break, stays');
 
   // Each look is some seconds after the end, and hears what came since the look before.
   const looks: [number, string[]][] = [
@@ -689,7 +713,7 @@ test('after its notification is dismissed, soft sounds go on until the person do
   await button(page, 'Start focus').click();
   await page.clock.fastForward(25 * MIN);
   await expect(status(page)).toContainText('Focus done');
-  expect(await heard()).toEqual(['Focus session finished']);
+  expect(await heard()).toEqual(['Time for a break']);
   expect(await after(25)).toEqual(['0.70']);
 
   await page.evaluate(() => (window as unknown as { dismiss: () => void }).dismiss());
@@ -1350,7 +1374,7 @@ test('the picture scene replaces the pond during a session', async ({ page }) =>
   await expect(page.locator('.pond')).toBeHidden();
   await expect(page.locator('.quote')).toBeHidden();
   await page.clock.fastForward(26 * MIN);
-  await expect(status(page)).toHaveText('Focus done Good job!');
+  await expect(status(page)).toHaveText('Time for a break Focus done. Good job!');
 });
 
 test('opens data saved by version 1, the Nuxt app', async ({ page }) => {
