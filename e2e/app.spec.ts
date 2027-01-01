@@ -579,7 +579,7 @@ test('whatever is touched in the pond has its own sound, also without the ambien
   expect(await heard()).toEqual([]);
 });
 
-test('reminds with six sounds, ever further apart and louder, and notifications that stay', async ({
+test('reminds with sounds, ever further apart and louder, and notifications that stay', async ({
   page,
 }) => {
   await page.addInitScript(() => {
@@ -627,9 +627,10 @@ test('reminds with six sounds, ever further apart and louder, and notifications 
     [60, ['ping 0.76']],
     [120, ['ping 0.82']],
     [200, ['ping 0.88']],
-    [310, ['Your break is waiting, stays']],
+    [302, ['Your break is waiting, stays']],
     [330, ['ping 0.94']],
     [540, ['ping 1.00']],
+    [870, ['ping 1.00']],
     [900, []],
   ];
   let waited = 0;
@@ -652,6 +653,58 @@ test('reminds with six sounds, ever further apart and louder, and notifications 
   await button(page, 'Start next focus').click();
   await button(page, 'Stop').click();
   expect(await heard()).toEqual(['start', 'stop']);
+});
+
+test('after its notification is dismissed, soft sounds go on until the person does', async ({
+  page,
+}) => {
+  await page.addInitScript(() => {
+    const log: string[] = ((window as unknown as { log: string[] }).log = []);
+    HTMLMediaElement.prototype.play = async function () {
+      if (this.src.includes('ping')) log.push(this.volume.toFixed(2));
+    };
+    class Fake {
+      static permission = 'granted';
+      requireInteraction = true;
+      onclose?: () => void;
+      constructor(title: string) {
+        log.push(title);
+        Object.assign(window, { dismiss: () => this.onclose?.() });
+      }
+      close() {
+        // A real one tells of this too, a little later.
+        setTimeout(() => this.onclose?.());
+      }
+    }
+    Object.assign(window, { Notification: Fake });
+  });
+  await page.reload();
+  const heard = () => page.evaluate(() => (window as unknown as { log: string[] }).log.splice(0));
+  const after = async (seconds: number) => {
+    await page.clock.fastForward(seconds * 1000);
+    await page.waitForTimeout(600);
+    return heard();
+  };
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await page.clock.fastForward(25 * MIN);
+  await expect(status(page)).toContainText('Focus done');
+  expect(await heard()).toEqual(['Focus session finished']);
+  expect(await after(25)).toEqual(['0.70']);
+
+  await page.evaluate(() => (window as unknown as { dismiss: () => void }).dismiss());
+  // Without the next of the louder ones, and without another notification after five minutes.
+  expect(await after(100)).toEqual([]);
+  expect(await after(25)).toEqual(['0.40']);
+  expect(await after(200)).toEqual(['0.40']);
+  expect(await after(310)).toEqual(['0.40']);
+
+  await button(page, 'Take a 5 minute break').click();
+  await page.clock.fastForward(5 * MIN);
+  await expect(status(page)).toContainText('Break over');
+  expect(await heard()).toEqual(['Break over']);
+  // The next ending starts afresh.
+  expect(await after(25)).toEqual(['0.70']);
 });
 
 test('the settings tell whether notifications are on, and show a test', async ({ page }) => {

@@ -18,7 +18,7 @@ You hear them only then, never during a focus.
 - Sessions are saved the moment they finish, even if the tab was closed or in the background
 - Pause, switch to another task halfway, or go back to the plan while the timer runs
 - Today, yesterday, the last 7 days and a 30-day average
-- A notification that stays when a session or break ends, and a few sounds, ever louder, while it waits for you
+- A notification that stays when a session or break ends, and sounds while it waits for you, soft ones once you dismiss it
 - Music, water sounds and chimes, each with its own switch
 - Different music and ambience for focus and break, which fade into each other. Choose from four of each, such as
   felt piano, guitar, birds or crickets

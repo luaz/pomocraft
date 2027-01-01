@@ -217,7 +217,12 @@ export function clearNotification() {
   shown = undefined;
 }
 
-export function notify(title: string, body: string, onClick?: () => void) {
+/** `onDismiss` runs when the person closes it, or clicks it. */
+export function notify(
+  title: string,
+  body: string,
+  { onClick, onDismiss }: { onClick?: () => void; onDismiss?: () => void } = {},
+) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   // Replacing it through a shared tag would be silent.
   clearNotification();
@@ -233,7 +238,15 @@ export function notify(title: string, body: string, onClick?: () => void) {
     n.onclick = () => {
       window.focus();
       clearNotification();
+      onDismiss?.();
       onClick?.();
+    };
+    n.onclose = () => {
+      // Not when we closed it ourselves. And where it cannot stay (Firefox), it may close by itself,
+      // which tells nothing about the person.
+      if (shown !== n || !n.requireInteraction) return;
+      shown = undefined;
+      onDismiss?.();
     };
   } catch {
     // Some mobile browsers only allow notifications from a service worker.
