@@ -46,7 +46,7 @@ function update(state: TimerState) {
 }
 
 export function startFocus() {
-  primeNotifications();
+  void primeNotifications();
   playChime('start');
   nextTurn();
   celebrated.set(0);

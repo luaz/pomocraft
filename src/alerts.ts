@@ -200,11 +200,13 @@ export function syncBackgroundSound(place: Playing, ended = false) {
   fade();
 }
 
+/** Whether the browser lets us show notifications; 'default' until the person was asked. */
+export const notificationPermission = (): NotificationPermission | 'unsupported' =>
+  'Notification' in window ? Notification.permission : 'unsupported';
+
 /** Must run from a click, or browsers ignore it. */
-export function primeNotifications() {
-  if ('Notification' in window && Notification.permission === 'default') {
-    void Notification.requestPermission();
-  }
+export async function primeNotifications() {
+  if (notificationPermission() === 'default') await Notification.requestPermission();
 }
 
 let shown: Notification | undefined;
@@ -223,6 +225,9 @@ export function notify(title: string, body: string, onClick?: () => void) {
     const n = new Notification(title, {
       body,
       icon: `${import.meta.env.BASE_URL}icon-192.png`,
+      // Stays until it is clicked or closed, or the next session starts. Otherwise it is gone after
+      // some seconds, and whoever looked away never sees it.
+      requireInteraction: true,
     });
     shown = n;
     n.onclick = () => {
