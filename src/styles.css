@@ -180,6 +180,18 @@ h3 {
     opacity: 0.25;
   }
 }
+/* Once a focus is done, all that was pink turns to gold, and the sun goes down over the scene. */
+.break-time.waiting .shade {
+  background:
+    radial-gradient(90% 80% at 64% 0, #ffb347b3, #ff9a3c00 75%),
+    linear-gradient(#7a3f12b3, #3a1c08d9);
+}
+.break-time.waiting .shade::after {
+  border-color: var(--gold);
+  background:
+    linear-gradient(#ffd27aa6, #ffd27a00) top / 100% 150px no-repeat,
+    linear-gradient(#ffd27a00, #ffd27aa6) bottom / 100% 150px no-repeat;
+}
 /* The pond is lit like a late afternoon in a break, so it is told from a focus at a glance. */
 .on-break:not(.pictures) .shade {
   opacity: 1;
@@ -1046,15 +1058,63 @@ h3 {
     opacity: 0;
   }
 }
-.on-break .time {
+.on-break .time,
+.break-time.waiting .clock strong {
   color: var(--gold);
 }
-.on-break .primary {
+.break-time.waiting .clock strong {
+  font-size: 60px;
+}
+.break-time .primary {
   background: var(--gold);
   color: #3a2405;
 }
-.on-break .primary:hover {
+.break-time .primary:hover {
   background: #ffdf9f;
+}
+.break-time.waiting .primary {
+  box-shadow: 0 0 54px #ffd27a80;
+}
+.break-time.waiting .primary::before,
+.break-time.waiting .primary::after {
+  border-color: var(--gold);
+}
+.teacup {
+  flex: none;
+  width: 104px;
+  margin: 0 auto 10px;
+  overflow: visible;
+  filter: drop-shadow(0 6px 14px #0006);
+}
+.waiting .teacup {
+  width: 190px;
+  margin-bottom: 16px;
+}
+.steam path {
+  fill: none;
+  stroke: #fff8e8;
+  stroke-width: 6;
+  stroke-linecap: round;
+  animation: steam 3.6s ease-in-out infinite;
+}
+.steam path:nth-child(2) {
+  animation-delay: -1.2s;
+}
+.steam path:nth-child(3) {
+  animation-delay: -2.4s;
+}
+@keyframes steam {
+  from {
+    opacity: 0;
+    transform: translateY(12px);
+  }
+  50% {
+    opacity: 0.9;
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-10px);
+  }
 }
 .lengths {
   display: flex;
@@ -1252,6 +1312,13 @@ h3 {
   margin: 14px 0 10px;
   font-size: 17px;
   animation: appear 1.8s 4s backwards;
+}
+.praise b {
+  display: block;
+  margin-top: 6px;
+  color: var(--gold);
+  font-size: 20px;
+  font-weight: 500;
 }
 .celebrating.focus .status {
   position: absolute;
@@ -1901,6 +1968,14 @@ dialog .notes {
   .waiting:not(.focus) .clock strong {
     margin-bottom: 0;
     font-size: 34px;
+  }
+  .break-time.waiting .clock strong {
+    font-size: 40px;
+  }
+  .teacup,
+  .waiting .teacup {
+    width: 84px;
+    margin-bottom: 4px;
   }
   .waiting:not(.focus) .primary {
     --spread: 14px;

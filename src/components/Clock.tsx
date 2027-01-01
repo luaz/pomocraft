@@ -8,6 +8,7 @@ import { SessionControls } from './Controls';
 import { Icon } from './Icon';
 import { NotesMark } from './NotesMark';
 import { QuoteLine } from './QuoteLine';
+import { Teacup } from './Teacup';
 
 /** Whole minutes, except for the sessions of seconds for testing. */
 const inWords = (minutes: number) =>
@@ -74,6 +75,7 @@ export function Clock(props: {
     <main className="clock">
       {props.celebrating && <Lotus onRipple={props.onRipple} />}
       {props.celebrating && !props.planOpen && <Praise count={props.todayCount} koi={koi} />}
+      {(state.phase === 'break' || (state.phase === 'done' && !props.celebrating)) && <Teacup />}
       <div className={quoted ? 'status quoted' : 'status'}>
         <p role="status">
           {headline && <strong>{headline}</strong>} {status}

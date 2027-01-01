@@ -221,7 +221,11 @@ export function clearNotification() {
 export function notify(
   title: string,
   body: string,
-  { onClick, onDismiss }: { onClick?: () => void; onDismiss?: () => void } = {},
+  {
+    icon = 'icon-192.png',
+    onClick,
+    onDismiss,
+  }: { icon?: string; onClick?: () => void; onDismiss?: () => void } = {},
 ) {
   if (!('Notification' in window) || Notification.permission !== 'granted') return;
   // Replacing it through a shared tag would be silent.
@@ -229,7 +233,7 @@ export function notify(
   try {
     const n = new Notification(title, {
       body,
-      icon: `${import.meta.env.BASE_URL}icon-192.png`,
+      icon: import.meta.env.BASE_URL + icon,
       // Stays until it is clicked or closed, or the next session starts. Otherwise it is gone after
       // some seconds, and whoever looked away never sees it.
       requireInteraction: true,

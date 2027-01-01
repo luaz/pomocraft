@@ -89,6 +89,26 @@ test('a full session: focus, saved, break, next', async ({ page }) => {
   expect(await color()).toBe(focusColor);
 });
 
+test('a cup of tea means a break, on the screen and on the tab', async ({ page }) => {
+  const cup = page.locator('.teacup');
+  const icon = page.locator('link[rel=icon][type="image/svg+xml"]');
+  await add(page, 'One');
+  await button(page, 'Start focus').click();
+  await expect(cup).toBeHidden();
+  await expect(icon).toHaveAttribute('href', /logo\.svg$/);
+  await page.clock.fastForward(25 * MIN);
+  await expect(page.locator('.praise')).toContainText('Time for a break');
+  await expect(icon).toHaveAttribute('href', /break\.svg$/);
+  await finished(page);
+  await expect(cup).toBeVisible();
+  await button(page, 'Take a 5 minute break').click();
+  await expect(cup).toBeVisible();
+  await page.clock.fastForward(5 * MIN);
+  await expect(status(page)).toContainText('Break over');
+  await expect(cup).toBeHidden();
+  await expect(icon).toHaveAttribute('href', /logo\.svg$/);
+});
+
 test('the break can be skipped, during the celebration and after it', async ({ page }) => {
   await add(page, 'One');
   await button(page, 'Start focus').click();
@@ -1158,7 +1178,7 @@ test('a finished focus is celebrated once, then the plan opens', async ({ page }
   await button(page, 'Start focus').click();
   await page.clock.fastForward(25 * MIN);
   await expect(praise).toHaveText(
-    'Beautifully done Your first focus today. A new koi has joined the pond.',
+    'Beautifully done Your first focus today. A new koi has joined the pond.Time for a break.',
   );
   await expect(lotus).toBeAttached();
   await expect(plan).toBeHidden();

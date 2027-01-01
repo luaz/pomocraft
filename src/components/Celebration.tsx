@@ -178,6 +178,7 @@ export function Praise({ count, koi }: { count: number; koi?: number }) {
       <small>
         {todayInWords(count)}
         {koi !== undefined && `${koi === KING ? 'The king koi' : 'A new koi'} has joined the pond.`}
+        <b>Time for a break.</b>
       </small>
     </div>
   );

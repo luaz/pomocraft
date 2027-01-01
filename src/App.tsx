@@ -214,6 +214,16 @@ export function App() {
     document.title = title;
   }, [title]);
 
+  // So does its icon: a cup of tea from the end of a focus to the end of the break.
+  const breakTime = done || state.phase === 'break';
+  useEffect(() => {
+    if (!breakTime) return;
+    const icon = document.querySelector<HTMLLinkElement>('link[rel=icon][type="image/svg+xml"]')!;
+    const logo = icon.href;
+    icon.href = `${import.meta.env.BASE_URL}break.svg`;
+    return () => void (icon.href = logo);
+  }, [breakTime]);
+
   const pictures = prefs.scene === 'pictures';
   const showPicture = pictures && active && (focusView || state.phase !== 'focus');
   const className = [
@@ -221,6 +231,7 @@ export function App() {
     focusView && 'focus',
     over && !uncelebrated && 'waiting',
     celebrating && 'celebrating',
+    breakTime && 'break-time',
     state.phase === 'break' && 'on-break',
     idle && 'idle',
     pictures && 'pictures',

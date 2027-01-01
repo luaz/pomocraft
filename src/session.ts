@@ -78,6 +78,7 @@ let dismissed = { at: 0, since: 0 };
 
 function notifyEnding(s: Session & { at: number }, title: string, body: string) {
   notify(title, body, {
+    icon: s.phase === 'done' ? 'break-192.png' : undefined,
     onClick: s.phase === 'done' ? breakFromNotification : undefined,
     onDismiss: () => (dismissed = { at: s.at, since: Date.now() }),
   });
